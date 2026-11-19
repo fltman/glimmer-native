@@ -88,10 +88,10 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         }
     }
 
-    static func client() -> SiblingClient {
+    static func client(kind: AppIdentity.BuildKind = .release) -> SiblingClient {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [FakeJammer.self]
-        return SiblingClient(session: URLSession(configuration: config))
+        return SiblingClient(session: URLSession(configuration: config), kind: kind)
     }
 }
 
@@ -115,6 +115,25 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         #expect(await FakeJammer.client().port(.jammer) == nil)
         FakeJammer.reset(bundleID: "com.brattoo.jammer")
         #expect(await FakeJammer.client().port(.jammer) == 9003)
+    }
+
+    /// Guests talk only to guests (SIBLINGS.md §5): a guest Glimmer finds only Jämmer's guest, never its
+    /// Debug or release build, and not a Jämmer that doesn't say which copy it is; Debug and release never find a guest.
+    @Test func aGuestFindsOnlyTheSiblingsGuestAndNoOneElseFindsAGuest() async {
+        for (kind, accepted) in [(AppIdentity.BuildKind.guest, "com.brattoo.jammer.debug.guest"),
+                                 (.debug, "com.brattoo.jammer.debug"), (.release, "com.brattoo.jammer")] {
+            for running in ["com.brattoo.jammer", "com.brattoo.jammer.debug", "com.brattoo.jammer.debug.guest"] {
+                FakeJammer.reset(bundleID: running)
+                let found = await FakeJammer.client(kind: kind).port(.jammer)
+                #expect((found != nil) == (running == accepted), "a \(kind) Glimmer with \(running) on the port")
+            }
+        }
+        // A Jämmer that doesn't say which copy it is: a guest doesn't take it (no fallback); the others keep finding it.
+        FakeJammer.reset(bundleID: nil)
+        #expect(await FakeJammer.client(kind: .guest).port(.jammer) == nil)
+        #expect(await FakeJammer.client(kind: .debug).port(.jammer) == 9003)
+        // And the guest says that the guest copy is what's missing.
+        await #expect(throws: SiblingError.self) { _ = try await FakeJammer.client(kind: .guest).perform(tool: "jammer_gain", params: [:]) }
     }
 
     @Test func operationsBecomeToolsNamedAfterTheApp() async throws {

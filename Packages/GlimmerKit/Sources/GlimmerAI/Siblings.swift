@@ -10,6 +10,19 @@ import GlimmerCore
 public enum AppIdentity {
     public static let ownBundleID = Bundle.main.bundleIdentifier ?? "com.brattoo.glimmer"
     public static var isDebugBuild: Bool { isDebug(ownBundleID) }
+
+    /// Which kind of copy an app is, by its bundle id. Each kind talks only to the same kind of
+    /// sibling (SIBLINGS.md §5, "Gäster pratar bara med gäster", 2026-11-19): a guest copy finds and
+    /// opens only the siblings' guests, and a release or Debug build never a guest.
+    public enum BuildKind: String, Sendable, CaseIterable {
+        case release, debug, guest
+        /// What a sibling's bundle id ends with in this kind.
+        public var suffix: String { switch self { case .release: ""; case .debug: ".debug"; case .guest: ".debug.guest" } }
+        public static func of(_ bundleID: String) -> BuildKind {
+            bundleID.hasSuffix(".debug.guest") ? .guest : bundleID.hasSuffix(".debug") ? .debug : .release
+        }
+    }
+    public static var buildKind: BuildKind { .of(ownBundleID) }
     /// A debug build, or its guest copy for a visiting test (`.debug.guest`, SIBLINGS.md §1: a copy with a container of its own).
     public static func isDebug(_ bundleID: String) -> Bool { bundleID.hasSuffix(".debug") || bundleID.hasSuffix(".debug.guest") }
     /// Glimmer's own id in this build (com.brattoo.glimmer or com.brattoo.glimmer.debug).
@@ -23,16 +36,22 @@ public enum SiblingApp: String, CaseIterable, Sendable {
     /// `app.name` in its `GET /api/v1/status`; a port counts only when this matches exactly.
     public var appName: String { self == .jammer ? "Jammer" : "Flimmer" }
     public var displayName: String { self == .jammer ? "Jämmer" : "Flimmer" }
-    /// The sibling's id in this kind of build: debug builds pair with debug builds.
-    public var bundleID: String { bundleID(debug: AppIdentity.isDebugBuild) }
-    public func bundleID(debug: Bool) -> String { "com.brattoo.\(rawValue)" + (debug ? ".debug" : "") }
+    /// The sibling's id for this copy's kind: release with release, Debug with Debug, guest with guest.
+    public var bundleID: String { bundleID(kind: AppIdentity.buildKind) }
+    public func bundleID(kind: AppIdentity.BuildKind) -> String { "com.brattoo.\(rawValue)" + kind.suffix }
+    public func bundleID(debug: Bool) -> String { bundleID(kind: debug ? .debug : .release) }
 
-    /// Whether a running app with this bundle id is this sibling, for a build of this kind. A debug
-    /// build also accepts the sibling's guest copy (`….debug.guest`); a release build never does.
-    public func accepts(bundleID id: String?, debug: Bool = AppIdentity.isDebugBuild) -> Bool {
+    /// Whether a running app with this bundle id is this sibling for a copy of this kind: exactly
+    /// the same kind, never another (SIBLINGS.md §5). A guest finds only the sibling's guest, and
+    /// when that isn't there it says so; it never falls back to Debug or release.
+    public func accepts(bundleID id: String?, kind: AppIdentity.BuildKind = AppIdentity.buildKind) -> Bool {
         guard let id else { return false }
-        return id == bundleID(debug: debug) || (debug && id == bundleID(debug: true) + ".guest")
+        return id == bundleID(kind: kind)
     }
+    public func accepts(bundleID id: String?, debug: Bool) -> Bool { accepts(bundleID: id, kind: debug ? .debug : .release) }
+
+    /// The sibling's name for a person, saying "guest copy" in a guest (where only that copy will do).
+    public var copyName: String { AppIdentity.buildKind == .guest ? String(localized: "\(displayName) (guest copy)") : displayName }
 
     /// Which copy to open when several are installed (SIBLINGS.md §1): the highest
     /// CFBundleVersion (compared as numbers), then /Applications on a tie, then the most
@@ -216,7 +235,7 @@ public enum SiblingError: Error, LocalizedError, Equatable {
         case .strayParameter(let tool, let name, let allowed):
             allowed.isEmpty ? String(localized: "\(tool) has no parameter named \(name). It takes none.")
                             : String(localized: "\(tool) has no parameter named \(name). It has: \(allowed.joined(separator: ", ")).")
-        case .notRunning(let app): String(localized: "\(app.displayName) is not running.")
+        case .notRunning(let app): String(localized: "\(app.copyName) is not running.")
         case .noDocument(let app, let key?): String(localized: "\(app.displayName) has no open document “\(key)”.")
         case .noDocument(let app, nil): String(localized: "\(app.displayName) has no open document.")
         case .unknownOperation(let name): String(localized: "Unknown step “\(name)”.")
@@ -296,7 +315,11 @@ public actor SiblingClient {
     private var ports: [SiblingApp: Int] = [:]
     private var operationCache: [SiblingApp: (ops: [SiblingOperation], at: Date)] = [:]
 
-    public init(session: URLSession? = nil, portTimeout: TimeInterval = 0.3) {
+    /// Which kind of sibling copy this client talks to: the app's own kind.
+    private let kind: AppIdentity.BuildKind
+
+    public init(session: URLSession? = nil, portTimeout: TimeInterval = 0.3, kind: AppIdentity.BuildKind = AppIdentity.buildKind) {
+        self.kind = kind
         if let session {
             self.session = session
         } else {
@@ -334,9 +357,10 @@ public actor SiblingClient {
               (response as? HTTPURLResponse)?.statusCode == 200,
               let root = try? JSONDecoder().decode([String: JSONValue].self, from: data),
               let info = root["app"]?.object, info["name"]?.string == app.appName else { return false }
-        // A sibling that says which build it is must be the matching one (debug with debug).
-        if let id = info["bundleID"]?.string { return app.accepts(bundleID: id) }
-        return true
+        // A sibling that says which build it is must be the same kind (SIBLINGS.md §5). A guest
+        // takes only a sibling that says it is the guest: one that doesn't say may be any copy.
+        if let id = info["bundleID"]?.string { return app.accepts(bundleID: id, kind: kind) }
+        return kind != .guest
     }
 
     /// Which siblings run right now (searched concurrently).

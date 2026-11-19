@@ -14792,6 +14792,17 @@
           }
         }
       }
+    },
+    "%@ (guest copy)": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (gästkopian)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

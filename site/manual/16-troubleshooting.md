@@ -149,7 +149,7 @@ Close other documents, hide layers you are not working on, and use **Fit on Scre
 
 ### A copy built from source behaves like a different app
 
-A Debug build made from the source code is its own app to macOS: its identifier is `com.brattoo.glimmer.debug`, so it has its own settings, its own folder under `~/Library/Containers`, its own saved windows and its own Keychain item for the OpenRouter key. Nothing you do in it changes the Glimmer you installed. `GET /api/v1/status` shows which copy answered, under `app.bundleID`. A Debug build also looks for the Debug builds of Flimmer and Jämmer, not the installed ones.
+A Debug build made from the source code is its own app to macOS: its identifier is `com.brattoo.glimmer.debug`, so it has its own settings, its own folder under `~/Library/Containers`, its own saved windows and its own Keychain item for the OpenRouter key. Nothing you do in it changes the Glimmer you installed. `GET /api/v1/status` shows which copy answered, under `app.bundleID`. A Debug build also looks for the Debug builds of Flimmer and Jämmer, not the installed ones. A guest copy made for a visiting test (`com.brattoo.glimmer.debug.guest`) looks only for Flimmer's and Jämmer's guest copies, and when one isn't there it says so ("Flimmer (guest copy) is not running.") instead of using another copy; an installed Glimmer or a Debug build never uses a guest copy.
 
 ### The assistant says "Jämmer is not running"
 

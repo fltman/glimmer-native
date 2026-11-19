@@ -50,7 +50,8 @@ extension AIController {
     /// Opens a sibling app, after the user clicked the button.
     static func launch(_ app: SiblingApp, session: EditorSession) {
         guard let url = applicationURL(app) else {
-            session.errorMessage = String(localized: "\(app.displayName) isn't installed on this Mac.")
+            // A guest asks only for the sibling's guest copy, and says so when it isn't there (SIBLINGS.md §5).
+            session.errorMessage = String(localized: "\(app.copyName) isn't installed on this Mac.")
             return
         }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())

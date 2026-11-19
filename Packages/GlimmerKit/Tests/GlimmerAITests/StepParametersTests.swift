@@ -246,18 +246,24 @@ struct RealSiblingOperations {
     }
 }
 
-/// A visiting test's copy (`….debug.guest`) is a debug build, and debug builds accept each other's guest copies; a release never does.
+/// Guests talk only to guests (SIBLINGS.md §5, 2026-11-19): a guest copy (`….debug.guest`) accepts only the
+/// siblings' guests, and a release or Debug build never a guest. Each kind pairs with exactly its own kind.
 @Suite struct GuestCopyTests {
-    @Test func guestCopiesAreDebugAndOnlyDebugAcceptsThem() {
+    @Test func eachKindOfCopyAcceptsOnlyItsOwnKind() {
         #expect(AppIdentity.isDebug("com.brattoo.glimmer.debug") && AppIdentity.isDebug("com.brattoo.glimmer.debug.guest") && AppIdentity.isDebug("com.brattoo.glimmer.offline.debug"))
         #expect(!AppIdentity.isDebug("com.brattoo.glimmer") && !AppIdentity.isDebug("com.brattoo.glimmer.guest"))
+        #expect(AppIdentity.BuildKind.of("com.brattoo.glimmer.debug.guest") == .guest)
+        #expect(AppIdentity.BuildKind.of("com.brattoo.glimmer.debug") == .debug && AppIdentity.BuildKind.of("com.brattoo.glimmer") == .release)
         for app in SiblingApp.allCases {
             let id = "com.brattoo.\(app.rawValue)"
-            #expect(app.accepts(bundleID: id + ".debug", debug: true) && app.accepts(bundleID: id + ".debug.guest", debug: true))
-            #expect(!app.accepts(bundleID: id, debug: true))                       // debug talks to debug
-            #expect(app.accepts(bundleID: id, debug: false))
-            #expect(!app.accepts(bundleID: id + ".debug.guest", debug: false) && !app.accepts(bundleID: id + ".debug", debug: false))
-            #expect(!app.accepts(bundleID: nil, debug: true))
+            let ids: [AppIdentity.BuildKind: String] = [.release: id, .debug: id + ".debug", .guest: id + ".debug.guest"]
+            for mine in AppIdentity.BuildKind.allCases {
+                for (theirs, other) in ids {
+                    #expect(app.accepts(bundleID: other, kind: mine) == (mine == theirs), "\(mine) copy and a sibling's \(theirs) copy")
+                }
+                #expect(!app.accepts(bundleID: nil, kind: mine))
+                #expect(app.bundleID(kind: mine) == ids[mine])
+            }
         }
     }
 }
