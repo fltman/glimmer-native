@@ -297,7 +297,13 @@ PANEL=$(perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System E
 SAID=$(perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to get value of every static text of sheet 1 of window 1" 2>/dev/null)
 check "Save explains and points to Save a Glimmer Copy… (no Save As panel, no bare error): ${SAID:0:120}" '[[ "$PANEL" == 0 && "$SAID" == *"no longer where it was"*"Save a Glimmer Copy"* ]]'
 check "nothing was written where the file was" '[[ ! -e "$FILE" ]]'
-front; osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 36" >/dev/null 2>&1; sleep 1
+front
+# Only Glimmer's own pid in front gets the key; anything else in front and it is not sent.
+if [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$PID" ]]; then
+  osascript -e "tell application \"System Events\" to key code 36" >/dev/null 2>&1; sleep 1
+else
+  echo "✘ not frontmost (pid $PID): Return not sent"
+fi
 cp site/source-images/mug.png "$FILE"; sleep 2.5
 check "2.5 s after the file is put back the document is linked again: $(docs | tr '\n' ' ')" '[[ -n "$(linked)" ]]'
 check "Save Back writes the restored file" 'saveback'

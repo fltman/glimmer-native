@@ -65,7 +65,9 @@ read_state() {
   shots=$((shots + 1)); build/window-shot $GLIMMER_PID $SHOTS "$(printf '%02d' $shots)-$(echo "$1" | tr -c 'A-Za-z0-9' '-' | cut -c1-48)" >/dev/null 2>&1
   if (( code == 0 )); then ok "$1 ($seen; $(echo "$audit" | tail -1 | cut -d: -f1))"; else bad "$1: $(echo "$audit" | grep -E "UNNAMED|WEAK|OPAQUE|VALUE|SILENT|SAMEID" | head -3 | tr '\n' ' ')"; fi
 }
-press() { osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to key code $1" >/dev/null 2>&1; sleep 0.6; }
+isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
+# A key goes to whatever app is in front, whatever the script names: only Glimmer's own pid in front gets one (checked before each key).
+press() { isfront || { echo "✘ not frontmost (pid $GLIMMER_PID): key $1 not sent"; return 1; }; osascript -e "tell application \"System Events\" to key code $1" >/dev/null 2>&1; sleep 0.6; }
 
 ID=$(curl -s --max-time 60 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=accessibility" | python3 -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
 [[ -n "$ID" ]] || { echo "Couldn't open a document."; exit 1; }
