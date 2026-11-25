@@ -10,7 +10,7 @@ public enum PlanCheck {
     /// Steps that leave the document's content as it is (selections, the active layer, the colour to paint with).
     static let harmless: Set<String> = ["select_sky", "select_people", "select_subject", "select_all", "deselect", "invert_selection",
                                         "feather_selection", "select_layer", "select_rect", "set_foreground",
-                                        "expand_selection", "contract_selection", "load_channel", "read_text", "path_to_selection"]
+                                        "expand_selection", "contract_selection", "load_channel", "read_text", "path_to_selection", "set_background"]
 
     /// Paid steps wait for Run whatever the request says (`AgentPlan.usesAI`); this check adds nothing for them.
     static let paid: Set<String> = ["generate_layer", "image_edit_composite", "inpaint_selection"]
@@ -33,6 +33,7 @@ public enum PlanCheck {
         "remove_background": ["background", "bakgrund", "cut out", "cutout", "frilägg"],
         "upscale": ["upscale", "enlarge", "bigger", "larger", "resolution", "förstora", "större", "upplösning"],
         "fill": ["fill", "fyll"],
+        "clear_selection": ["clear", "erase", "delete", "remove", "cut out", "transparent", "radera", "sudda", "ta bort", "töm", "genomskinlig"],
         "add_path": ["path", "line", "curve", "outline", "pen", "bana", "linje", "kurva", "kontur", "penna"],
         "fill_path": ["path", "fill", "bana", "fyll"],
         "stroke_path": ["path", "stroke", "trace", "outline", "draw", "bana", "streck", "rita", "kontur"],

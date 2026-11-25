@@ -641,6 +641,13 @@ extension AIController {
         case "set_foreground":
             guard let color = parseHexColor(step.string("color")) else { throw StepError("Invalid color.") }
             s.foreground = color
+        case "set_background":
+            guard let color = parseHexColor(step.string("color")) else { throw StepError("Invalid color.") }
+            s.background = color
+        case "clear_selection":
+            guard s.state.selection != nil else { throw StepError("There's no selection to clear.", reason: "no_selection") }
+            guard s.activeLayer?.isRaster == true else { throw StepError("The active layer has no pixels to clear: select a pixel layer.", reason: "not_pixels") }
+            s.perform(.clearPixels)
         case "select_all": s.perform(.selectAll)
         case "deselect": s.perform(.deselect)
         case "invert_selection": s.perform(.invertSelection)

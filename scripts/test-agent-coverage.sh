@@ -141,6 +141,12 @@ check "lens_blur runs, or says the model is missing ($CODE $(reason))" '[[ $CODE
 steps '{"op":"lens_blur","params":{"blur":9}}'
 check "a blur outside 0.2…6 is refused for its value, before the model" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
 
+# Edit › Clear and the background colour.
+steps '{"op":"set_background","params":{"color":"#123456"}},{"op":"new_layer","params":{"name":"Clearme"}},{"op":"select_all"},{"op":"fill","params":{"color":"#ff00ff"}},{"op":"select_rect","params":{"x":0,"y":0,"width":400,"height":300}},{"op":"clear_selection"}'
+check "set_background and clear_selection run" '[[ $CODE == 200 ]]'
+steps '{"op":"deselect"},{"op":"clear_selection"}'
+check "clear_selection with no selection is refused" '[[ $CODE == 422 && "$(reason)" == *no_selection* ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

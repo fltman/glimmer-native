@@ -290,6 +290,10 @@ public enum AgentPlanner {
         AgentOp("set_foreground", "Set the foreground (paint) color.", [
             AgentParam("color", "string", "#RRGGBB."),
         ]),
+        AgentOp("set_background", "Set the background color (a gradient's end and a pattern's background by default; what Swap Colors exchanges with the foreground).", [
+            AgentParam("color", "string", "#RRGGBB."),
+        ]),
+        AgentOp("clear_selection", "Erase the pixels inside the selection on the active pixel layer, like ⌫ on the canvas, leaving them transparent. Needs a selection. One undo step."),
         AgentOp("select_all", "Select the whole canvas."),
         AgentOp("deselect", "Clear the selection."),
         AgentOp("invert_selection", "Invert the selection."),

@@ -25,6 +25,10 @@ import Testing
         "file.importReport": "GET /documents/{id} (importReport)",
         "edit.fillForeground": "fill",
         "edit.fillBackground": "fill",
+        "edit.clear": "clear_selection",
+        "color.swap": "set_foreground and set_background",
+        "color.default": "set_foreground and set_background",
+        "filter.repeat": "apply_filter (the same filter again)",
         "edit.transform": "transform_layer",
         "image.crop": "crop",
         "image.canvasSize": "resize_canvas",
@@ -47,23 +51,23 @@ import Testing
         "file.exportWebProject": "POST /documents/{id}/export (format aips)",
     ]
 
-    /// Commands deliberately left out, with the reason.
+    /// Commands deliberately left out, with the reason, in the words of SIBLINGS.md's accepted reasons.
     static let notForAgents: [String: String] = [
-        "edit.copy": "the clipboard is the person's", "edit.cut": "the clipboard is the person's",
-        "edit.paste": "the clipboard is the person's",
-        "edit.clear": "fill or inpaint_selection do it with a stated result",
-        "color.swap": "painting state: an agent doesn't paint; set_foreground sets colors",
-        "color.default": "painting state: an agent doesn't paint; set_foreground sets colors",
-        "brush.smaller": "painting state: an agent doesn't paint", "brush.larger": "painting state: an agent doesn't paint",
-        "filter.liquify": "a brush gesture", "filter.repeat": "the agent repeats apply_filter itself",
-        "file.batch": "the agent loops over documents itself",
-        "ai.assistant": "it is the agent",
-        "ai.expand": "paid", "ai.relight": "paid", "ai.reflections": "paid", "ai.harmonize": "paid",
+        "edit.copy": "writes the person's clipboard; GET /documents/{id}/image returns the picture instead",
+        "edit.cut": "writes the person's clipboard; GET /documents/{id}/image returns the picture, clear_selection erases",
+        "edit.paste": "reads the person's clipboard; POST /documents/{id}/layers (add_image) takes the image instead",
+        "brush.smaller": "a gesture that means something only with a pointer (the brush)",
+        "brush.larger": "a gesture that means something only with a pointer (the brush)",
+        "filter.liquify": "a gesture that means something only with a pointer",
+        "file.batch": "needs files or folders the person picks in a panel; an agent opens each document itself",
+        "ai.assistant": "only shows a view (the assistant is itself the agent's counterpart)",
         "ai.distractions": "a paid text request whose answer is a list for the person",
     ]
 
     /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
     static let knownGaps: Set<String> = [
+        // Paid: the series wants them as operations with allowPaid, not left out (SIBLINGS.md, 370e0ea).
+        "ai.expand", "ai.relight", "ai.reflections", "ai.harmonize",
     ]
 
     /// Controls in the panels that are not commands of the registry, and the operation that does each.

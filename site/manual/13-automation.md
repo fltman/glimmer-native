@@ -161,6 +161,7 @@ The aim is that an agent can do whatever the menus and panels do. Painting with 
 - `load_channel` selects by the red, green, blue or alpha channel, or by brightness, the same as **Load as Selection** in the Channels panel.
 - `update_adjustment` changes an adjustment layer that is already there, the same as its Properties panel. Only the settings it names change. Glimmer tells the agent each adjustment layer's settings when it asks about the document.
 - `set_text` replaces the words of a text layer and keeps its font, size, color and place. Words that had a style of their own lose it, and the layer's name follows the new words, as when you type.
+- `clear_selection` erases the pixels inside the selection, the same as pressing ⌫ on the canvas, and `set_background` sets the background color next to `set_foreground`, so an agent can do what **Swap Colors** and **Default Colors** do.
 - `fill_pattern` fills the selection with a pattern, the same as **Edit › Fill with Pattern**, without changing the pattern in your options bar.
 - `add_fill_layer` adds a solid color, gradient or pattern fill layer, the same as **Layer › New Fill Layer**. A gradient can run between two points, as a drag of the Gradient tool does.
 - `add_shape` draws a rectangle, rounded rectangle, ellipse or line, the same as the Shape tool: a color layer with the shape as its mask, with an outline if asked for.

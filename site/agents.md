@@ -415,6 +415,20 @@ Set the foreground (paint) color.
 |---|---|---|
 | `color` | string | Required. #RRGGBB. |
 
+### `set_background`
+
+Set the background color (a gradient's end and a pattern's background by default; what Swap Colors exchanges with the foreground).
+
+| Param | Type | Description |
+|---|---|---|
+| `color` | string | Required. #RRGGBB. |
+
+### `clear_selection`
+
+Erase the pixels inside the selection on the active pixel layer, like ⌫ on the canvas, leaving them transparent. Needs a selection. One undo step.
+
+No params: `{"op": "clear_selection"}`
+
 ### `select_all`
 
 Select the whole canvas.
