@@ -171,7 +171,9 @@ final class BatchRunner {
         }
         let image = try ImageExporter.convert(try ImageExporter.flatten(state, context: HeadlessEditor.metal), options: options)
         let data = try ImageExporter.encode(image, options: options)
-        let out = uniqueURL(in: destination, base: url.deletingPathExtension().lastPathComponent + suffix,
+        // The suffix is typed by the person: the name is made safe as a whole (SafeFileName).
+        let out = uniqueURL(in: destination, base: SafeFileName.make(url.deletingPathExtension().lastPathComponent + suffix,
+                                                                     fallback: url.deletingPathExtension().lastPathComponent),
                             ext: options.format == .jpeg ? "jpg" : options.format.contentType.preferredFilenameExtension ?? options.format.rawValue)
         try data.write(to: out, options: .atomic)
         return out

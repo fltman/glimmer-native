@@ -1362,7 +1362,8 @@ final class EditorSession {
     var exportBaseName: String {
         let name = linkedImage.map { URL(fileURLWithPath: $0.fileName).deletingPathExtension().lastPathComponent }
             ?? URL(fileURLWithPath: documentName).deletingPathExtension().lastPathComponent
-        return name.isEmpty ? String(localized: "Untitled") : name
+        // Safe as a file name (no leading dot, separators or control characters; NFC; at most 120 characters).
+        return SafeFileName.make(name, fallback: String(localized: "Untitled"))
     }
 
     /// Shows a save panel for an export as a sheet on the document's window, named after the document, in the
