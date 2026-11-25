@@ -16204,6 +16204,17 @@
           }
         }
       }
+    },
+    "The plan gives a value Glimmer doesn't take (%@), so it can't run. Nothing was changed. Ask again, perhaps in other words.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planen anger ett värde som Glimmer inte tar (%@), så den kan inte köras. Inget har ändrats. Fråga igen, gärna med andra ord."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

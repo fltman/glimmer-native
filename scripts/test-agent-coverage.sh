@@ -139,7 +139,7 @@ check "read_text answers with text and lines" '[[ $CODE == 200 && "$(py "sorted(
 steps '{"op":"lens_blur","params":{"focus":0.5,"blur":3}}'
 check "lens_blur runs, or says the model is missing ($CODE $(reason))" '[[ $CODE == 200 || ( $CODE == 422 && "$(reason)" == *model_missing* ) ]]'
 steps '{"op":"lens_blur","params":{"blur":9}}'
-check "a blur outside 0.2…6 is refused" '[[ ( $CODE == 422 && "$(reason)" == *out_of_range* ) || ( $CODE == 422 && "$(reason)" == *model_missing* ) ]]'
+check "a blur outside 0.2…6 is refused for its value, before the model" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'

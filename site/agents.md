@@ -134,6 +134,8 @@ Glimmer's siblings, Flimmer and Jämmer, call this API like any agent and add `X
 
 Errors are JSON: `{"error": {"code": "…", "message": "…"}}`. A failed step also gives its index: `{"error": {"code": "step_failed", "message": "…", "step": 1}}`.
 
+A `steps` request is checked in this order before anything runs: the names (400), the values against each operation's `minimum` and `maximum` (422, reason `out_of_range`), what the step needs installed (`model_missing`), and the price (402). So a value can be put right without first installing a model.
+
 A name that an operation or an endpoint doesn't have is never passed over. The message names it and lists what there is, and nothing was applied (in a `steps` request, no step ran). For `{"steps": [{"op": "crop", "params": {"aspect": "16:9", "widht": 800}}]}` the answer is 400 with:
 
 ```json

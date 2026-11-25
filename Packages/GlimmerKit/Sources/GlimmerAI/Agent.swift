@@ -62,12 +62,16 @@ public struct AgentParam: Sendable {
     public let type: String
     public let description: String
     public let options: [String]?
+    /// The numbers a number parameter takes, published as minimum and maximum and checked before anything
+    /// else about the step (a missing model, a price): the caller can mend its request first.
+    public let range: ClosedRange<Double>?
 
-    public init(_ name: String, _ type: String, _ description: String, options: [String]? = nil) {
+    public init(_ name: String, _ type: String, _ description: String, options: [String]? = nil, range: ClosedRange<Double>? = nil) {
         self.name = name
         self.type = type
         self.description = description
         self.options = options
+        self.range = range
     }
 }
 
@@ -255,10 +259,10 @@ public enum AgentPlanner {
             AgentParam("strength", "number", "Optional. 0…1, how far to go (default 1)."),
         ]),
         AgentOp("lens_blur", "Blur the image by depth, as a camera lens would (on-device, free), like Lens Blur in the AI panel: what is at the focus distance stays sharp, the rest blurs more the further it is from it. The result is a new layer above. Needs the Depth Anything model: without it the step is refused with reason model_missing and the model's id (see GET /api/v1/requirements). Runs as a short job.", [
-            AgentParam("focus", "number", "Optional. What stays sharp: 0 far … 1 near (default 0.8, the near subject)."),
-            AgentParam("focusRange", "number", "Optional. How deep the sharp zone is, 0…0.6 (default 0.1)."),
-            AgentParam("blur", "number", "Optional. The strongest blur, in percent of the longer side, 0.2…6 (default 2)."),
-            AgentParam("bokeh", "number", "Optional. How much bright spots bloom into discs, 0…1 (default 0.4)."),
+            AgentParam("focus", "number", "Optional. What stays sharp: 0 far … 1 near (default 0.8, the near subject).", range: 0...1),
+            AgentParam("focusRange", "number", "Optional. How deep the sharp zone is, 0…0.6 (default 0.1).", range: 0...0.6),
+            AgentParam("blur", "number", "Optional. The strongest blur, in percent of the longer side, 0.2…6 (default 2).", range: 0.2...6),
+            AgentParam("bokeh", "number", "Optional. How much bright spots bloom into discs, 0…1 (default 0.4).", range: 0...1),
         ]),
         AgentOp("read_text", "Read the text in the visible image (Live Text, on-device, free), like Edit › Copy Text in Image, but the words come back in the step's info instead of on the clipboard: {text, lines: [{text, x, y, width, height, confidence}]}, top to bottom, boxes in document pixels. Changes nothing."),
         AgentOp("auto_enhance", "Automatic tone and color correction (on-device, free, instant) as editable adjustment layers. A good first step for \"fix\", \"improve\" or \"make it look better\" before any creative changes."),
@@ -658,6 +662,7 @@ public enum AgentPlanner {
             default: schema["type"] = "string"
             }
             if let options = p.options { schema["enum"] = options }
+            if let range = p.range { schema["minimum"] = range.lowerBound; schema["maximum"] = range.upperBound }
             if p.name == "params", !forModel, let byType = StepParameters.nestedSchemas(op: op.name) {
                 // Which settings exist depends on `type`: one closed schema per type.
                 schema["x-byType"] = byType

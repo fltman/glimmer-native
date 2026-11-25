@@ -857,6 +857,10 @@ enum AgentRouter {
             // The unknown name first: "crop needs width…" would hide that "widht" was the trouble.
             if let stray = StepParameters.stray(in: decoded) { throw APIError.badRequest("Step \(i): \(stray.message) No step of this request was run.") }
             if let problem = CanvasSteps.malformed(decoded) { throw APIError.badRequest("Step \(i): \(problem)") }
+            // Ranges before requirements and price: an agent can mend a value without first installing something.
+            if let problem = StepParameters.outOfRange(in: decoded) {
+                throw APIError.unprocessable("out_of_range", "Step \(i): \(problem) No step of this request was run.")
+            }
             // A step that needs a model not on this Mac: refused before anything runs, never downloaded.
             if let ids = Requirement.models(forOp: op, command: decoded.string("id")) {
                 let missing = ids.filter { id in OnDeviceModel.with(requirement: id).map { !ModelStore.shared.isInstalled($0) } ?? false }

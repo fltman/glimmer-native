@@ -242,7 +242,9 @@ extension AIController {
         }
         // A step with a parameter its operation doesn't have would be refused part-way: the plan is shown and none of it runs.
         let own = plan.steps.lazy.compactMap { StepParameters.stray(in: $0) }.first
-        let refused = plan.strayParameters.first ?? own?.message
+        // A value outside its range likewise (it is refused before a missing model is asked for).
+        let badValue = plan.steps.lazy.compactMap { StepParameters.outOfRange(in: $0) }.first
+        let refused = plan.strayParameters.first ?? own?.message ?? badValue
         // A sentence saying something was done must not stand when it was not (`PlanClaims`). An answer in
         // words, with no step planned, is the model's own and stands. Above steps, the model's sentence stands
         // only if it names nothing beyond them; when no step is left, or the plan is refused, the app speaks alone.
@@ -263,7 +265,9 @@ extension AIController {
                 ? String(localized: "The assistant planned steps Glimmer doesn't have (\(list)), so nothing was done.")
                 : String(localized: "The assistant also planned steps Glimmer doesn't have (\(list)); they are left out."))
         }
-        if refused != nil {
+        if refused != nil, plan.strayParameters.isEmpty, own == nil, let badValue {
+            text += (text.isEmpty ? "" : " ") + String(localized: "The plan gives a value Glimmer doesn't take (\(badValue)), so it can't run. Nothing was changed. Ask again, perhaps in other words.")
+        } else if refused != nil {
             // Said for a person; the API's exact words are kept under the message for whoever wants them.
             let subject = plan.straySubject ?? own?.subject ?? "", name = plan.strayName ?? own?.name ?? ""
             let what = String(localized: String.LocalizationValue(subject))
@@ -569,6 +573,7 @@ extension AIController {
     private func execute(_ step: AgentStep) async throws {
         // Refused before anything is applied, whoever sent the step (the API checks a whole request first; a plan says it in the step).
         if let stray = StepParameters.stray(in: step) { throw StepError(stray.message, reason: "unknown_parameter") }
+        if let problem = StepParameters.outOfRange(in: step) { throw StepError(problem, reason: "out_of_range") }   // before any model or price
         let s = session
         let before = jobs.first?.id
         switch step.op {

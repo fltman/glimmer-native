@@ -112,6 +112,39 @@ import Testing
         }
     }
 
+    /// Series order (2026-11-25): a request's names and values are checked first, then its requirements (a missing
+    /// model), then its price, then it runs; an agent can mend a value without installing anything. Every operation
+    /// with a requirement declares a range for each number it takes, and each range is checked before the model.
+    @Test func valuesAreCheckedBeforeRequirementsForEveryOperationThatHasOne() throws {
+        var checked = 0
+        for name in Requirement.modelsForOps.keys.sorted() {
+            guard let op = AgentPlanner.op(named: name) else { Issue.record("\(name) is in modelsForOps but not an operation"); continue }
+            for p in op.params where p.type == "number" {
+                guard let range = p.range else { Issue.record("\(name).\(p.name) has no range, so it can't be checked before the model"); continue }
+                #expect(StepParameters.outOfRange(in: AgentStep(op: name, params: [p.name: .number(range.lowerBound)])) == nil, "\(name).\(p.name) at its lowest")
+                #expect(StepParameters.outOfRange(in: AgentStep(op: name, params: [p.name: .number(range.upperBound)])) == nil, "\(name).\(p.name) at its highest")
+                #expect(StepParameters.outOfRange(in: AgentStep(op: name, params: [p.name: .number(range.upperBound + 1)]))?.contains(p.name) == true, "\(name).\(p.name) above")
+                #expect(StepParameters.outOfRange(in: AgentStep(op: name, params: [p.name: .number(range.lowerBound - 1)]))?.contains(p.name) == true, "\(name).\(p.name) below")
+                #expect(StepParameters.outOfRange(in: AgentStep(op: name, params: [p.name: .string("much")])) != nil, "\(name).\(p.name) as words")
+                checked += 1
+            }
+        }
+        #expect(checked >= 4)   // lens_blur's four
+        // And the order in the code: names, values, requirements, price; in the API and when a plan runs in the window.
+        let server = try String(contentsOf: Self.repo.appending(path: "App/AgentServer.swift"), encoding: .utf8)
+        let order = ["StepParameters.stray(in: decoded)", "StepParameters.outOfRange(in: decoded)", "Requirement.models(forOp:", "AgentAPI.paidOps.contains(op)"]
+        let at = order.map { server.range(of: $0)?.lowerBound }
+        #expect(at.allSatisfy { $0 != nil }, "\(order) are all in AgentServer.swift")
+        if at.allSatisfy({ $0 != nil }) { #expect(zip(at, at.dropFirst()).allSatisfy { $0! < $1! }, "AgentServer checks \(order) in this order") }
+        let agent = try String(contentsOf: Self.repo.appending(path: "App/AIController+Agent.swift"), encoding: .utf8)
+        if let execute = agent.range(of: "private func execute(_ step: AgentStep)"), let range = agent.range(of: "StepParameters.outOfRange(in: step)", range: execute.upperBound..<agent.endIndex),
+           let model = agent.range(of: "ModelStore.shared.missing", range: execute.upperBound..<agent.endIndex) {
+            #expect(range.lowerBound < model.lowerBound, "a plan's step is checked for its values before its model")
+        } else {
+            Issue.record("execute(_:) no longer checks values before models where this test looks")
+        }
+    }
+
     @Test func theJSONHasTheSeriesShape() throws {
         let item = Requirement.depthAnything.json(installed: false, installedVersion: nil)
         for key in ["id", "name", "kind", "neededBy", "required", "installed", "installedVersion", "verified", "sizeBytes", "license", "source", "install",

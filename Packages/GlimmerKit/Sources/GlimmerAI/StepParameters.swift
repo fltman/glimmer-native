@@ -55,6 +55,22 @@ public enum StepParameters {
         return nil
     }
 
+    /// The first number parameter that is not a number or lies outside its declared range, as a sentence, or nil.
+    /// Checked after the names and before requirements and price (series order, 2026-11-25: schema and ranges,
+    /// then a missing model, then the price, then the run), so an agent can mend its request without installing anything.
+    public static func outOfRange(in step: AgentStep) -> String? {
+        guard let op = AgentPlanner.op(named: step.op) else { return nil }
+        for p in op.params {
+            guard let range = p.range, let value = step.params[p.name] else { continue }
+            guard let n = value.number, n.isFinite else { return "\(step.op): \(p.name) must be a number." }
+            if !range.contains(n) {
+                func f(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
+                return "\(step.op): \(p.name) must be \(f(range.lowerBound))…\(f(range.upperBound)); it was \(f(n))."
+            }
+        }
+        return nil
+    }
+
     /// The setting names an operation's `params` object takes for this `type`, or nil when the
     /// operation has no such object or the type is not one it knows (refused elsewhere).
     public static func nestedKeys(op: String, type: String?) -> [String]? {
