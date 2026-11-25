@@ -128,7 +128,7 @@ final class DocumentOpener {
         pending.isEmpty ? nil : pending.removeFirst()
     }
 
-    /// `requester` is the sibling app that handed the files over (Flimmer, Jämmer): its
+    /// `requester` is the sibling app that handed the files over (Flimmer, Jämmer, Drömmer): its
     /// PNG or JPEG is then edited in linked mode, where Save writes back into the same file.
     func open(_ urls: [URL], requester: String? = nil) {
         for url in urls {

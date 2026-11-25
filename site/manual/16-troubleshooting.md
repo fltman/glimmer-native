@@ -145,7 +145,7 @@ Close other documents, hide layers you are not working on, and use **Fit on Scre
 - Use the address shown under **Help › Agent Access…**. If port 9001 is taken by another program, Glimmer uses the first free port from 9101 to 9119, and the window shows the real address.
 - If the window says all ports are in use, quit the programs that use port 9001 and ports 9101–9119, then restart Glimmer.
 - Another program may hold a port in that range. Docker containers often do: a MinIO server, for example, uses 9100 and 9101. Glimmer then uses the next free port, so this is harmless; just use the address the window shows. An agent that checks that `app.name` in `GET /api/v1/status` is `"Glimmer"` never mistakes the other program for Glimmer.
-- Glimmer finds Jämmer and Flimmer the same way, and skips ports where another program answers.
+- Glimmer finds Jämmer, Flimmer and Drömmer the same way, and skips ports where another program answers.
 
 ### A copy built from source behaves like a different app
 

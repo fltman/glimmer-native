@@ -45,9 +45,9 @@ If Glimmer stops without quitting (a crash, a forced quit, a power cut), this is
 |---|---|---|
 | A document under about 100 MB when saved | A second after each step | The step under way, and at most what you did in the last second or so. A stop 3 seconds after an edit kept the edit. |
 | A larger document | When macOS autosaves, on its own clock | What you did since the last autosave. A stop 6 seconds after an edit lost the edit; 20 seconds after, it was kept. |
-| An image you are editing for Flimmer or Jämmer | After every step, in Glimmer's own record, whatever its size | The step under way. |
+| An image you are editing for Flimmer, Jämmer or Drömmer | After every step, in Glimmer's own record, whatever its size | The step under way. |
 
-For an image from Flimmer or Jämmer, a step that changes pixels writes the whole layer it touched (43 MB took about a quarter of a second for a 24-megapixel layer), without holding up your work. If the disk has no room for a step, the window says so and what was kept before stays kept.
+For an image from Flimmer, Jämmer or Drömmer, a step that changes pixels writes the whole layer it touched (43 MB took about a quarter of a second for a 24-megapixel layer), without holding up your work. If the disk has no room for a step, the window says so and what was kept before stays kept.
 
 Every edit is an undo step. Choose **Edit › Undo** (⌘Z) and **Edit › Redo** (⇧⌘Z, or ⌘Y). The menu names the step, for example "Undo Brush Stroke". How many steps Glimmer keeps, and how much memory they may use, is set in **Settings › Performance**.
 
@@ -63,7 +63,7 @@ Glimmer opens any image format that macOS itself can read, such as JPEG, PNG, HE
 
 An opened image becomes a new, untitled document with the image as its only layer. The layer takes the file's name. Glimmer never writes back to the original file. When you save, you create a `.glimmer` document, and to get an image file again you export.
 
-The one exception is an image that Flimmer or Jämmer hands you to edit. Then **File › Save Back to** *name* (⌘S) writes it back into the same file, in the same format, when you choose to. Autosave still never touches the file. See [Editing an image for Flimmer](13-automation.md#editing-an-image-for-flimmer).
+The one exception is an image that Flimmer, Jämmer or Drömmer hands you to edit. Then **File › Save Back to** *name* (⌘S) writes it back into the same file, in the same format, when you choose to. Autosave still never touches the file. See [Editing an image for Flimmer](13-automation.md#editing-an-image-for-flimmer).
 
 When Glimmer reads an image, it:
 

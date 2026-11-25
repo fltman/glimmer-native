@@ -2,7 +2,7 @@ import Foundation
 import GlimmerCore
 
 // The series' sibling protocol (the-apps/SIBLINGS.md): Glimmer's assistant asks
-// Flimmer and Jämmer for things through their local agent APIs, exactly like an
+// Flimmer, Jämmer and Drömmer for things through their local agent APIs, exactly like an
 // outside agent, with `X-Sibling: glimmer`. Everything stays on 127.0.0.1.
 
 /// Which build this is. Debug builds carry `.debug` on their bundle id and talk to the
@@ -31,11 +31,11 @@ public enum AppIdentity {
 
 /// A sibling app Glimmer can ask for things.
 public enum SiblingApp: String, CaseIterable, Sendable {
-    case flimmer, jammer
+    case flimmer, jammer, drommer
 
     /// `app.name` in its `GET /api/v1/status`; a port counts only when this matches exactly.
-    public var appName: String { self == .jammer ? "Jammer" : "Flimmer" }
-    public var displayName: String { self == .jammer ? "Jämmer" : "Flimmer" }
+    public var appName: String { switch self { case .flimmer: "Flimmer"; case .jammer: "Jammer"; case .drommer: "Drommer" } }
+    public var displayName: String { switch self { case .flimmer: "Flimmer"; case .jammer: "Jämmer"; case .drommer: "Drömmer" } }
     /// The sibling's id for this copy's kind: release with release, Debug with Debug, guest with guest.
     public var bundleID: String { bundleID(kind: AppIdentity.buildKind) }
     public func bundleID(kind: AppIdentity.BuildKind) -> String { "com.brattoo.\(rawValue)" + kind.suffix }
@@ -77,9 +77,15 @@ public enum SiblingApp: String, CaseIterable, Sendable {
     /// The header every request that isn't a GET must carry.
     public var agentHeader: String { "X-\(appName)-Agent" }
     /// First port, then the reserved range (SIBLINGS.md §1).
-    public var ports: [Int] { self == .jammer ? [9003] + Array(9301...9319) : [9002] + Array(9201...9219) }
+    public var ports: [Int] {
+        switch self {
+        case .flimmer: [9002] + Array(9201...9219)
+        case .jammer: [9003] + Array(9301...9319)
+        case .drommer: [9004] + Array(9401...9419)
+        }
+    }
     /// What the app is, for the assistant.
-    var role: String { self == .jammer ? "audio editor" : "video editor" }
+    var role: String { switch self { case .flimmer: "video editor"; case .jammer: "audio editor"; case .drommer: "presentation app" } }
 
     /// The sibling a tool name like `jammer_gain` belongs to, and the op name.
     public static func split(tool: String) -> (app: SiblingApp, op: String)? {

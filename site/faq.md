@@ -84,9 +84,9 @@ Yes. Glimmer runs a small web server on your Mac, reachable only from your Mac, 
 
 Each side can be up to 32,768 pixels, and the canvas must fit your Mac's memory: about 850 megapixels on a Mac with 16 GB. Many large layers matter sooner. A 6000 × 4000 document with 60 layers takes about 5.5 GB of memory; at 12,000 × 8,000 the same document would need about 20 GB (calculated, not measured). Glimmer tells you once when a document outgrows your Mac, and merging layers or lowering the resolution helps. See [Documents and files](manual/02-documents-and-files.md).
 
-## Does Glimmer work with Flimmer and Jämmer?
+## Does Glimmer work with Flimmer, Jämmer and Drömmer?
 
-Yes. The three apps can ask each other for things on your Mac. Glimmer's assistant can use Jämmer's and Flimmer's operations, for example to draw the waveform of an episode in Jämmer as a cover image, or to add an echo in Jämmer. Flimmer can hand Glimmer a picture to edit and pick up the result when you press ⌘S, and can ask Glimmer for cover art in podcast sizes (3000 × 3000 or 1400 × 1400 pixels). Glimmer shows "Requested by Flimmer" when a sibling changes something, and never opens another app unless you click to open it. Everything stays on your Mac, and nothing that costs money happens without your say. See [Automation](manual/13-automation.md).
+Yes. The four apps can ask each other for things on your Mac. Glimmer's assistant can use the operations of Jämmer, Flimmer and Drömmer (presentations) while they are open, for example to draw the waveform of an episode in Jämmer as a cover image, or to add an echo in Jämmer. Flimmer and Drömmer can hand Glimmer a picture to edit and pick up the result when you press ⌘S, and can ask Glimmer for cover art in podcast sizes (3000 × 3000 or 1400 × 1400 pixels). Glimmer shows "Requested by Flimmer" when a sibling changes something, and never opens another app unless you click to open it. Everything stays on your Mac, and nothing that costs money happens without your say. See [Automation](manual/13-automation.md).
 
 ## Can I use Glimmer with VoiceOver or only the keyboard?
 
@@ -116,7 +116,7 @@ No. The example pictures in the screenshots are AI-generated, so the documentati
 
 Quit Glimmer and move it from Applications to the Trash. To remove everything it stored as well:
 
-- Its data: `~/Library/Containers/com.brattoo.glimmer` (settings, downloaded on-device models, the cache of AI results, and any edits of images from Flimmer or Jämmer that are kept and not saved back yet: look under **File › Linked Files Waiting…** first).
+- Its data: `~/Library/Containers/com.brattoo.glimmer` (settings, downloaded on-device models, the cache of AI results, and any edits of images from Flimmer, Jämmer or Drömmer that are kept and not saved back yet: look under **File › Linked Files Waiting…** first).
 - Your OpenRouter key: open Keychain Access and delete the item `com.brattoo.glimmer` (account `openrouter-api-key`), or remove the key in **Settings › AI** before you uninstall. Keys for other services are kept in the keychain too; remove each one in **Settings › AI** the same way.
 
 Your own `.glimmer` documents and exported images stay where you saved them.

@@ -242,6 +242,20 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
 }
 
 @Suite struct SiblingPlanningTests {
+    /// Drömmer, the fourth app (SIBLINGS.md §1, 2026-11-25): its row of the table, and its guest accepted as the
+    /// sender of a file to edit (§6), which Drömmer's first "Edit in Glimmer" lacked: the file opened unlinked.
+    @Test func drommerIsASiblingByTheTable() {
+        let app = SiblingApp.drommer
+        #expect(app.appName == "Drommer" && app.displayName == "Drömmer")
+        #expect(app.ports == [9004] + Array(9401...9419))
+        #expect(app.agentHeader == "X-Drommer-Agent")
+        #expect(app.accepts(bundleID: "com.brattoo.drommer.debug.guest", kind: .guest))
+        #expect(!app.accepts(bundleID: "com.brattoo.drommer.debug", kind: .guest))
+        #expect(SiblingApp.split(tool: "drommer_add_slide")! == (.drommer, "add_slide"))
+        let ports = SiblingApp.allCases.flatMap(\.ports)
+        #expect(Set(ports).count == ports.count, "no two siblings share a port")
+    }
+
     @Test func debugBuildsPairWithDebugBuilds() {
         #expect(SiblingApp.jammer.bundleID(debug: true) == "com.brattoo.jammer.debug")
         #expect(SiblingApp.flimmer.bundleID(debug: false) == "com.brattoo.flimmer")

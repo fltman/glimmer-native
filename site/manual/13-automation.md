@@ -128,9 +128,9 @@ The API is built so that only programs on your own Mac can use it, and only on p
 
 Each request with editing steps is one undo step, named **Agent Edit**.
 
-### Requests from Flimmer and Jämmer
+### Requests from Flimmer, Jämmer and Drömmer
 
-Glimmer's sibling apps, Flimmer and Jämmer, use the same API. Their assistants can ask Glimmer for the same editing steps an agent can use, open an image as a new document, and get the result back. When a sibling changes a document, Glimmer shows **Requested by Flimmer** (or Jämmer) over the canvas for a few seconds, so you know where the change came from. You can undo it like any other edit. The siblings get no extra rights: they follow the same rules as any agent, and paid steps run only if you already confirmed the cost in the app that asked.
+Glimmer's sibling apps, Flimmer (video), Jämmer (sound) and Drömmer (presentations), use the same API. Their assistants can ask Glimmer for the same editing steps an agent can use, open an image as a new document, and get the result back. When a sibling changes a document, Glimmer shows **Requested by Flimmer** (or Jämmer, or Drömmer) over the canvas for a few seconds, so you know where the change came from. You can undo it like any other edit. The siblings get no extra rights: they follow the same rules as any agent, and paid steps run only if you already confirmed the cost in the app that asked.
 
 ### Transforming layers
 
@@ -181,9 +181,9 @@ Flimmer can hand you a picture to edit in Glimmer, such as a frame or a title ca
 
 Images you open yourself, from the Finder or with **File › Open…**, open as new documents as before.
 
-### Asking Jämmer and Flimmer
+### Asking Jämmer, Flimmer and Drömmer
 
-Glimmer's assistant can ask its sibling apps for things too. When you ask the assistant something, Glimmer looks for Jämmer and Flimmer on your Mac. Every free operation a running sibling offers becomes something the assistant can use, alongside Glimmer's own steps. You don't set anything up. If a sibling isn't open, the assistant simply doesn't see its operations.
+Glimmer's assistant can ask its sibling apps for things too. When you ask the assistant something, Glimmer looks for Jämmer, Flimmer and Drömmer on your Mac. Every free operation a running sibling offers becomes something the assistant can use, alongside Glimmer's own steps. You don't set anything up. If a sibling isn't open, the assistant simply doesn't see its operations.
 
 ![A podcast cover in Glimmer: a mountain lake photo with "Episode 7" at the top and white waveform bars from Jämmer along the bottom, each on its own layer](../screens/waveform-cover.webp)
 

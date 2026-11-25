@@ -21,7 +21,7 @@ public enum AgentAPI {
     /// Header a sibling app (Flimmer, Jämmer) adds with its slug. It grants nothing;
     /// Glimmer logs it and shows who asked.
     public static let siblingHeader = "X-Sibling"
-    static let siblingNames = ["glimmer": "Glimmer", "flimmer": "Flimmer", "jammer": "Jämmer"]
+    static let siblingNames = ["glimmer": "Glimmer", "flimmer": "Flimmer", "jammer": "Jämmer", "drommer": "Drömmer"]
 
     /// The app named by `X-Sibling`, for display: the known siblings by name, anything
     /// else reduced to at most 32 letters, digits and hyphens. Nil without the header.
