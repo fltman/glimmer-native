@@ -328,6 +328,10 @@ final class AIController {
         var lost = Job(title: "Expand"); lost.status = .failed("The service answered with no picture."); lost.paid = true; lost.mayHaveBeenCharged = true
         done.status = .done; done.cost = 0.134
         cancelled.status = .cancelled
+        // Try Again and Add Again, without a real (or paid) request: the retry runs a free job that does
+        // nothing, and the kept result is an empty layer.
+        failed.retry = { [weak self] in self?.run("Generate (again)", { ((), nil) }, apply: { _ in }) }
+        unpriced.result = Layer(name: "Relit", content: .raster(TileGrid()))
         jobs = [running, failed, lost, done, unpriced, cancelled]
     }
 

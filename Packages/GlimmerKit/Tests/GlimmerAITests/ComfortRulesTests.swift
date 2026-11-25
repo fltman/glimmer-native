@@ -305,4 +305,22 @@ import Testing
         #expect(options.contains("DecimalField(title:") && !options.contains("Button(\"Cancel\") { session.cancelTransform(); session.tool = .move }\n                .keyboardShortcut(.cancelAction)"), "Esc in the W field cancels the transform")
         #expect(session.contains("actionTitle: \"Show in Finder\") {\n                        NSWorkspace.shared.activateFileViewerSelecting([url])"), "Export Web Project gives no receipt")
     }
+
+    /// Found in the GUI check after 10b5ca2: a press in the hidden title bar's band moved the window (the
+    /// top ruler sat there), and ⌫ in the Layers list did nothing once the list was inside a ScrollViewReader.
+    /// Also COMFORT.md 49 (Ollama: asking, error, not running) and 68 (Open Settings… lands on AI).
+    @Test func guiCheckFindings() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("controller.titlebarInset = max(0, Double(canvasTop - window.contentLayoutRect.maxY))"))
+        #expect(!canvas.contains("p.y < 18"), "a ruler test still assumes the ruler starts at the top edge")
+        let layers = try Self.source("LayersPanel.swift")
+        let delete = try #require(layers.range(of: ".onDeleteCommand {"))
+        let readerEnd = try #require(layers.range(of: "proxy.scrollTo(id) } }"))
+        let overlay = try #require(layers.range(of: "if session.state.layers.isEmpty {"))
+        #expect(delete.lowerBound > readerEnd.lowerBound && delete.lowerBound < overlay.lowerBound)
+        #expect(layers[readerEnd.upperBound..<delete.lowerBound].components(separatedBy: "\n        }\n").count == 1, "onDeleteCommand sits outside the list")
+        let settings = try Self.source("SettingsView.swift")
+        #expect(settings.contains("@State private var checkingLocal = true") && !settings.contains("if let models = try? await OllamaTextModel.installed"))
+        #expect(try Self.source("DocumentView.swift").contains("UserDefaults.standard.set(\"ai\", forKey: SettingsView.tabKey); openSettings()"))
+    }
 }

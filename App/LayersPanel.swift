@@ -75,7 +75,8 @@ struct LayersPanel: View {
         .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
         .onChange(of: session.state.activeLayerID) { _, id in if let id { proxy.scrollTo(id) } }
-        }
+        // On the list itself, not on the ScrollViewReader around it: there they never fired (the list has
+        // the focus, not the reader), and ⌫ stopped deleting the layer.
         // ⌫ in the list deletes the selected layer, as Delete Layer does (one undo step).
         .onDeleteCommand {
             if session.canPerform(.deleteLayer) { session.perform(.deleteLayer) }
@@ -85,6 +86,7 @@ struct LayersPanel: View {
             guard let id = session.state.activeLayerID else { return .ignored }
             session.renameRequest = id
             return .handled
+        }
         }
         .overlay {
             if session.state.layers.isEmpty {

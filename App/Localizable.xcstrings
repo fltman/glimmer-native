@@ -15950,6 +15950,26 @@
           }
         }
       }
+    },
+    "Asking %@…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frågar %@…"
+          }
+        }
+      }
+    },
+    "%@ answered with an error: %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ svarade med ett fel: %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

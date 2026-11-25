@@ -292,12 +292,34 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         setNeedsRender()
     }
 
+    /// Below the title bar's band: the rulers are drawn and pressed where the press reaches the app.
+    private var rulerFrame: NSRect {
+        let top = CGFloat(controller.titlebarInset)
+        return NSRect(x: 0, y: top, width: bounds.width, height: max(bounds.height - top, 0))
+    }
+
+    private func updateTitlebarInset() {
+        guard let window else { controller.titlebarInset = 0; return }
+        let canvasTop = convert(bounds, to: nil).maxY
+        controller.titlebarInset = max(0, Double(canvasTop - window.contentLayoutRect.maxY))
+        rulers.topInset = CGFloat(controller.titlebarInset)
+    }
+
     override func layout() {
         super.layout()
-        if rulers.superview != nil { rulers.frame = bounds }
+        updateTitlebarInset()
+        if rulers.superview != nil { rulers.frame = rulerFrame }
         updateDrawableSize()
         controller.viewDidResize(to: SIMD2(bounds.width, bounds.height))
         setNeedsRender()
+    }
+
+    /// The top ruler starts below the title bar's band (`titlebarInset`).
+    private func inTopRuler(_ p: SIMD2<Double>) -> Bool {
+        p.y >= controller.titlebarInset && p.y < controller.titlebarInset + Double(RulerView.thickness)
+    }
+    private func inRulers(_ p: SIMD2<Double>) -> Bool {
+        inTopRuler(p) || (p.x < Double(RulerView.thickness) && p.y >= controller.titlebarInset)
     }
 
     private func updateBackingScale() {
@@ -464,7 +486,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private func updateToolChrome() {
         let t = controller.transform
         let showRulers = session.state.aids.rulersVisible
-        if showRulers, rulers.superview == nil { rulers.frame = bounds; addSubview(rulers) } else if !showRulers, rulers.superview != nil { rulers.removeFromSuperview() }
+        if showRulers, rulers.superview == nil { rulers.frame = rulerFrame; addSubview(rulers) } else if !showRulers, rulers.superview != nil { rulers.removeFromSuperview() }
         if showRulers { rulers.needsDisplay = true }
         func v(_ d: SIMD2<Double>) -> CGPoint { flipped(t.viewPoint(fromDocument: d)) }
         let lines = CGMutablePath(), handles = CGMutablePath()
@@ -882,9 +904,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         let p = location(of: event)
         if session.editingText != nil, session.effectiveTool != .type { endTextEditing() }
         // Rulers: drag out a guide. Existing guides: drag with the move tool (off-canvas deletes).
-        if session.state.aids.rulersVisible, p.y < 18 || p.x < 18 {
+        if session.state.aids.rulersVisible, inRulers(p) {
             let d = controller.documentPoint(p)
-            session.guideDrag = p.y < 18 ? (nil, .horizontal, d.y) : (nil, .vertical, d.x)
+            session.guideDrag = inTopRuler(p) ? (nil, .horizontal, d.y) : (nil, .vertical, d.x)
             drag = .guide
             return
         }
@@ -1067,7 +1089,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
                 session.guideDrag = nil
                 let p = location(of: event)
                 let extent = Double(g.axis == .vertical ? session.state.width : session.state.height)
-                let outside = p.x < 18 || p.y < 18 || p.x > bounds.width || p.y > bounds.height
+                let outside = inRulers(p) || p.y < controller.titlebarInset || p.x > bounds.width || p.y > bounds.height
                     || g.position < 0 || g.position > extent
                 if let id = g.id {
                     outside ? session.removeGuide(id) : session.moveGuide(id, to: g.position.rounded(), live: false)
@@ -1218,8 +1240,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private func pointer(at p: SIMD2<Double>, command: Bool) -> NSCursor {
         let d = controller.documentPoint(p)
         let toView = { (doc: SIMD2<Double>) in self.controller.transform.viewPoint(fromDocument: doc) }
-        if session.state.aids.rulersVisible, p.y < 18 || p.x < 18 {
-            return p.y < 18 ? .rowResize : .columnResize   // drag out a horizontal or a vertical guide
+        if session.state.aids.rulersVisible, inRulers(p) {
+            return inTopRuler(p) ? .rowResize : .columnResize   // drag out a horizontal or a vertical guide
         }
         if let zone = session.transformZone(at: d, viewTolerance: 8), let t = session.transformSession {
             let distorted = t.mode != .scaleRotate || t.quad != nil
@@ -1612,6 +1634,8 @@ final class TextLayerEditor: NSTextView {
 final class RulerView: NSView {
     static let thickness: CGFloat = 18
     var transform: () -> ViewTransform? = { nil }
+    /// Where this view starts in the canvas (below the title bar's band); canvas y = own y + topInset.
+    var topInset: CGFloat = 0 { didSet { if topInset != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -1632,7 +1656,7 @@ final class RulerView: NSView {
         let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
                                                     .foregroundColor: NSColor.secondaryLabelColor]
         NSColor.tertiaryLabelColor.setFill()
-        let topLeft = t.documentPoint(fromView: SIMD2(0, 0)), bottomRight = t.documentPoint(fromView: SIMD2(bounds.width, bounds.height))
+        let topLeft = t.documentPoint(fromView: SIMD2(0, Double(topInset))), bottomRight = t.documentPoint(fromView: SIMD2(bounds.width, bounds.height + topInset))
         // Horizontal ruler.
         var x = (min(topLeft.x, bottomRight.x) / step).rounded(.down) * step
         while x <= max(topLeft.x, bottomRight.x) {
@@ -1652,12 +1676,12 @@ final class RulerView: NSView {
         while y <= max(topLeft.y, bottomRight.y) {
             for i in 0..<10 {
                 let dy = y + step * Double(i) / 10
-                let vy = t.viewPoint(fromDocument: SIMD2(topLeft.x, dy)).y
+                let vy = t.viewPoint(fromDocument: SIMD2(topLeft.x, dy)).y - topInset
                 guard vy >= th else { continue }
                 let w: CGFloat = i == 0 ? th : (i == 5 ? 7 : 4)
                 NSRect(x: th - w, y: vy, width: w, height: 1).fill()
             }
-            let vy = t.viewPoint(fromDocument: SIMD2(topLeft.x, y)).y
+            let vy = t.viewPoint(fromDocument: SIMD2(topLeft.x, y)).y - topInset
             if vy >= th {
                 NSGraphicsContext.saveGraphicsState()
                 let xf = NSAffineTransform()

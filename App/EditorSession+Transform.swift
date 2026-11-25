@@ -508,7 +508,7 @@ extension EditorSession {
         // bar along the top, and the floating side panel on the right (DocumentView's overlays).
         let chrome = !interfaceHidden
         let left = max(inset + ruler, chrome && showTools ? 104 : 0)
-        let top = max(inset + ruler, chrome ? 96 : 0)
+        let top = max(inset + ruler + canvas.titlebarInset, chrome ? 96 : 0)
         let right = inset + (chrome && showLayersPanel && !classicLayout ? 352 : 0)
         guard size.x > left + right + 40, size.y > top + inset + 40 else { return p }
         let v = t.viewPoint(fromDocument: world(p))

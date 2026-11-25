@@ -59,6 +59,9 @@ private struct AISettingsView: View {
     @State private var status: KeyStatus = .idle
     /// What each running local server has installed; a server that doesn't answer has no entry.
     @State private var localModels: [String: [OllamaTextModel.Installed]] = [:]
+    /// Loading, empty and error are three states (COMFORT.md 49): still asking, and why a server didn't answer.
+    @State private var checkingLocal = true
+    @State private var localErrors: [String: String] = [:]
 
     /// The services that can be chosen for pictures.
     private var imageChoices: [AIProvider] { AIProvider.offering(.image) }
@@ -76,11 +79,21 @@ private struct AISettingsView: View {
 
 
     private func findLocalServers() async {
+        checkingLocal = true
         var found: [String: [OllamaTextModel.Installed]] = [:]
+        var errors: [String: String] = [:]
         for provider in AIProvider.offering(.text) where provider.slug == "ollama" {
-            if let models = try? await OllamaTextModel.installed(baseURL: URL(string: provider.baseURL)!) { found[provider.slug] = models }
+            do {
+                found[provider.slug] = try await OllamaTextModel.installed(baseURL: URL(string: provider.baseURL)!)
+            } catch let error as URLError where [.cannotConnectToHost, .cannotFindHost, .networkConnectionLost, .timedOut].contains(error.code) {
+                // Nothing answers: it isn't running (the plain "not running" line says so).
+            } catch {
+                errors[provider.slug] = PersonMessage.text(for: error)
+            }
         }
         localModels = found
+        localErrors = errors
+        checkingLocal = false
     }
 
     @FocusState private var keyFieldFocused: Bool
@@ -143,7 +156,8 @@ private struct AISettingsView: View {
                 .task { await findLocalServers() }
                 if let provider = AIProvider.named(textProvider), provider.offers(.text) {
                     if provider.slug == "ollama" {
-                        LocalTextSettings(provider: provider, models: localModels[provider.slug]) { await findLocalServers() }
+                        LocalTextSettings(provider: provider, models: localModels[provider.slug], checking: checkingLocal,
+                                          error: localErrors[provider.slug]) { await findLocalServers() }
                             .id(provider.slug)
                     } else if provider.slug != "openrouter" {
                         ProviderTextSettings(provider: provider)
@@ -854,6 +868,8 @@ private struct LocalTextSettings: View {
     let provider: AIProvider
     /// nil: no server is answering.
     let models: [OllamaTextModel.Installed]?
+    var checking = false
+    var error: String? = nil
     let refresh: () async -> Void
 
     @State private var chosen = ""
@@ -867,7 +883,11 @@ private struct LocalTextSettings: View {
     }
 
     var body: some View {
-        if models == nil {
+        if models == nil, checking {
+            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Asking \(provider.name)…").foregroundStyle(.secondary) }.font(.callout)
+        } else if models == nil, let error {
+            StatusLine(.error, verbatim: String(localized: "\(provider.name) answered with an error: \(error)")).font(.callout)
+        } else if models == nil {
             StatusLine(.warning, "\(provider.name) isn't running on this Mac. Start it, then click Refresh.").font(.callout)
         } else if usable.isEmpty {
             StatusLine(.warning, "None of the models installed in \(provider.name) lists tool calls, which the Assistant needs.").font(.callout)

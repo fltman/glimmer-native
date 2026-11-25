@@ -745,7 +745,8 @@ private struct AIQuestions: ViewModifier {
             get: { session.textNotice?.kind == .cantSee },
             set: { if !$0 { session.textNotice = nil } }
         ), presenting: session.textNotice) { _ in
-            Button("Open Settings…") { openSettings() }
+            // Lands on the AI tab, where the model is chosen (COMFORT.md 68).
+            Button("Open Settings…") { UserDefaults.standard.set("ai", forKey: SettingsView.tabKey); openSettings() }
             Button("OK", role: .cancel) {}
         } message: { notice in
             Text(verbatim: notice.message)

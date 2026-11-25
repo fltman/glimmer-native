@@ -34,6 +34,9 @@ final class CanvasController {
     }
 
     private(set) var viewSize: SIMD2<Double> = .zero
+    /// How far the window's (hidden) title bar reaches down over the canvas, in points: a press there is the
+    /// window's (it moves it), so the top ruler and the handles start below it. 0 in full screen.
+    @ObservationIgnored var titlebarInset: Double = 0
 
     @ObservationIgnored var onNeedsRender: (() -> Void)?
     @ObservationIgnored private var hasFitted = false
