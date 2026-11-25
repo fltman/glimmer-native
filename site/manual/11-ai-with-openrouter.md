@@ -225,11 +225,14 @@ The bottom of the AI panel shows **Activity**, a list of the jobs in this window
 - A running job shows a spinner and a stop button. Click the stop button to cancel the job. Nothing is added to your document.
 - A finished job shows a check in a circle. A failed job shows the error sign, a cross in a square, and the reason. A canceled job shows a cross.
 - A job that cost money shows its cost in US dollars, as OpenRouter reported it.
+- A finished paid job that added a layer has an **Add Again** button (two squares). It puts the result back as a new layer, without sending or paying anything, also after you have undone it and gone on editing. The result is kept while the job is in the list.
 - The heading shows the total cost of this window's jobs. A finished paid job whose service reported no cost is not in that sum; the heading counts such jobs beside it, as in **2 without a price**. What they cost stands on the service's own usage page.
 - A paid job that failed after the request had been sent is counted there too, and its row says **May have been charged**: the service may have billed it, and Glimmer cannot know.
 - **Clear** removes finished, failed and canceled jobs from the list.
 
 The list keeps the 30 most recent jobs.
+
+What you type in the AI panel's fields (the assistant, Generate, Fill, Expand, Relight) and in the selection bar stays while the window is open: switching the side panel to Layers, closing it, or deselecting doesn't lose it. A prompt in the selection bar is cleared once the job starts, not while the price question is still open.
 
 The assistant's planning, its quality check and Suggest Edits also call the text model and are billed by the text service, but they are not listed in Activity.
 

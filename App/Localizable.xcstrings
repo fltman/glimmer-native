@@ -15850,6 +15850,56 @@
           }
         }
       }
+    },
+    "Deleted “%@”": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raderade ”%@”"
+          }
+        }
+      }
+    },
+    "Removed the swatch %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tog bort färgrutan %@"
+          }
+        }
+      }
+    },
+    "Add Again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till igen"
+          }
+        }
+      }
+    },
+    "Add this result again as a new layer. Nothing is sent, and nothing is paid.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till resultatet igen som ett nytt lager. Inget skickas och inget betalas."
+          }
+        }
+      }
+    },
+    "Add “%@” Again": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till ”%@” igen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -29,7 +29,21 @@ final class AIController {
         var failureForAgent: String?
         /// The assistant plan that started it, so Stop on that plan stops it and nothing else.
         var planID: UUID?
+        /// What a paid job made, kept while the window is open: Add Again puts it back as a new layer
+        /// without paying again, also after it was undone and the redo is gone (COMFORT.md 59).
+        var result: Layer?
         @ObservationIgnored var task: Task<Void, Never>?
+    }
+
+    /// The job whose result is being applied now (set by `run` around `apply`).
+    @TaskLocal static var applyingJobID: UUID?
+
+    /// Adds a paid job's kept result again, as a new layer above the active one (one step, nothing sent).
+    func addAgain(_ jobID: UUID) {
+        guard let layer = jobs.first(where: { $0.id == jobID })?.result else { return }
+        var copy = layer
+        copy.id = UUID()
+        session.edit(stepName("Add “\(layer.name)” Again", english: "Add “\(layer.name)” Again")) { $0.insertLayerAboveActive(copy) }
     }
 
     struct Message: Identifiable {
@@ -63,6 +77,9 @@ final class AIController {
     var isSuggesting = false
     /// Why Suggest Edits found nothing, shown beside it with Try Again (it used to end silently).
     var suggestionError: String?
+    /// What was typed in the AI panel's fields and not yet sent, by field: kept for the window while the
+    /// panel switches sections or closes (COMFORT.md 57).
+    var drafts: [String: String] = [:]
     /// On-device analysis of the open image (see AIController+Smart).
     var insights: SmartAnalysis.Insights?
     @ObservationIgnored var insightsKey: Int?
@@ -272,7 +289,7 @@ final class AIController {
             do {
                 let (value, cost) = try await Task.detached(priority: .userInitiated) { try await work() }.value
                 try Task.checkCancellation()
-                try apply(value)
+                try Self.$applyingJobID.withValue(id) { try apply(value) }
                 self?.finish(id, .done, cost: cost)
             } catch is CancellationError {
                 ended?()
@@ -335,10 +352,12 @@ final class AIController {
 
     private func addLayer(_ image: RGBAImage, name: String, origin: SIMD2<Int>, action: String) throws {
         let tiles = try ImageImporter.tiles(from: image.cgImage, origin: origin)
+        let layer = Layer(name: name, content: .raster(tiles))
         // The job finishes outside any user event: an undo step of its own.
         session.document.edit(action, undoManager: session.undoManager, separateStep: true) {
-            $0.insertLayerAboveActive(Layer(name: name, content: .raster(tiles)))
+            $0.insertLayerAboveActive(layer)
         }
+        if let id = Self.applyingJobID, let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].paid { jobs[i].result = layer }
     }
 
     // MARK: Capabilities

@@ -7,7 +7,12 @@ struct SelectionBar: View {
     @Bindable var session: EditorSession
     let viewSize: CGSize
 
-    @State private var prompt = ""
+    /// Kept by the AI controller: it survives Deselect and comes back with the next selection, and
+    /// it isn't cleared while the paid question is still open (COMFORT.md 57).
+    private var prompt: String {
+        get { session.ai.drafts["selection.prompt", default: ""] }
+        nonmutating set { session.ai.drafts["selection.prompt"] = newValue }
+    }
     @FocusState private var promptFocused: Bool
 
     static let showKey = "canvas.showSelectionBar"
@@ -46,7 +51,7 @@ struct SelectionBar: View {
     private var bar: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles").foregroundStyle(.secondary)
-            TextField("Describe what to add here…", text: $prompt)
+            TextField("Describe what to add here…", text: Binding(get: { prompt }, set: { prompt = $0 }))
                 .accessibilityLabel("Generative Fill prompt")
                 .textFieldStyle(.plain)
                 .focused($promptFocused)
@@ -85,7 +90,8 @@ struct SelectionBar: View {
         let text = prompt.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return }
         session.ai.fill(mode: .fill, prompt: text, reference: nil)
-        prompt = ""
+        // Cleared once the job has started; while the paid question asks, the text stays (Cancel keeps it).
+        if session.ai.paidQuestion == nil { prompt = "" }
         promptFocused = false
     }
 }

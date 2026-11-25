@@ -583,7 +583,11 @@ private struct BrushPresetsMenu: View {
             if !store.presets.isEmpty {
                 Menu("Delete") {
                     ForEach(store.presets) { preset in
-                        Button(preset.name, role: .destructive) { store.remove(preset.id) }
+                        Button(preset.name, role: .destructive) {
+                            let index = store.presets.firstIndex { $0.id == preset.id } ?? 0
+                            store.remove(preset.id)
+                            session.showToast(String(localized: "Deleted “\(preset.name)”")) { store.restore(preset, at: index) }
+                        }
                     }
                 }
             }
@@ -642,6 +646,13 @@ final class BrushPresetStore {
 
     func remove(_ id: UUID) {
         presets.removeAll { $0.id == id }
+        persist()
+    }
+
+    /// Puts a deleted preset back where it was (the toast's Undo).
+    func restore(_ preset: Preset, at index: Int) {
+        guard !presets.contains(where: { $0.id == preset.id }) else { return }
+        presets.insert(preset, at: min(index, presets.count))
         persist()
     }
 

@@ -30,7 +30,7 @@ Click the swatch palette button below the wells to open **Swatches**.
 - Click a swatch to make it the foreground color.
 - ⌥-click a swatch to make it the background color.
 - Click **+** next to **Saved** to save the current foreground color.
-- Right-click a saved swatch and choose **Remove** to delete it.
+- Right-click a saved swatch and choose **Remove** to delete it. A notice says it was removed, with **Undo**.
 
 The top grid holds 20 fixed colors. Saved swatches are kept in the app's preferences, so they are available in every document.
 
@@ -82,7 +82,7 @@ To save your own brush:
 2. Choose **Presets › Save Current Brush…**.
 3. Type a name and click **Save**, or press Return.
 
-Your brushes appear in the Presets menu below the built-in ones. Saving under an existing name replaces that brush. To remove one, choose **Presets › Delete** and pick it. Saved brushes are kept in the app's preferences and are available in every document.
+Your brushes appear in the Presets menu below the built-in ones. Saving under an existing name replaces that brush. To remove one, choose **Presets › Delete** and pick it. A notice says it was deleted, with **Undo** for a few seconds. Saved brushes are kept in the app's preferences and are available in every document.
 
 ### Dynamics
 

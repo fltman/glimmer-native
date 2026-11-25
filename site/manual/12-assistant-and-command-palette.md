@@ -136,7 +136,7 @@ To run a saved action:
 - Press ⌘K and type its name. Actions show the category **Action**.
 - From Shortcuts or Batch Process. See [Automation](13-automation.md).
 
-Running an action is one undo step, named after the action. To delete an action, choose **Actions › Delete** and pick it.
+Running an action is one undo step, named after the action. To delete an action, choose **Actions › Delete** and pick it. A notice says it was deleted, with **Undo** for a few seconds.
 
 ### What the assistant can and can't do
 

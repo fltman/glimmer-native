@@ -131,7 +131,8 @@ private struct KeyBanner: View {
 private struct AssistantView: View {
     @State private var showsEarlierMessages = false
     let ai: AIController
-    @State private var text = ""
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var text: String { get { ai.drafts["assistant", default: ""] } nonmutating set { ai.drafts["assistant"] = newValue } }
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -200,7 +201,15 @@ private struct AssistantView: View {
                     Divider()
                     Menu("Delete") {
                         ForEach(ai.savedActions) { action in
-                            Button(action.name, role: .destructive) { ai.savedActions.removeAll { $0.id == action.id } }
+                            Button(action.name, role: .destructive) {
+                                let index = ai.savedActions.firstIndex { $0.id == action.id } ?? 0
+                                ai.savedActions.removeAll { $0.id == action.id }
+                                ai.session.showToast(String(localized: "Deleted “\(action.name)”")) { [ai] in
+                                    if !ai.savedActions.contains(where: { $0.id == action.id }) {
+                                        ai.savedActions.insert(action, at: min(index, ai.savedActions.count))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -253,7 +262,7 @@ private struct AssistantView: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
-                TextField("e.g. make the sky a warm sunset — or: add a red bird", text: $text, axis: .vertical)
+                TextField("e.g. make the sky a warm sunset — or: add a red bird", text: Binding(get: { text }, set: { text = $0 }), axis: .vertical)
                     .lineLimit(2...5)
                     .textFieldStyle(.plain)
                     .padding(10)
@@ -426,8 +435,10 @@ struct PlanView: View {
 private struct GenerateView: View {
     let ai: AIController
     let documentSize: SIMD2<Int>
-    @State private var prompt = ""
-    @State private var negative = ""
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var prompt: String { get { ai.drafts["generate.prompt", default: ""] } nonmutating set { ai.drafts["generate.prompt"] = newValue } }
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var negative: String { get { ai.drafts["generate.negative", default: ""] } nonmutating set { ai.drafts["generate.negative"] = newValue } }
     @State private var size = "document"
 
     private var dimensions: (Int, Int) {
@@ -441,10 +452,10 @@ private struct GenerateView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("A lighthouse at dusk, film photo", text: $prompt, axis: .vertical)
+            TextField("A lighthouse at dusk, film photo", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
                 .lineLimit(2...5)
                 .textFieldStyle(.roundedBorder)
-            TextField("Avoid (optional)", text: $negative)
+            TextField("Avoid (optional)", text: Binding(get: { negative }, set: { negative = $0 }))
                 .textFieldStyle(.roundedBorder)
             Picker("Size", selection: $size) {
                 Text("Document").tag("document")
@@ -466,7 +477,8 @@ private struct GenerateView: View {
 private struct FillView: View {
     let ai: AIController
     let hasSelection: Bool
-    @State private var prompt = ""
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var prompt: String { get { ai.drafts["fill.prompt", default: ""] } nonmutating set { ai.drafts["fill.prompt"] = newValue } }
     @State private var mode = AIPipelines.InpaintMode.fill
     @State private var reference: URL?
 
@@ -483,7 +495,7 @@ private struct FillView: View {
             }
             .pickerStyle(.segmented)
             if mode == .fill {
-                TextField("What should appear? (empty = blend in)", text: $prompt, axis: .vertical)
+                TextField("What should appear? (empty = blend in)", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
                     .lineLimit(1...4)
                     .textFieldStyle(.roundedBorder)
                 HStack {
@@ -499,7 +511,7 @@ private struct FillView: View {
                 .controlSize(.small)
             }
             if mode == .remove {
-                TextField("Optional: what to remove, or what should be behind it", text: $prompt, axis: .vertical)
+                TextField("Optional: what to remove, or what should be behind it", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
             }
@@ -530,7 +542,8 @@ private struct ExpandView: View {
     @State private var right = 256
     @State private var bottom = 0
     @State private var left = 256
-    @State private var prompt = ""
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var prompt: String { get { ai.drafts["expand.prompt", default: ""] } nonmutating set { ai.drafts["expand.prompt"] = newValue } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -552,7 +565,7 @@ private struct ExpandView: View {
                 }
                 .pickerStyle(.segmented)
             }
-            TextField("What's beyond the edges? (optional)", text: $prompt)
+            TextField("What's beyond the edges? (optional)", text: Binding(get: { prompt }, set: { prompt = $0 }))
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
             Button("Expand Canvas") { ai.expand(margins: margins, prompt: prompt) }
@@ -682,6 +695,12 @@ private struct JobsView: View {
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
+                        if job.status == .done, job.result != nil {
+                            Button("Add Again", systemImage: "plus.square.on.square") { ai.addAgain(job.id) }
+                                .help("Add this result again as a new layer. Nothing is sent, and nothing is paid.")
+                                .labelStyle(.iconOnly)
+                                .buttonStyle(.borderless)
+                        }
                         if job.status == .running {
                             Button("Cancel", systemImage: "stop.circle") { ai.cancel(job.id) }
                                 .help("Cancel this job")
@@ -724,7 +743,8 @@ private struct RelightView: View {
     @State private var direction = AIPipelines.LightDirection.left
     @State private var color = SRGBColor(1, 0.9, 0.75)
     @State private var intensity = 0.6
-    @State private var environment = ""
+    /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
+    private var environment: String { get { ai.drafts["relight.environment", default: ""] } nonmutating set { ai.drafts["relight.environment"] = newValue } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -734,7 +754,7 @@ private struct RelightView: View {
             ColorWell(label: "Light color", color: color) { color = $0 }
             ParameterSlider(label: "Intensity", value: intensity * 100, range: 0...100, step: 1,
                             format: { "\(Int($0)) %" }, set: { intensity = $0 / 100 }, commit: {})
-            TextField("Environment (optional), e.g. a neon-lit street", text: $environment)
+            TextField("Environment (optional), e.g. a neon-lit street", text: Binding(get: { environment }, set: { environment = $0 }))
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
             Button("Relight") { ai.relight(direction: direction, color: color, intensity: intensity, environment: environment) }

@@ -288,15 +288,29 @@ final class EditorSession {
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
-    func showToast(_ message: String) {
+    /// Puts back what a small delete removed (a brush preset, a saved action, a swatch), offered as Undo in
+    /// the toast that says it was deleted (COMFORT.md 72: small deletes ask nothing, but can be undone).
+    private(set) var toastUndo: (() -> Void)?
+
+    /// The toast's Undo: puts the deleted thing back and closes the toast.
+    func undoToast() {
+        toastUndo?()
+        toastUndo = nil
+        toast = nil
+        toastTask?.cancel()
+    }
+
+    func showToast(_ message: String, undo: (() -> Void)? = nil) {
         toast = message
+        toastUndo = undo
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                              userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         toastTask?.cancel()
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3.5))
+            try? await Task.sleep(for: .seconds(undo == nil ? 3.5 : 8))
             guard !Task.isCancelled else { return }
             self?.toast = nil
+            self?.toastUndo = nil
         }
     }
 

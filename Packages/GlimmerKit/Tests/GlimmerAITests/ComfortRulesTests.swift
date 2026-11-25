@@ -263,4 +263,26 @@ import Testing
         #expect(try Self.source("CanvasView.swift").contains("removeAllActions(withTarget: editor)"))
         #expect(!(try Self.source("HistoryPanel.swift")).contains("undoManager?.undo()"))
     }
+
+    /// COMFORT.md 57: what was typed in the AI panel or the selection bar survives switching panels and Deselect.
+    @Test func draftsSurvive() throws {
+        let panel = try Self.source("AIPanel.swift")
+        for key in ["assistant", "generate.prompt", "fill.prompt", "expand.prompt", "relight.environment"] {
+            #expect(panel.contains("ai.drafts[\"\(key)\", default: \"\"]"), "\(key) is kept in the view and lost on a switch")
+        }
+        #expect(!panel.contains("@State private var prompt = \"\""))
+        let bar = try Self.source("SelectionBar.swift")
+        #expect(bar.contains("session.ai.drafts[\"selection.prompt\"") && bar.contains("if session.ai.paidQuestion == nil { prompt = \"\" }"))
+    }
+
+    /// COMFORT.md 72 and 59: small deletes offer Undo; a paid result can be added again without paying.
+    @Test func nothingMadeOrPaidForIsLost() throws {
+        #expect(try Self.source("ToolOptionsBar.swift").contains("store.restore(preset, at: index)"), "a deleted brush preset can't be brought back")
+        #expect(try Self.source("AIPanel.swift").contains("ai.savedActions.insert(action, at: min(index, ai.savedActions.count))"), "a deleted action can't be brought back")
+        #expect(try Self.source("DocumentView.swift").contains("UserDefaults.standard.set(before, forKey: \"swatches.saved\")"), "a removed swatch can't be brought back")
+        #expect(try Self.source("DocumentView.swift").contains("Button(\"Undo\") { session.undoToast() }"))
+        let ai = try Self.source("AIController.swift")
+        #expect(ai.contains("jobs[i].paid { jobs[i].result = layer }") && ai.contains("func addAgain(_ jobID: UUID)"), "a paid result is lost after undo and one more edit")
+        #expect(try Self.source("AIPanel.swift").contains("ai.addAgain(job.id)"))
+    }
 }

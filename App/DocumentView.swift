@@ -109,7 +109,13 @@ struct DocumentView: View {
             .overlay(alignment: .top) {
                 // Brief, non-blocking feedback ("nothing to straighten" and the like).
                 if let toast = session.toast {
-                    Text(toast)
+                    HStack(spacing: 10) {
+                        Text(toast)
+                        if session.toastUndo != nil {
+                            Button("Undo") { session.undoToast() }
+                                .buttonStyle(.link)
+                        }
+                    }
                         .font(.callout)
                         .padding(.horizontal, 14)
                         .frame(height: 30)
@@ -628,8 +634,13 @@ private struct SwatchesView: View {
                     .contextMenu {
                         if removable {
                             Button("Remove") {
+                                let before = savedData
                                 let s = saved.filter { $0 != c }
                                 savedData = (try? JSONEncoder().encode(s)) ?? savedData
+                                // UserDefaults, the same store @AppStorage writes, so Undo works after the popover closes.
+                                session.showToast(String(localized: "Removed the swatch \(Self.hex(c))")) {
+                                    UserDefaults.standard.set(before, forKey: "swatches.saved")
+                                }
                             }
                         }
                     }
