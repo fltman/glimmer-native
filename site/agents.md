@@ -60,7 +60,7 @@ Opening a document answers `201 Created`. To start from a blank canvas instead, 
 | POST | `/api/v1/settings/open` | Opens Glimmer's Settings at a pane for the person: `{"pane": "models"}` (or `"general"`, `"ai"`, `"performance"`, `"tablet"`). It only opens the pane; it changes no setting and starts no download. Answers `{"opened": "models"}`. |
 | GET | `/api/v1/documents` | The open documents. The one whose window is in front has `"frontmost": true`; Glimmer's own empty start document, which the first image you open replaces (keeping its id), has `"startDocument": true`; an image Flimmer or Jämmer handed over to edit has `linkedFile` (`name`, `format`, `requester`, `available`), and ⌘S writes it back. The link survives a restart of Glimmer; `available` is false, with a `reason`, when the file can no longer be reached or written after one. `unreturnedSteps` (when above 0) is how many steps are not saved back yet; `kept: true` means the person left it so at Quit or with Keep for Later and it was opened again, `recovered: true` that Glimmer stopped on its own and the document was brought back. Both go when it is saved back. |
 | POST | `/api/v1/documents` | Open an image (raw bytes with `?name=…`, or JSON `{"image": "<base64>", "name": "…"}`) or create a blank document (JSON `{"width", "height", "background": "white"\|"black"\|"transparent", "name"}`). `name` names the document's window and, for an image, its layer. Glimmer's untouched start document is replaced instead of leaving an empty window. |
-| GET | `/api/v1/documents/{id}` | Size, layers (top first, each with `bounds` in document pixels when it has content), the active layer and whether there is a selection. |
+| GET | `/api/v1/documents/{id}` | Size, layers (top first, each with `bounds` in document pixels when it has content; an adjustment layer also with its `settings`, a text layer with its `text`), the active layer, whether there is a selection and its `selectionBounds`. |
 | GET | `/api/v1/documents/{id}/image` | The flattened image. Query: `format=png\|jpeg`, `maxSide=<px>`. |
 | POST | `/api/v1/documents/{id}/steps` | Run steps in order. Body: `{"steps": [{"op": "…", "params": {…}}], "allowPaid": false, "allowUnknownPrice": false, "async": false}`. Answers 200 when done, or 202 with a job (see Long jobs). |
 | GET | `/api/v1/jobs` | Recent jobs (see Long jobs). |
@@ -240,6 +240,16 @@ Add a non-destructive adjustment layer above the active layer (contrast, hue, bl
 | `type` | string | Required. Which adjustment. One of: `brightness_contrast`, `levels`, `curves`, `exposure`, `hue_saturation`, `vibrance`, `color_balance`, `black_white`, `photo_filter`, `channel_mixer`, `invert`, `posterize`, `threshold`, `gradient_map` |
 | `params` | object | Required. Settings by key; omitted keys keep their default, {} is neutral. Keys (range, default) per type — brightness_contrast: brightness (-1…1, 0), contrast (-1…1, 0); exposure: exposure (-5…5, 0), offset (-0.5…0.5, 0), gamma (0.1…3, 1); hue_saturation: hue (-180…180, 0), saturation (-1…1, 0), lightness (-1…1, 0); vibrance: vibrance (-1…1, 0), saturation (-1…1, 0); color_balance: shadowsR (-1…1, 0), shadowsG (-1…1, 0), shadowsB (-1…1, 0), midtonesR (-1…1, 0), midtonesG (-1…1, 0), midtonesB (-1…1, 0), highlightsR (-1…1, 0), highlightsG (-1…1, 0), highlightsB (-1…1, 0), preserveLuminosity (true/false); black_white: red (-2…3, 0.4), yellow (-2…3, 0.6), green (-2…3, 0.4), cyan (-2…3, 0.6), blue (-2…3, 0.2), magenta (-2…3, 0.8); photo_filter: density (0…1, 0.25), preserveLuminosity (true/false), color (#RRGGBB); channel_mixer: rr (-2…2, 1), rg (-2…2, 0), rb (-2…2, 0), rc (-2…2, 0), gr (-2…2, 0), gg (-2…2, 1), gb (-2…2, 0), gc (-2…2, 0), br (-2…2, 0), bg (-2…2, 0), bb (-2…2, 1), bc (-2…2, 0), monochrome (true/false); posterize: levels (2…255, 4); threshold: level (0…1, 0.5). Moderate values look natural: exposure is in stops (±0.3–1), most −1…1 sliders are strong beyond ±0.4. For a color cast use color_balance (positive B = bluer, positive R = redder) or photo_filter. |
 
+### `update_adjustment`
+
+Change the settings of an adjustment layer that is already there, like its Properties panel. Only the keys given change. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `target` | string | Optional. The adjustment layer's id or name; default the active layer. |
+| `type` | string | Required. The layer's adjustment type, as GET document reports it (refused when the layer is another kind). One of: `brightness_contrast`, `levels`, `curves`, `exposure`, `hue_saturation`, `vibrance`, `color_balance`, `black_white`, `photo_filter`, `channel_mixer`, `invert`, `posterize`, `threshold`, `gradient_map` |
+| `params` | object | Required. Settings by key, as for add_adjustment. |
+
 ### `apply_filter`
 
 Apply a destructive pixel filter to the active pixel layer (inside the selection if there is one).
@@ -358,6 +368,17 @@ Fill the selection (or the whole active layer) with a color.
 |---|---|---|
 | `color` | string | Required. #RRGGBB or #RRGGBBAA. |
 
+### `fill_pattern`
+
+Fill the selection (or the whole active pixel layer) with a pattern, like Edit › Fill with Pattern. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `pattern` | string | Required. Which pattern. One of: `checkerboard`, `dots`, `stripes`, `grid`, `noise` |
+| `scale` | number | Optional. Size of one repeat in pixels, 4…512 (default 32). |
+| `color` | string | Optional. #RRGGBB for the pattern's marks; default the foreground color. |
+| `background` | string | Optional. #RRGGBB between the marks; default the background color. |
+
 ### `set_foreground`
 
 Set the foreground (paint) color.
@@ -392,6 +413,30 @@ Soften the selection edge.
 |---|---|---|
 | `radius` | number | Required. Pixels. |
 
+### `expand_selection`
+
+Grow the selection outward, like Select › Expand…. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `radius` | number | Required. Pixels, more than 0. |
+
+### `contract_selection`
+
+Shrink the selection inward, like Select › Contract…. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `radius` | number | Required. Pixels, more than 0. |
+
+### `load_channel`
+
+Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `channel` | string | Required. Which channel. One of: `rgb`, `red`, `green`, `blue`, `alpha` |
+
 ### `select_layer`
 
 Make a layer the active one, so the following steps act on it. New layers become active by themselves.
@@ -424,6 +469,15 @@ Move, scale, rotate, skew or distort a layer or a group, like Free Transform. To
 | `skewY` | number | Optional. Vertical skew in degrees. |
 | `corners` | points | Optional. Four corners in document pixels, top-left, top-right, bottom-right, bottom-left, for distort or perspective (replaces move, scale, rotation and skew). They say where the corners of the layer's bounds (as GET document reports them) end up. |
 | `allowRasterize` | boolean | Optional. Let corners turn text layers into pixels (default false). |
+
+### `set_text`
+
+Replace the words of a text layer, keeping its font, size, color and place. Words styled on their own (style_text) lose that style; style them again afterwards. Stays editable text; one undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `target` | string | Optional. The text layer's id or name; default the active layer. |
+| `text` | string | Required. The new text. Not empty. |
 
 ### `style_text`
 

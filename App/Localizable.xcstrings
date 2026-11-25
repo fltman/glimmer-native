@@ -16193,6 +16193,17 @@
           }
         }
       }
+    },
+    "Change %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

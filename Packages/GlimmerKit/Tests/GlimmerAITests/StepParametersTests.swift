@@ -41,6 +41,7 @@ import GlimmerCore
             }
         }
         walk("add_adjustment", AdjustmentKind.allCases.map(\.rawValue))
+        walk("update_adjustment", AdjustmentKind.allCases.map(\.rawValue))   // the same settings, checked the same way
         walk("apply_filter", FilterKind.allCases.map(\.rawValue))
         walk("add_layer_effect", ["dropShadow", "innerShadow", "outerGlow", "stroke", "colorOverlay"])
         #expect(checked > 30)
@@ -189,7 +190,7 @@ import GlimmerCore
 
     /// Glimmer's own published table names its chooser.
     @Test func glimmersOwnTablesNameTheirChooser() {
-        for name in ["add_adjustment", "apply_filter", "add_layer_effect"] {
+        for name in ["add_adjustment", "update_adjustment", "apply_filter", "add_layer_effect"] {
             let own = AgentAPI.operations.first { $0["name"] as? String == name }
             let params = ((own?["params"] as? [String: Any])?["properties"] as? [String: Any])?["params"] as? [String: Any]
             #expect(params?["x-byTypeKey"] as? String == "type" && params?["x-byType"] != nil, "\(name)")

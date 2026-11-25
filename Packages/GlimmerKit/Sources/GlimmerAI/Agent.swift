@@ -218,6 +218,11 @@ public enum AgentPlanner {
             AgentParam("type", "string", "Which adjustment.", options: AdjustmentKind.allCases.map(\.rawValue)),
             AgentParam("params", "object", "Settings by key; omitted keys keep their default, {} is neutral. Keys (range, default) per type — " + adjustmentReference + ". Moderate values look natural: exposure is in stops (±0.3–1), most −1…1 sliders are strong beyond ±0.4. For a color cast use color_balance (positive B = bluer, positive R = redder) or photo_filter."),
         ]),
+        AgentOp("update_adjustment", "Change the settings of an adjustment layer that is already there, like its Properties panel. Only the keys given change. One undo step.", [
+            AgentParam("target", "string", "Optional. The adjustment layer's id or name; default the active layer."),
+            AgentParam("type", "string", "The layer's adjustment type, as GET document reports it (refused when the layer is another kind).", options: AdjustmentKind.allCases.map(\.rawValue)),
+            AgentParam("params", "object", "Settings by key, as for add_adjustment."),
+        ]),
         AgentOp("apply_filter", "Apply a destructive pixel filter to the active pixel layer (inside the selection if there is one).", [
             AgentParam("type", "string", "Which filter.", options: FilterKind.allCases.map(\.rawValue)),
             AgentParam("params", "object", "Settings by key; {} uses the defaults. Keys (range, default) per type — " + filterReference + "."),
@@ -261,6 +266,12 @@ public enum AgentPlanner {
         AgentOp("fill", "Fill the selection (or the whole active layer) with a color.", [
             AgentParam("color", "string", "#RRGGBB or #RRGGBBAA."),
         ]),
+        AgentOp("fill_pattern", "Fill the selection (or the whole active pixel layer) with a pattern, like Edit › Fill with Pattern. One undo step.", [
+            AgentParam("pattern", "string", "Which pattern.", options: PatternKind.allCases.map(\.rawValue)),
+            AgentParam("scale", "number", "Optional. Size of one repeat in pixels, 4…512 (default 32)."),
+            AgentParam("color", "string", "Optional. #RRGGBB for the pattern's marks; default the foreground color."),
+            AgentParam("background", "string", "Optional. #RRGGBB between the marks; default the background color."),
+        ]),
         AgentOp("set_foreground", "Set the foreground (paint) color.", [
             AgentParam("color", "string", "#RRGGBB."),
         ]),
@@ -268,6 +279,11 @@ public enum AgentPlanner {
         AgentOp("deselect", "Clear the selection."),
         AgentOp("invert_selection", "Invert the selection."),
         AgentOp("feather_selection", "Soften the selection edge.", [AgentParam("radius", "number", "Pixels.")]),
+        AgentOp("expand_selection", "Grow the selection outward, like Select › Expand…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0.")]),
+        AgentOp("contract_selection", "Shrink the selection inward, like Select › Contract…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0.")]),
+        AgentOp("load_channel", "Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.", [
+            AgentParam("channel", "string", "Which channel.", options: ["rgb", "red", "green", "blue", "alpha"]),
+        ]),
         AgentOp("select_layer", "Make a layer the active one, so the following steps act on it. New layers become active by themselves.", [
             AgentParam("name", "string", "The layer's name (not case-sensitive; the topmost match wins) or its id."),
         ]),
@@ -283,6 +299,10 @@ public enum AgentPlanner {
             AgentParam("skewY", "number", "Optional. Vertical skew in degrees."),
             AgentParam("corners", "points", "Optional. Four corners in document pixels, top-left, top-right, bottom-right, bottom-left, for distort or perspective (replaces move, scale, rotation and skew). They say where the corners of the layer's bounds (as GET document reports them) end up."),
             AgentParam("allowRasterize", "boolean", "Optional. Let corners turn text layers into pixels (default false)."),
+        ]),
+        AgentOp("set_text", "Replace the words of a text layer, keeping its font, size, color and place. Words styled on their own (style_text) lose that style; style them again afterwards. Stays editable text; one undo step.", [
+            AgentParam("target", "string", "Optional. The text layer's id or name; default the active layer."),
+            AgentParam("text", "string", "The new text. Not empty."),
         ]),
         AgentOp("style_text", "Give words in a text layer their own font, boldness, size or color (the rest of the text keeps its style). Find the words with match (preferred), or give from and length in characters; with neither, the whole text is styled. Stays editable text; one undo step. The step's info says which ranges changed.", [
             AgentParam("target", "string", "Optional. The text layer's name or id; default the active layer."),

@@ -9,7 +9,8 @@ import Foundation
 public enum PlanCheck {
     /// Steps that leave the document's content as it is (selections, the active layer, the colour to paint with).
     static let harmless: Set<String> = ["select_sky", "select_people", "select_subject", "select_all", "deselect", "invert_selection",
-                                        "feather_selection", "select_layer", "select_rect", "set_foreground"]
+                                        "feather_selection", "select_layer", "select_rect", "set_foreground",
+                                        "expand_selection", "contract_selection", "load_channel"]
 
     /// Paid steps wait for Run whatever the request says (`AgentPlan.usesAI`); this check adds nothing for them.
     static let paid: Set<String> = ["generate_layer", "image_edit_composite", "inpaint_selection"]
@@ -32,6 +33,10 @@ public enum PlanCheck {
         "remove_background": ["background", "bakgrund", "cut out", "cutout", "frilägg"],
         "upscale": ["upscale", "enlarge", "bigger", "larger", "resolution", "förstora", "större", "upplösning"],
         "fill": ["fill", "fyll"],
+        "fill_pattern": ["pattern", "fill", "checker", "dots", "stripes", "grid", "mönster", "fyll", "rutig", "prickar", "ränder", "rutnät"],
+        "set_text": ["text", "word", "say", "change", "replace", "rename", "title", "heading", "text", "ord", "ändra", "byt", "ersätt", "rubrik", "titel"],
+        "update_adjustment": ["adjust", "change", "more", "less", "increase", "decrease", "stronger", "weaker", "setting",
+                              "justera", "ändra", "mer", "mindre", "öka", "minska", "starkare", "svagare", "inställning"],
         "new_layer": ["layer", "lager"],
         "transform_layer": ["rotate", "scale", "move", "flip", "skew", "resize", "size", "bigger", "smaller", "tilt", "turn",
                             "rotera", "skala", "flytta", "vänd", "vrid", "storlek", "större", "mindre", "luta"],

@@ -269,7 +269,8 @@ extension EditorSession {
     }
 
     /// Paints the current pattern into the selection (or the whole layer).
-    func fillWithPattern() {
+    /// The tool options' pattern and colours unless given (an agent's `fill_pattern` gives its own, and leaves the options alone).
+    func fillWithPattern(kind: PatternKind? = nil, scale: Double? = nil, foreground fg: SRGBColor? = nil, background bg: SRGBColor? = nil) {
         commitLiveEdit()
         guard let metal, let layer = activeLayer, layer.isRaster else {
             errorMessage = "Select a pixel layer to fill."
@@ -277,8 +278,8 @@ extension EditorSession {
         }
         do {
             let pattern = Layer(name: layerName("Pattern"), mask: state.selection?.asMask,
-                                content: .fill(.pattern(PatternFill(kind: patternKind, scale: patternScale,
-                                                                    foreground: foreground, background: background))))
+                                content: .fill(.pattern(PatternFill(kind: kind ?? patternKind, scale: scale ?? patternScale,
+                                                                    foreground: fg ?? foreground, background: bg ?? background))))
             let pixels = Layer(name: layerName("Pixels"), content: .raster(layer.tiles))
             let both = Layer(name: layerName("Fill"), content: .group(LayerGroup(children: [pixels, pattern])))
             // Keep pixels hanging outside the canvas: rasterize over their extent too.

@@ -5,7 +5,7 @@ import GlimmerRender
 
 /// The agent's `crop`, `resize_image`, `select_rect` and `set_layer` steps.
 extension AIController {
-    private func refusing<T>(_ body: () throws -> T) throws -> T {
+    func refusing<T>(_ body: () throws -> T) throws -> T {
         do {
             return try body()
         } catch let refusal as CanvasSteps.Refusal {

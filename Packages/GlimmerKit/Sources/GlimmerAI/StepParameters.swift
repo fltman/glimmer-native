@@ -60,7 +60,7 @@ public enum StepParameters {
     public static func nestedKeys(op: String, type: String?) -> [String]? {
         guard let type else { return nil }
         switch op {
-        case "add_adjustment":
+        case "add_adjustment", "update_adjustment":
             guard let kind = AdjustmentKind(rawValue: type) else { return nil }
             return kind.sliders.map(\.key) + kind.toggles.map(\.key) + kind.colors.map(\.key)
         case "apply_filter":
@@ -91,7 +91,7 @@ public enum StepParameters {
     public static func nestedSchemas(op: String) -> [String: [String: Any]]? {
         func closed(_ properties: [String: Any]) -> [String: Any] { ["type": "object", "properties": properties, "additionalProperties": false] }
         switch op {
-        case "add_adjustment":
+        case "add_adjustment", "update_adjustment":
             var out: [String: [String: Any]] = [:]
             for kind in AdjustmentKind.allCases {
                 var p: [String: Any] = [:]

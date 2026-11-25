@@ -19,6 +19,10 @@ import Testing
         "edit.redo": "POST /documents/{id}/redo",
         "layer.style": "add_layer_effect",
         "select.feather": "feather_selection",
+        "select.grow": "expand_selection",
+        "select.shrink": "contract_selection",
+        "edit.fillPattern": "fill_pattern",
+        "file.importReport": "GET /documents/{id} (importReport)",
         "edit.fillForeground": "fill",
         "edit.fillBackground": "fill",
         "edit.transform": "transform_layer",
@@ -53,10 +57,24 @@ import Testing
 
     /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
     static let knownGaps: Set<String> = [
-        "select.grow", "select.shrink", "ai.lensBlur", "ai.colorMatch",
-        "layer.fill.solid", "layer.fill.gradient", "layer.fill.pattern", "edit.fillPattern",
-        "file.importReport", "file.exportWebProject", "edit.copyImageText",   // (the last: read_text, returning the words)
+        "ai.lensBlur", "ai.colorMatch",
+        "layer.fill.solid", "layer.fill.gradient", "layer.fill.pattern",
+        "file.exportWebProject", "edit.copyImageText",   // (the last: read_text, returning the words)
     ]
+
+    /// Controls in the panels that are not commands of the registry, and the operation that does each.
+    static let panelControls: [String: String] = [
+        "Properties panel: an adjustment layer's settings": "update_adjustment",
+        "Channels panel: Load as Selection": "load_channel",
+        "Text editor on the canvas: the words": "set_text",
+        "Layers panel: opacity, blend mode, visibility, name": "set_layer",
+        "Layers panel: choosing a layer": "select_layer",
+    ]
+
+    @Test func panelControlsHaveTheirOperations() {
+        let operations = Set(AgentPlanner.ops.map(\.name))
+        for (control, op) in Self.panelControls { #expect(operations.contains(op), "\(control): \(op) is not an operation") }
+    }
 
     @Test func everyWindowCommandIsReachableByAnAgentOrSaysWhyNot() {
         let runnable = Set(AgentPlanner.runnableCommands.map(\.id.rawValue))
@@ -73,7 +91,7 @@ import Testing
         let ids = Set(CommandRegistry.standard.descriptors.map(\.id.rawValue))
         for (id, way) in Self.byOperation {
             #expect(ids.contains(id), "\(id) is not a command any more")
-            if let op = way.split(separator: " ").first, !way.hasPrefix("POST") { #expect(operations.contains(String(op)), "\(way) is not an operation") }
+            if let op = way.split(separator: " ").first, !way.hasPrefix("POST"), !way.hasPrefix("GET") { #expect(operations.contains(String(op)), "\(way) is not an operation") }
         }
         for id in Array(Self.notForAgents.keys) + Array(Self.knownGaps) { #expect(ids.contains(id), "\(id) is not a command any more") }
         #expect(Set(Self.byOperation.keys).isDisjoint(with: Self.notForAgents.keys) && Self.knownGaps.isDisjoint(with: Self.byOperation.keys)

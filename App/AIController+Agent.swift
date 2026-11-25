@@ -633,6 +633,17 @@ extension AIController {
         case "select_all": s.perform(.selectAll)
         case "deselect": s.perform(.deselect)
         case "invert_selection": s.perform(.invertSelection)
+        case "expand_selection", "contract_selection":
+            try performGrowSelection(step)
+        case "load_channel":
+            try performLoadChannel(step)
+        case "update_adjustment":
+            try performUpdateAdjustment(step)
+        case "fill_pattern":
+            try ensurePixelLayer()
+            try performFillPattern(step)
+        case "set_text":
+            try performSetText(step)
         case "feather_selection":
             guard s.state.selection != nil else { throw StepError("There's no selection to feather.") }
             s.modifySelection(.featherSelection, radius: step.number("radius") ?? 10)

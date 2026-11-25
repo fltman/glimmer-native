@@ -472,7 +472,13 @@ enum AgentRouter {
         #endif
         switch layer.content {
         case .raster: d["kind"] = "pixels"
-        case .adjustment(let a): d["kind"] = "adjustment"; d["adjustment"] = a.kind.rawValue
+        case .adjustment(let a):
+            d["kind"] = "adjustment"; d["adjustment"] = a.kind.rawValue
+            // Its settings by the keys add_adjustment and update_adjustment take (those not set have their defaults).
+            var settings: [String: Any] = a.numbers
+            for (k, v) in a.flags { settings[k] = v }
+            for (k, v) in a.colors { settings[k] = v.hexString }
+            d["settings"] = settings
         case .text(let t):
             d["kind"] = "text"
             d["text"] = t.string

@@ -153,6 +153,18 @@ Each of these is one undo step. If a request can't be done, for example a crop t
 
 The `style_text` step gives words in a text layer their own font, boldness, size or color, the same as selecting them while editing and changing the options bar. The agent names the words (every occurrence, or only the first), and the reply says how many it found and where. The text stays editable, and each step is one undo step.
 
+### Everything the window does
+
+The aim is that an agent can do whatever the menus and panels do. Painting with brushes is left out, and so are four paid AI tools: Expand, Relight, Remove Reflections and Harmonize. Besides the steps above:
+
+- `expand_selection` and `contract_selection` grow or shrink the selection, the same as **Select › Expand…** and **Contract…**.
+- `load_channel` selects by the red, green, blue or alpha channel, or by brightness, the same as **Load as Selection** in the Channels panel.
+- `update_adjustment` changes an adjustment layer that is already there, the same as its Properties panel. Only the settings it names change. Glimmer tells the agent each adjustment layer's settings when it asks about the document.
+- `set_text` replaces the words of a text layer and keeps its font, size, color and place. Words that had a style of their own lose it, and the layer's name follows the new words, as when you type.
+- `fill_pattern` fills the selection with a pattern, the same as **Edit › Fill with Pattern**, without changing the pattern in your options bar.
+
+Each is one undo step, and a step that can't be done is refused with the reason, leaving the document as it was.
+
 ### Cover art for podcasts
 
 An agent, or Flimmer when it asks Glimmer for an episode cover, can export the open image as podcast cover art: the middle square of the image at exactly 3000 × 3000 pixels (or 1400 × 1400), as JPEG or PNG, with no transparency, and under a file size you give. To meet the size limit Glimmer lowers only the JPEG quality, never the size; if 3000 pixels can't fit the limit and no size was asked for, it makes 1400. If the limit can't be met at all, the request fails and says how small the file can get. In the API this is the `podcast-cover` preset of the export request, described in the [Agent guide](../agents.html).
