@@ -365,4 +365,12 @@ import Testing
         #expect(canvas.contains("layer.tiles.alpha(at:") && canvas.contains("session.setActiveLayer(layer)"))
         #expect(try Self.source("EditorSession.swift").contains("stepName(\"Place \\(placed.count) Images\""))
     }
+
+    /// COMFORT.md 44 and 46: Return in a field never applies a canvas mode; pen anchors have their own pointer.
+    @Test func returnStaysInFieldsAndPenPointers() throws {
+        let options = try Self.source("ToolOptionsBar.swift")
+        #expect(!options.contains("Button(\"Apply\") { session.commitTransform(); session.tool = .move }\n                .keyboardShortcut(.defaultAction)"))
+        #expect(!options.contains("Button(\"Crop\") { session.applyCrop(); session.tool = .move }\n            .keyboardShortcut(.defaultAction)"))
+        #expect(try Self.source("CanvasView.swift").contains("switch session.penZone(at: d, viewTolerance: 7)"))
+    }
 }

@@ -1266,6 +1266,15 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             let distorted = t.mode != .scaleRotate || t.quad != nil
             return Self.pointer(for: zone, viewCorners: (distorted ? t.corners : t.box.corners).map(toView), outside: .arrow)
         }
+        // Pen: over an anchor or a handle the pointer says it can be dragged; over the first anchor of an
+        // open path, that a click closes it (COMFORT.md 46). The tolerance is the press's.
+        if session.effectiveTool == .pen {
+            switch session.penZone(at: d, viewTolerance: 7) {
+            case .handle, .anchor: return .openHand
+            case .close: return .pointingHand
+            case .none: break
+            }
+        }
         if let crop = session.cropZone(at: d, viewTolerance: 8) {
             return Self.pointer(for: crop.zone, viewCorners: crop.corners.map(toView), outside: .crosshair)
         }

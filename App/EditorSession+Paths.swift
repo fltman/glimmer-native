@@ -35,6 +35,23 @@ extension EditorSession {
         return state.allLayers.first { $0.vectorMask?.id == id }
     }
 
+    /// What a Pen press at `doc` would do, for the pointer (COMFORT.md 46): the same tests as `penMouseDown`.
+    enum PenZone { case handle, anchor, close, none }
+    func penZone(at doc: SIMD2<Double>, viewTolerance: Double) -> PenZone {
+        guard let path = activePath else { return .none }
+        let tol = viewTolerance / max(canvas.transform.scale, 0.001)
+        for (si, sub) in path.subpaths.enumerated() {
+            for (ai, a) in sub.anchors.enumerated() {
+                if simd_distance(a.handleOut, doc) < tol, a.handleOut != a.point { return .handle }
+                if simd_distance(a.handleIn, doc) < tol, a.handleIn != a.point { return .handle }
+                if simd_distance(a.point, doc) < tol {
+                    return ai == 0 && si == path.subpaths.count - 1 && !sub.isClosed && sub.anchors.count > 2 && penOpen ? .close : .anchor
+                }
+            }
+        }
+        return .none
+    }
+
     /// Click: drag an existing anchor/handle, close the open subpath, or add an anchor.
     func penMouseDown(at doc: SIMD2<Double>, viewTolerance: Double) {
         commitLiveEdit()

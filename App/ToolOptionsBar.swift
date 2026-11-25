@@ -73,8 +73,9 @@ struct ToolOptionsBar: View {
                         Text("Click to add · ⌥-click to exclude").foregroundStyle(.secondary)
                         Button("Clear Points") { session.ai.cancelMagicSelect() }
                             .help("Forget the points and put back the earlier selection (Esc)")
+                        // Return on the canvas applies (CanvasView); not a window-wide Return, which a text field
+                        // elsewhere in the window would set off (COMFORT.md 44).
                         Button("Apply") { session.ai.resetMagicSelect() }
-                            .keyboardShortcut(.defaultAction)
                     }
                 case .eyedropper:
                     Text("Click to pick the foreground · ⌥-click for the background").foregroundStyle(.secondary)
@@ -197,8 +198,7 @@ struct ToolOptionsBar: View {
         Button("Restore All") { session.restoreAllLiquify() }
             .help("Undo every liquify change on this layer")
         Button("Cancel") { session.cancelLiquify() }
-        Button("Apply") { session.commitLiquify() }
-            .keyboardShortcut(.defaultAction)
+        Button("Apply") { session.commitLiquify() }   // Return on the canvas (COMFORT.md 44)
     }
 
     @ViewBuilder private var transformOptions: some View {
@@ -220,8 +220,8 @@ struct ToolOptionsBar: View {
             // Esc on the canvas cancels (CanvasView); not a window-wide Esc, which took Esc from the W/H/∠ fields.
             Button("Cancel") { session.cancelTransform(); session.tool = .move }
                 .help("Cancel the transform (Esc)")
+            // Return on the canvas applies; Return in the W/H/∠ fields or the Assistant's field doesn't (COMFORT.md 44).
             Button("Apply") { session.commitTransform(); session.tool = .move }
-                .keyboardShortcut(.defaultAction)
                 .help("Apply the transform (Return)")
         } else {
             Text("Select a layer to transform").foregroundStyle(.secondary)
@@ -255,8 +255,7 @@ struct ToolOptionsBar: View {
             .help("Off keeps the pixels outside the crop, so you can move them back in later")
         Button("Cancel") { session.cropSession = nil; session.tool = .move }
             .help("Cancel the crop (Esc)")
-        Button("Crop") { session.applyCrop(); session.tool = .move }
-            .keyboardShortcut(.defaultAction)
+        Button("Crop") { session.applyCrop(); session.tool = .move }   // Return on the canvas (COMFORT.md 44)
             .help("Crop (Return)")
     }
 
