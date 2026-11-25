@@ -22,7 +22,8 @@ doc() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$DOC"; }
 # A field of the document as GET answers it (inside "document"); empty when it isn't there, which no check takes for a number.
 dpy() { python3 -I -c "import sys,json;d=json.load(open('$OUT/d.json'))['document'];print($1)" 2>/dev/null; }
 num() { [[ "$1" == <-> ]]; }
-reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason")'; }
+# A step's reason, or a refused request's (a request refused before it runs, such as for a missing model, says it in error.code).
+reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason") or d.get("error",{}).get("code")'; }
 
 CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Coverage"}')
 DOC=$(py 'd["document"]["id"]')
