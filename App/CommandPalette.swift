@@ -25,7 +25,7 @@ enum Palette {
         let registry = CommandRegistry.standard
         var items = registry.descriptors.filter { (!$0.isSystemProvided || Palette.paletteOnly.contains($0.id)) && $0.id != .commandPalette }.map { d in
             PaletteItem(id: d.id.rawValue, title: d.title, subtitle: d.id.adjustmentKind != nil ? "Adjustment"
-                            : d.id.filterKind.map { "Filter › \($0.group)" } ?? d.category.rawValue.capitalized,
+                            : d.id.filterKind.map { "Filter › \($0.group)" } ?? (d.category == .ai ? "AI" : d.category.rawValue.capitalized),
                         keywords: d.keywords + localized(d.title), action: .command(d.id))
         }
         items += CanvasNSView.availableTools.map { t in
@@ -40,6 +40,17 @@ enum Palette {
     }()
 
     static let recentsKey = "palette.recents"
+
+    /// A row's category in the window's language ("FILTER › OSKÄRPA", "VERKTYG (B)"): each part of the
+    /// English subtitle is a catalog key; a tool's key letter stays as it is.
+    static func shownSubtitle(_ subtitle: String) -> String {
+        subtitle.components(separatedBy: " › ").map { part -> String in
+            if let open = part.range(of: " ("), part.hasSuffix(")") {
+                return String(localized: String.LocalizationValue(String(part[..<open.lowerBound]))) + part[open.lowerBound...]
+            }
+            return String(localized: String.LocalizationValue(part))
+        }.joined(separator: " › ")
+    }
 
     /// The title in the user's language, when it differs, so typing Swedish
     /// ("webben", "himmel") finds the command too.
@@ -155,7 +166,7 @@ struct PaletteRowView: View {
     private var accessibilityText: Text {
         switch row {
         case .item(let item):
-            var parts = [String(localized: String.LocalizationValue(item.title)), String(localized: String.LocalizationValue(item.subtitle))]
+            var parts = [String(localized: String.LocalizationValue(item.title)), Palette.shownSubtitle(item.subtitle)]
             if let reason { parts.append(reason) }
             if case .command(let id) = item.action, let s = CommandRegistry.standard.descriptor(for: id)?.shortcut {
                 parts.append(s.display)
@@ -170,12 +181,12 @@ struct PaletteRowView: View {
         HStack(spacing: 12) {
             switch row {
             case .item(let item):
-                Text(item.subtitle.uppercased())
+                Text(verbatim: Palette.shownSubtitle(item.subtitle).uppercased())
                     .font(.caption2.weight(.medium))
                     .kerning(0.6)
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
-                    .frame(width: 92, alignment: .leading)
+                    .frame(width: 128, alignment: .leading)   // wide enough for "FILTER › OSKÄRPA"
                 Image(systemName: Palette.symbol(item)).frame(width: 16).foregroundStyle(Theme.muted)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(LocalizedStringKey(item.title)).lineLimit(1)
@@ -193,7 +204,7 @@ struct PaletteRowView: View {
                     .font(.caption2.weight(.medium))
                     .kerning(0.6)
                     .foregroundStyle(Theme.accent)
-                    .frame(width: 92, alignment: .leading)
+                    .frame(width: 128, alignment: .leading)   // wide enough for "FILTER › OSKÄRPA"
                 Image(systemName: "sparkles").frame(width: 16).foregroundStyle(Theme.accent)
                 Text("Ask the assistant: “\(q)”").lineLimit(1)
                 Spacer()
@@ -241,6 +252,8 @@ struct CommandPalette: View {
                     VStack(spacing: 2) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             PaletteRowView(row: row, selected: index == selection, reason: Palette.reason(row, session: session))
+                                // The pointer and the keys share one highlight: the row under the pointer is the one Return runs.
+                                .onHover { if $0 { selection = index } }
                                 .onTapGesture { run(rows, index: index) }
                         }
                     }
@@ -343,6 +356,7 @@ struct Omnibar: View {
                         .padding(.horizontal, 10)
                         .frame(height: 22)
                         .overlay { Capsule().strokeBorder(Theme.edge) }
+                        .hoverHighlight(cornerRadius: 11)
                         .contentShape(.capsule)
                     }
                 }
@@ -355,6 +369,7 @@ struct Omnibar: View {
                 VStack(spacing: 2) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         PaletteRowView(row: row, selected: index == selection, reason: Palette.reason(row, session: session))
+                            .onHover { if $0 { selection = index } }
                             .onTapGesture { run(row) }
                     }
                 }

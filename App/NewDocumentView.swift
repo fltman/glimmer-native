@@ -27,6 +27,7 @@ struct NewDocumentView: View {
     enum BackgroundChoice: String, CaseIterable, Identifiable {
         case white, black, transparent, custom
         var id: String { rawValue }
+        /// A catalog key ("White", "Transparent"), shown through LocalizedStringKey.
         var title: String { rawValue.capitalized }
     }
 

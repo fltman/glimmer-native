@@ -35,6 +35,7 @@ struct HistoryPanel: View {
             Label(LocalizedStringKey(name), systemImage: systemImage)
                 .foregroundStyle(future ? .tertiary : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .hoverHighlight(cornerRadius: 4)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

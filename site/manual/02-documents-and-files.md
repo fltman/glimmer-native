@@ -145,7 +145,7 @@ Choose **Edit › Paste** (⌘V).
 
 ### Drag and drop
 
-Drag image files from Finder, or an image from another app, onto the canvas.
+Drag image files from Finder, or an image from another app, onto the canvas. The canvas is outlined while it would take the image, and the image is placed where you drop it, as a new layer. You can also drop image files on the panels or anywhere else in the window: the window is outlined, and the image is placed in the middle of the canvas.
 
 ### Into an empty document
 

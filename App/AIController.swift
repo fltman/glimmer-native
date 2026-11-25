@@ -665,7 +665,8 @@ final class AIController {
         // Like the web app, filter steps (grain, clarity, vignette …) bake into the active pixel layer;
         // the adjustments go in a group above it.
         if !preset.filterSteps.isEmpty, !session.applyFilterSteps(preset.filterSteps) {
-            messages.append(Message(fromUser: false, text: "“\(preset.name)” also uses filters (\(preset.filterSteps.map(\.0).joined(separator: ", "))). Select a pixel layer and apply it again to include them."))
+            let filters = preset.filterSteps.map { String(localized: String.LocalizationValue(FilterKind(rawValue: $0.0)?.title ?? $0.0)) }.formatted(.list(type: .and))
+            messages.append(Message(fromUser: false, text: String(localized: "“\(String(localized: String.LocalizationValue(preset.name)))” also uses filters (\(filters)). Select a pixel layer and apply it again to include them.")))
         }
         session.document.edit(stepName("Apply \(preset.name)"), undoManager: session.undoManager) {
             $0.insertLayerAboveActive(preset.makeGroup())

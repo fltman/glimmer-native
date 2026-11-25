@@ -96,6 +96,9 @@ final class EditorSession {
     var gradientDrag: (start: SIMD2<Double>, end: SIMD2<Double>)?
     /// Pointer position over the canvas, for the brush cursor (view points).
     var hoverPoint: SIMD2<Double>?
+    /// The lines the current drag has snapped to, drawn on the canvas until the drag ends.
+    var snapLines: [SnapLine] = []
+    struct SnapLine: Equatable { let vertical: Bool; let position: Double }
     var selectionDialog: CommandID?
 
     // Phase 6 tools
@@ -1050,6 +1053,13 @@ final class EditorSession {
         overrides = LayerOverrides(offsets: [move.layer: SIMD2(Int(d.x.rounded()), Int(d.y.rounded()))])
     }
 
+    /// Esc during a move: the layer goes back where it was, and nothing is recorded.
+    func cancelMove() {
+        guard move != nil else { return }
+        move = nil
+        overrides = .none
+    }
+
     func endMove() {
         guard let move else { return }
         let offset = overrides.offsets[move.layer] ?? .zero
@@ -1105,13 +1115,14 @@ final class EditorSession {
         }
     }
 
-    func place(urls: [URL]) {
+    /// `centredAt`: where it was dropped (document pixels); the middle of the canvas when nil.
+    func place(urls: [URL], centredAt point: SIMD2<Double>? = nil) {
         for url in urls {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             do {
                 let image = try ImageImporter.image(contentsOf: url)
-                try place(image, name: url.deletingPathExtension().lastPathComponent)
+                try place(image, name: url.deletingPathExtension().lastPathComponent, centredAt: point)
             } catch {
                 report(error)
             }
@@ -1119,7 +1130,7 @@ final class EditorSession {
     }
 
     /// Adds `image` as a new layer centred on the document.
-    func place(_ image: CGImage, name: String) throws {
+    func place(_ image: CGImage, name: String, centredAt point: SIMD2<Double>? = nil) throws {
         if isUntouchedBlank {
             // Nothing here yet: the image becomes the document, at its own size.
             let tiles = try ImageImporter.tiles(from: image, origin: .zero)
@@ -1134,7 +1145,9 @@ final class EditorSession {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.canvas.perform(.fitToWindow) }
             return
         }
-        let origin = SIMD2((state.width - image.width) / 2, (state.height - image.height) / 2)
+        // Where it was dropped, or the middle of the canvas.
+        let centre = point ?? SIMD2(Double(state.width) / 2, Double(state.height) / 2)
+        let origin = SIMD2(Int((centre.x - Double(image.width) / 2).rounded()), Int((centre.y - Double(image.height) / 2).rounded()))
         let tiles = try ImageImporter.tiles(from: image, origin: origin)
         let layer = Layer(name: name, content: .raster(tiles))
         edit("Place Image") { $0.insertLayerAboveActive(layer) }
@@ -1157,18 +1170,18 @@ final class EditorSession {
 
     /// Places images from a pasteboard (files or image data). Returns false if there were none.
     @discardableResult
-    func place(from pasteboard: NSPasteboard) -> Bool {
+    func place(from pasteboard: NSPasteboard, centredAt point: SIMD2<Double>? = nil) -> Bool {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [
             .urlReadingContentsConformToTypes: [UTType.image.identifier],
         ]
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL], !urls.isEmpty {
-            place(urls: urls)
+            place(urls: urls, centredAt: point)
             return true
         }
         for type in [NSPasteboard.PasteboardType.png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier)] {
             if let data = pasteboard.data(forType: type) {
                 do {
-                    try place(try ImageImporter.image(from: data), name: layerName("Pasted Layer"))
+                    try place(try ImageImporter.image(from: data), name: layerName("Pasted Layer"), centredAt: point)
                 } catch {
                     report(error)
                 }

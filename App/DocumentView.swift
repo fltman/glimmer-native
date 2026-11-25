@@ -2,6 +2,7 @@ import GlimmerCore
 import GlimmerRender
 import GlimmerTools
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DocumentView: View {
     @State private var session: EditorSession
@@ -177,6 +178,7 @@ struct DocumentView: View {
             }
             #endif
             .modifier(AIQuestions(session: session))
+            .modifier(WindowImageDrop(session: session))
             .alert(Text("Rasterize text?"), isPresented: Binding(
                 get: { session.rasterizeTextConfirmation != nil },
                 set: { if !$0 { session.rasterizeTextConfirmation = nil } }
@@ -735,3 +737,28 @@ private struct AIQuestions: ViewModifier {
         }
     }
 }
+
+/// Image files dropped anywhere on the window (panels, bars), not only on the canvas, become a layer in the
+/// middle of the canvas; the window is outlined while it would take them (COMFORT.md 22). The canvas itself
+/// places a drop where it lands.
+private struct WindowImageDrop: ViewModifier {
+    let session: EditorSession
+    @State private var targeted = false
+
+    func body(content: Content) -> some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                let images = urls.filter { (UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image)) ?? false }
+                guard !images.isEmpty else { return false }
+                session.place(urls: images)
+                return true
+            } isTargeted: { targeted = $0 }
+            .overlay {
+                if targeted {
+                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 3)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+

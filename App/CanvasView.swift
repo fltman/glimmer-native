@@ -48,6 +48,17 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private let chromeHandles = CAShapeLayer()
     private let cropShade = CAShapeLayer()
     private let guideLayer = CAShapeLayer()
+    /// The line a drag has snapped to, while it lasts (magenta, apart from the cyan guides).
+    private let snapLayer = CAShapeLayer()
+    /// The outline while an image is dragged over the canvas.
+    private let dropTarget: CAShapeLayer = {
+        let l = CAShapeLayer()
+        l.strokeColor = NSColor.controlAccentColor.cgColor
+        l.fillColor = nil
+        l.lineWidth = 3
+        l.actions = ["path": NSNull()]
+        return l
+    }()
     private let gridLayer = CAShapeLayer()
     private let minorGridLayer = CAShapeLayer()
     private var textEditor: NSTextView?
@@ -90,7 +101,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         }
         wantsLayer = true
         layerContentsRedrawPolicy = .never
-        registerForDraggedTypes([.fileURL, .png, .tiff])
+        registerForDraggedTypes([.fileURL, .png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier)])
         controller.onNeedsRender = { [weak self] in
             self?.setNeedsRender()
             self?.updateMarqueeOverlay()
@@ -128,6 +139,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         cropShade.fillRule = .evenOdd
         guideLayer.strokeColor = NSColor.systemCyan.cgColor
         guideLayer.lineWidth = 1
+        snapLayer.strokeColor = NSColor.systemPink.cgColor
+        snapLayer.lineWidth = 1
         gridLayer.strokeColor = NSColor.gray.withAlphaComponent(0.45).cgColor
         gridLayer.lineWidth = 0.5
         pathsLayer.fillColor = nil
@@ -142,7 +155,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         angleLabel.isHidden = true
         minorGridLayer.strokeColor = NSColor.gray.withAlphaComponent(0.2).cgColor
         minorGridLayer.lineWidth = 0.5
-        for layer in [pathsLayer, minorGridLayer, hintLayer, pointsPositive, pointsNegative, brushRing, chromeLines, chromeHandles, cropShade, guideLayer, gridLayer] {
+        for layer in [pathsLayer, minorGridLayer, hintLayer, pointsPositive, pointsNegative, brushRing, chromeLines, chromeHandles, cropShade, guideLayer, gridLayer, snapLayer] {
             layer.actions = ["path": NSNull()]
         }
         observeSession()
@@ -186,6 +199,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         layer.addSublayer(minorGridLayer)
         layer.addSublayer(gridLayer)
         layer.addSublayer(guideLayer)
+        layer.addSublayer(snapLayer)
         layer.addSublayer(cropShade)
         layer.addSublayer(hintLayer)
         layer.addSublayer(chromeLines)
@@ -215,6 +229,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             _ = session.cropSession
             _ = session.activePathID
             _ = session.shapeDrag
+            _ = session.snapLines
             _ = session.guideDrag
             _ = session.editingText
             _ = session.tool
@@ -532,6 +547,16 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             }
         }
         guideLayer.path = guides
+        // Where the current drag snapped (SIBLINGS.md, "Komfort": snapping shows its line).
+        let snaps = CGMutablePath()
+        for line in session.snapLines {
+            if line.vertical {
+                snaps.move(to: v(SIMD2(line.position, Double(viewRect.y)))); snaps.addLine(to: v(SIMD2(line.position, Double(viewRect.maxY))))
+            } else {
+                snaps.move(to: v(SIMD2(Double(viewRect.x), line.position))); snaps.addLine(to: v(SIMD2(Double(viewRect.maxX), line.position)))
+            }
+        }
+        snapLayer.path = snaps
         let grid = CGMutablePath()
         if aids.grid.isVisible, aids.grid.spacing * t.scale >= 6 {
             let s = aids.grid.spacing
@@ -1082,9 +1107,28 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         NSCursor.closedHand.push()
     }
 
+    /// Cancels a drag in progress: the move, marquee, guide, gradient or shape is dropped and nothing is
+    /// recorded. False for drags Esc doesn't cancel this way (a stroke is already painted; Transform,
+    /// Crop and Liquify have their own Esc, which cancels the whole session).
+    private func cancelDrag(_ d: Drag) -> Bool {
+        switch d {
+        case .move: session.cancelMove()
+        case .marquee: session.marquee = nil
+        case .guide: session.guideDrag = nil
+        case .gradient: session.gradientDrag = nil
+        case .shape: session.shapeDrag = nil
+        default: return false
+        }
+        drag = nil
+        session.snapLines = []
+        pointer(at: session.hoverPoint ?? .zero, command: false).set()
+        return true
+    }
+
     private func endDrag() {
         if case .pan = drag { NSCursor.pop() }
         drag = nil
+        if !session.snapLines.isEmpty { session.snapLines = [] }
     }
 
     /// Whether a press with `tool` takes hold of a guide under the pointer.
@@ -1303,6 +1347,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             if event.keyCode == 53 { session.ai.cancelMagicSelect() } else { session.ai.resetMagicSelect() }
             return
         }
+        // Esc during a drag cancels the drag, and only that (SIBLINGS.md, "Komfort"); it used to deselect while the drag went on.
+        if event.keyCode == 53, let d = drag, cancelDrag(d) { return }
         let isReturn = event.keyCode == 36 || event.keyCode == 76, isEscape = event.keyCode == 53
         if session.liquify != nil, isReturn || isEscape {
             isReturn ? session.commitLiquify() : session.cancelLiquify()
@@ -1385,17 +1431,39 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             let pb = NSPasteboard.general
             return pb.canReadObject(forClasses: [NSURL.self], options: [
                 .urlReadingContentsConformToTypes: [UTType.image.identifier],
-            ]) || pb.availableType(from: [.png, .tiff]) != nil
+            ]) || pb.availableType(from: [.png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier)]) != nil
         }
         return true
     }
 
+    // Dropping an image: the canvas is outlined while it would take it, and the image lands where it is dropped
+    // (SIBLINGS.md, "Komfort"; COMFORT.md 22). A drop it can't take shows no plus badge.
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let ok = canAccept(sender.draggingPasteboard)
+        showDropTarget(ok)
+        return ok ? .copy : []
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
         canAccept(sender.draggingPasteboard) ? .copy : []
     }
 
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { showDropTarget(false) }
+    override func draggingEnded(_ sender: any NSDraggingInfo) { showDropTarget(false) }
+
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        session.place(from: sender.draggingPasteboard)
+        showDropTarget(false)
+        let p = convert(sender.draggingLocation, from: nil)
+        return session.place(from: sender.draggingPasteboard, centredAt: controller.documentPoint(SIMD2(p.x, p.y)))
+    }
+
+    private func showDropTarget(_ on: Bool) {
+        if on {
+            dropTarget.path = CGPath(rect: bounds.insetBy(dx: 2, dy: 2), transform: nil)
+            if dropTarget.superlayer == nil { layer?.addSublayer(dropTarget) }
+        } else {
+            dropTarget.removeFromSuperlayer()
+        }
     }
 
     private func canAccept(_ pb: NSPasteboard) -> Bool {

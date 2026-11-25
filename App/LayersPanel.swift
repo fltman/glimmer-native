@@ -149,8 +149,9 @@ struct LayersPanel: View {
                 .font(.callout)
                 .padding(.horizontal, 9)
                 .frame(height: 26)
-                .background(prominent ? Theme.accent : Theme.raised, in: .rect(cornerRadius: 6))
+                .background(prominent ? Theme.accentFill : Theme.raised, in: .rect(cornerRadius: 6))
                 .foregroundStyle(prominent ? Color.white : Theme.ink)
+                .hoverHighlight()
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -165,6 +166,7 @@ struct LayersPanel: View {
             Image(systemName: symbol)
                 .frame(width: 30, height: 26)
                 .background(Theme.raised, in: .rect(cornerRadius: 6))
+                .hoverHighlight()
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

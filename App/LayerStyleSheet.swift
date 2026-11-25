@@ -125,7 +125,7 @@ struct LayerStyleSheet: View {
             if let s = effects.stroke, s.isEnabled {
                 ColorWell(label: "Color", color: s.color) { c in change { $0.stroke?.color = c } }
                 Picker("Position", selection: Binding(get: { s.position }, set: { p in change { $0.stroke?.position = p } })) {
-                    ForEach(StrokeEffect.Position.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                    ForEach(StrokeEffect.Position.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 slider("Size", s.width, 1...100) { v in change { $0.stroke?.width = v } }

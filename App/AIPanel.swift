@@ -219,6 +219,7 @@ private struct AssistantView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(6)
                         .background(Color.accentColor.opacity(0.08), in: .rect(cornerRadius: 8))
+                        .hoverHighlight(cornerRadius: 8)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

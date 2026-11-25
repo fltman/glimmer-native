@@ -48,6 +48,7 @@ struct ChromeChip: View {
             .frame(minHeight: 28)  // grows with larger text
             .background(isOn ? Theme.accent.opacity(0.35) : Theme.panel.opacity(0.96), in: .rect(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isOn ? Theme.accent : Theme.edge, lineWidth: 1))
+            .hoverHighlight(cornerRadius: 8)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -55,3 +56,26 @@ struct ChromeChip: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
+
+/// A light veil while the pointer is over a plain-style button or row, so it shows it can be clicked
+/// (SIBLINGS.md, "Komfort": what can be clicked reacts to hover). Nothing on a disabled control.
+struct HoverHighlight: ViewModifier {
+    var cornerRadius: CGFloat = 6
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+                    .allowsHitTesting(false)
+            }
+            .onHover { hovering = $0 }
+    }
+}
+
+extension View {
+    func hoverHighlight(cornerRadius: CGFloat = 6) -> some View { modifier(HoverHighlight(cornerRadius: cornerRadius)) }
+}
+

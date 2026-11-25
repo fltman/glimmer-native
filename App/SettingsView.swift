@@ -227,7 +227,7 @@ private struct AISettingsView: View {
                 }
                 TextField("Text model", text: $textModel)
                     .disabled(textProvider != "openrouter")
-                    .help(textProvider == "openrouter" ? "" : "Used when the text service is OpenRouter")
+                    .help(textProvider == "openrouter" ? Text(verbatim: "") : Text("Used when the text service is OpenRouter"))
                 if textProvider == "openrouter", let note = AIDefaults.retirement(of: textModel) {
                     StatusLine(.warning, LocalizedStringKey(note)).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }

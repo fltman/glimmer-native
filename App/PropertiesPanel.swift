@@ -19,7 +19,8 @@ struct PropertiesPanel: View {
             case .adjustment(let adjustment):
                 AdjustmentEditor(adjustment: adjustment,
                                  histogram: session.levelsHistogram?.layerID == layer.id ? session.levelsHistogram?.histogram : nil) { new in
-                    session.liveLayer("Edit \(adjustment.kind.title)") { $0.content = .adjustment(new) }
+                    // The step's name in the window's language ("Redigera Kurvor"), English for an agent.
+                    session.liveLayer(stepName("Edit \(String(localized: String.LocalizationValue(adjustment.kind.title)))", english: "Edit \(adjustment.kind.title)")) { $0.content = .adjustment(new) }
                 } commit: {
                     session.commitLiveEdit()
                 }

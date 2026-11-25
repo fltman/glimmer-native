@@ -146,4 +146,37 @@ import Testing
         #expect(agent.contains("func stopPlanning()") && agent.contains("job.planID == messageID"), "Stop on a plan stops jobs it didn't start")
         #expect(try Self.source("AIPanel.swift").contains("Button(\"Stop\") { ai.stopPlanning() }"), "planning can't be stopped")
     }
+
+    /// Block 5: Swedish everywhere (the palette's categories, undo names, plurals from the catalogue),
+    /// hover feedback, a visible snap line, Esc cancels a drag, and image drops land where they fall.
+    @Test func swedishHoverSnapEscAndDrops() throws {
+        let palette = try Self.source("CommandPalette.swift")
+        #expect(palette.contains("Text(verbatim: Palette.shownSubtitle(item.subtitle).uppercased())"), "the palette's category column is English in Swedish")
+        #expect(!palette.contains("Text(item.subtitle"))
+        for (name, text) in try PaidQuestionTests.allSources() {
+            for line in text.split(separator: "\n") where line.contains("Text($0.rawValue.capitalized)") {
+                Issue.record("\(name): a raw value is shown untranslated: \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: PaidQuestionTests.app.appending(path: "Localizable.xcstrings"))) as? [String: Any]
+        let strings = try #require(catalog?["strings"] as? [String: Any])
+        for key in ["%lld images", "Process %lld Images", "%lld blurry"] {
+            let loc = (strings[key] as? [String: Any])?["localizations"] as? [String: Any]
+            for lang in ["en", "sv"] {
+                let plural = ((loc?[lang] as? [String: Any])?["variations"] as? [String: Any])?["plural"] as? [String: Any]
+                #expect(plural?["one"] != nil && plural?["other"] != nil, "\(key) has no \(lang) plural forms (\"1 images\")")
+            }
+        }
+        for key in ["Hide Layer", "Show Layer", "Edit %@", "Tool"] {
+            #expect(((strings[key] as? [String: Any])?["localizations"] as? [String: Any])?["sv"] != nil, "\(key) has no Swedish")
+        }
+        #expect(try Self.source("Theme.swift").contains("struct HoverHighlight: ViewModifier"))
+        #expect(palette.contains(".onHover { if $0 { selection = index } }"), "the pointer doesn't move the palette's highlight")
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("for line in session.snapLines") && canvas.contains("session.snapLines = []"), "snapping draws no line")
+        #expect(canvas.contains("if event.keyCode == 53, let d = drag, cancelDrag(d) { return }"), "Esc doesn't cancel a drag")
+        #expect(canvas.contains("session.place(from: sender.draggingPasteboard, centredAt:"), "a dropped image doesn't land where it is dropped")
+        #expect(canvas.contains("showDropTarget(ok)"), "a drop has no marker")
+        #expect(try Self.source("DocumentView.swift").contains("WindowImageDrop(session: session)"), "images can only be dropped on the canvas")
+    }
 }
