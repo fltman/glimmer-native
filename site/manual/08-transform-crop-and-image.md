@@ -32,7 +32,7 @@ A box with eight handles appears around the layer's content.
 | ⇧-drag to rotate | Rotates in 15° steps |
 | ⌘-drag a corner | Distorts: moves that corner on its own |
 
-The pointer shows what a drag will do: a two-way arrow over a corner or an edge, a hand inside the box, and a turning arrow outside it. A click outside the box never applies the transform: press Return, click **Apply** or choose another tool. Once the layer is distorted, skewed or in perspective, a drag outside the box does nothing. While you rotate, the angle is shown in the middle of the box.
+The pointer shows what a drag will do: a two-way arrow over a corner or an edge, a hand inside the box, and a turning arrow outside it. While you drag, a label in the middle of the box shows the size (W × H), how far the box has moved (Δ), or the angle. When the box reaches past the window's edge, or under the tools, the options bar or the floating side panel, its handles are drawn and grabbed just inside, where you can reach them. A click outside the box never applies the transform: press Return, click **Apply** or choose another tool. Once the layer is distorted, skewed or in perspective, a drag outside the box does nothing. While you rotate, the angle is shown in the middle of the box.
 
 ### Options bar
 

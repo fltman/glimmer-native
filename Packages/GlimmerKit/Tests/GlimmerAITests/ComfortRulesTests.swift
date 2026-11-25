@@ -240,4 +240,12 @@ import Testing
         #expect(layers.contains("NumberField(title: \"Opacity\"") && layers.contains("session.toggleSoloVisibility(layer.id)"))
         #expect(try Self.source("EditorSession.swift").contains("edit(\"Show Only This Layer\")"))
     }
+
+    /// Live readouts while dragging: size, offset, angle, and a marquee's size.
+    @Test func liveReadouts() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("case .scale: readout = (") && canvas.contains("case .move(_, let start):") && canvas.contains("} else if let m = session.marquee {"))
+        let transform = try Self.source("EditorSession+Transform.swift")
+        #expect(transform.contains("let left = max(inset + ruler, chrome && showTools ? 104 : 0)"), "handles hide under the floating tools")
+    }
 }

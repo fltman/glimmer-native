@@ -504,9 +504,15 @@ extension EditorSession {
                          local: (SIMD2<Double>) -> SIMD2<Double> = { $0 }) -> SIMD2<Double> {
         let t = canvas.transform, size = canvas.viewSize
         let inset = Self.handleInset, ruler = state.aids.rulersVisible ? Double(RulerView.thickness) : 0
-        guard size.x > 2 * inset + ruler, size.y > 2 * inset + ruler else { return p }
+        // Also clear of the chrome that floats over the canvas: the tools on the left, the tool options
+        // bar along the top, and the floating side panel on the right (DocumentView's overlays).
+        let chrome = !interfaceHidden
+        let left = max(inset + ruler, chrome && showTools ? 104 : 0)
+        let top = max(inset + ruler, chrome ? 96 : 0)
+        let right = inset + (chrome && showLayersPanel && !classicLayout ? 352 : 0)
+        guard size.x > left + right + 40, size.y > top + inset + 40 else { return p }
         let v = t.viewPoint(fromDocument: world(p))
-        let clamped = SIMD2(min(max(v.x, inset + ruler), size.x - inset), min(max(v.y, inset + ruler), size.y - inset))
+        let clamped = SIMD2(min(max(v.x, left), size.x - right), min(max(v.y, top), size.y - inset))
         return clamped == v ? p : local(t.documentPoint(fromView: clamped))
     }
 

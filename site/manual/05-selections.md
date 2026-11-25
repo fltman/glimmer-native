@@ -82,6 +82,8 @@ Each click refines the selection using all the points so far. The options bar sh
 
 Switching to another tool keeps the selection and clears the points.
 
+While you drag a marquee, a label beside it shows its size in pixels.
+
 ## Feather as you select
 
 The marquee tools, the lassos and the Magic Wand have a **Feather** slider (0 to 32 px) in the options bar. When it is above 0, each new selection is softened by that many pixels as you make it. To soften a selection you already have, use **Select › Feather…**.

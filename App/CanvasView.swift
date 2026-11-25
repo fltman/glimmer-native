@@ -526,13 +526,29 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         }
         pathsLayer.path = saved
 
-        // Live angle while rotating a transform.
-        if let ts = session.transformSession, case .rotate? = ts.handle {
-            let deg = ts.box.rotation * 180 / .pi
-            angleLabel.string = String(format: "%.1f°", deg)
-            // At the box centre: corners are often off screen.
+        // Live readouts while dragging (SIBLINGS.md, "Komfort"): the angle while turning, the size while
+        // scaling, the offset while moving a transform box, and a marquee's size. At the box centre (corners
+        // are often off screen), or beside a marquee.
+        var readout: (text: String, at: CGPoint)?
+        if let ts = session.transformSession, let handle = ts.handle {
             let c = v(ts.box.centre)
-            angleLabel.frame = CGRect(x: c.x - 30, y: c.y - 9, width: 60, height: 18)
+            switch handle {
+            case .rotate: readout = (String(format: "%.1f°", ts.box.rotation * 180 / .pi), c)
+            case .scale: readout = ("\(Int(abs(ts.box.size.x).rounded())) × \(Int(abs(ts.box.size.y).rounded())) px", c)
+            case .move(_, let start):
+                let dx = Int((ts.box.x - start.x).rounded()), dy = Int((ts.box.y - start.y).rounded())
+                readout = ("Δ \(dx >= 0 ? "+" : "")\(dx), \(dy >= 0 ? "+" : "")\(dy) px", c)
+            default: break
+            }
+        } else if let m = session.marquee {
+            let r = m.rect
+            let corner = v(SIMD2(r.maxX, r.maxY))
+            readout = ("\(Int(r.width.rounded())) × \(Int(r.height.rounded())) px", CGPoint(x: corner.x + 46, y: corner.y - 16))
+        }
+        if let readout {
+            angleLabel.string = readout.text
+            let width = CGFloat(readout.text.count) * 7 + 14
+            angleLabel.frame = CGRect(x: readout.at.x - width / 2, y: readout.at.y - 9, width: width, height: 18)
             angleLabel.isHidden = false
         } else {
             angleLabel.isHidden = true
