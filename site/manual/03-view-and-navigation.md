@@ -95,7 +95,7 @@ The rulers, grid, guides and snap setting belong to each document and are saved 
 
 Control-click (or right-click) the image for the commands that fit what is there. With a selection: Deselect, Select Inverse, Feather…, New Layer via Copy, Copy, Cut, Fill with Foreground Color, Clear, Heal Selection and Remove Object. Without one: Select All and Select Subject. Always: Free Transform, Layer Style…, Duplicate Layer, Merge Down and Paste, and Clear Guides when there are guides. When you click on a pixel layer other than the active one, the menu names that layer at the top, and its layer commands act on it (it becomes the active layer). They are the menu bar's commands, with the same shortcuts, and what can't be done now is dimmed. With VoiceOver, VO-⇧-M opens the same menu.
 
-The History panel's rows have a menu too (Undo to This Step or Redo to This Step, Undo, Redo), and so do the Paths panel's (Fill Path, Stroke Path, Make Selection, Type on Path, Rename…, Delete Path) and the Channels panel's (show a channel alone, load it as a selection).
+In the History panel, ↑ and ↓ step through the history, as clicking a row does. The History panel's rows have a menu too (Undo to This Step or Redo to This Step, Undo, Redo), and so do the Paths panel's (Fill Path, Stroke Path, Make Selection, Type on Path, Rename…, Delete Path) and the Channels panel's (show a channel alone, load it as a selection).
 
 ## Hide Interface
 

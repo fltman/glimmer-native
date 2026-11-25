@@ -81,7 +81,7 @@ To rename a layer, double-click its name, press Return when the Layers panel has
 
 Control-click (or right-click) a layer row for **Rename…** and the **Layer** menu's commands for that layer, with the same shortcuts: Duplicate Layer, New Layer via Copy, Group Layer and Ungroup, the four Arrange commands, Create or Release Clipping Mask, the layer mask commands, Convert to Smart Object, Rasterize Layer (Merge Group for a group), Layer Style…, Merge Down, Merge Visible and Delete Layer. The commands act on the row you clicked, and what can't be done to that layer is dimmed, as in the menu bar.
 
-With the Layers panel in front, ⌫ deletes the selected layer.
+With the Layers panel in front, ⌫ deletes the selected layer, ⌘C and ⌘X copy or cut its pixels, and ⌘V pastes a picture as a new layer, as they do on the canvas.
 
 ### Buttons
 
