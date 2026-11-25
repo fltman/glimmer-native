@@ -107,6 +107,12 @@ public final class DocumentCompositor {
     private let featherRenderer: MaskFeatherRenderer
     private lazy var filterEngine = try? FilterEngine(context: context)
 
+    /// Tiles found current at `verifiedRevision` and `verifiedLevel` (see `update(…revision:)`).
+    private var verified: Set<TileCoord> = []
+    private var verifiedRevision: Int?
+    private var verifiedLevel = -1
+    /// How many tile signatures the updates have computed (for tests and measurements).
+    var signaturesComputed = 0
     private var cache: [TileCoord: Entry] = [:]
     private var pool: [MTLTexture] = []
     private var scratch: [MTLTexture] = []
@@ -266,38 +272,65 @@ public final class DocumentCompositor {
         if let m = c.mask { h.combine(m.density); h.combine(m.defaultValue) } else { h.combine(-1) }
     }
 
-    /// Hashes everything that affects `coord`. Returns whether anything could be visible there.
-    @discardableResult
-    private func signature(_ nodes: [RenderNode], at coord: TileCoord, into h: inout Hasher) -> Bool {
-        var visible = false
-        for node in nodes {
+    /// What a node's look depends on apart from its tiles (blend mode, opacity, mask settings, offset, adjustment and
+    /// fill settings, effect modes), hashed once per update instead of once per tile: hashing an adjustment's
+    /// dictionaries for every tile of every frame was most of the canvas's drawing time while panning (profile
+    /// 2026-11-25: 76–88 %). Everything is still in the signature; only where it is hashed moved.
+    indirect enum NodeKey {
+        case leaf(Int)
+        case group(Int, [NodeKey])
+        var value: Int { switch self { case .leaf(let v), .group(let v, _): v } }
+    }
+
+    func keys(_ nodes: [RenderNode]) -> [NodeKey] {
+        nodes.map { node in
+            var h = Hasher()
             combine(node.common, &h)
             switch node {
             case .pixels(let p):
                 h.combine(0)
                 h.combine(p.offset.x); h.combine(p.offset.y)
+                for e in p.below + p.above { h.combine(e.mode) }
+                h.combine(p.overlay)
+                return .leaf(h.finalize())
+            case .fill(_, let fill, let overlay):
+                h.combine(1); h.combine(fill); h.combine(overlay)
+                return .leaf(h.finalize())
+            case .adjustment(_, let adjustment):
+                h.combine(2); h.combine(adjustment)
+                return .leaf(h.finalize())
+            case .group(_, let children):
+                h.combine(3); h.combine(children.count)
+                return .group(h.finalize(), keys(children))
+            }
+        }
+    }
+
+    /// Hashes everything that affects `coord`: each node's key and the tiles it reads there. Returns whether
+    /// anything could be visible there.
+    @discardableResult
+    func signature(_ nodes: [RenderNode], keys: [NodeKey], at coord: TileCoord, into h: inout Hasher) -> Bool {
+        var visible = false
+        for (node, key) in zip(nodes, keys) {
+            h.combine(key.value)
+            switch node {
+            case .pixels(let p):
                 for lc in sourceCoords(coord, offset: p.offset) {
                     h.combine(lc)
                     if let t = p.grid[lc] { t.combineIdentity(into: &h); visible = true }
                     p.common.mask?.tile(at: lc).combineIdentity(into: &h)
                     for e in p.below + p.above {
-                        h.combine(e.mode)
                         if let t = e.grid[lc] { t.combineIdentity(into: &h); visible = true }
                     }
                 }
-                h.combine(p.overlay)
-            case .fill(_, let fill, let overlay):
-                h.combine(1); h.combine(fill); h.combine(overlay)
+            case .fill:
                 node.common.mask?.tile(at: coord).combineIdentity(into: &h)
                 visible = true
-            case .adjustment(_, let adjustment):
-                h.combine(2); h.combine(adjustment)
+            case .adjustment:
                 node.common.mask?.tile(at: coord).combineIdentity(into: &h)
             case .group(_, let children):
-                h.combine(3)
                 node.common.mask?.tile(at: coord).combineIdentity(into: &h)
-                h.combine(children.count)
-                if signature(children, at: coord, into: &h) { visible = true }
+                if case .group(_, let childKeys) = key, signature(children, keys: childKeys, at: coord, into: &h) { visible = true }
             }
         }
         return visible
@@ -314,10 +347,20 @@ public final class DocumentCompositor {
         coords: [TileCoord],
         budget: Int = .max,
         detailLevel: Int = 0,
-        commandBuffer: MTLCommandBuffer
+        commandBuffer: MTLCommandBuffer,
+        revision: Int? = nil
     ) -> Bool {
         let level = max(0, min(detailLevel, 5))
+        // The same document revision, with no live overrides and at the same detail: tiles already found current
+        // are current still, and a pan only checks the tiles coming into view (profile 2026-11-25).
+        let trusted = revision != nil && overrides == .none
+        if !trusted || revision != verifiedRevision || level != verifiedLevel {
+            verified.removeAll(keepingCapacity: true)
+            verifiedRevision = trusted ? revision : nil
+            verifiedLevel = level
+        }
         let nodes = resolve(state, overrides: overrides)
+        let nodeKeys = keys(nodes)   // once per update, not per tile
         var reductions: [(TileCoord, MTLTexture)] = []
         let gamma = state.blendSpace == .gamma
         var done = 0
@@ -325,14 +368,17 @@ public final class DocumentCompositor {
         var mipTargets: [MTLTexture] = []
 
         for coord in coords {
+            if verifiedRevision != nil, verified.contains(coord) { continue }
+            signaturesComputed += 1
             var h = Hasher()
             h.combine(gamma)
-            let visible = signature(nodes, at: coord, into: &h)
+            let visible = signature(nodes, keys: nodeKeys, at: coord, into: &h)
             let sig = h.finalize()
             if let entry = cache[coord], entry.signature == sig {
                 // Up to date: keep it if it has enough detail, shrink it if it has more than needed.
                 if entry.level <= level {
                     if entry.level < level, let t = entry.texture { reductions.append((coord, t)) }
+                    if verifiedRevision != nil { verified.insert(coord) }
                     continue
                 }
             }
@@ -345,6 +391,7 @@ public final class DocumentCompositor {
             guard visible else {
                 if let old = cache[coord]?.texture { recycle(old) }
                 cache[coord] = Entry(signature: sig, texture: nil)
+                if verifiedRevision != nil { verified.insert(coord) }
                 continue
             }
             let reuse = cache[coord].flatMap { $0.level == 0 ? $0.texture : nil }
@@ -352,6 +399,7 @@ public final class DocumentCompositor {
             render(nodes, at: coord, into: texture, clear: true, gamma: gamma, commandBuffer: commandBuffer)
             mipTargets.append(texture)
             cache[coord] = Entry(signature: sig, texture: texture)
+            if verifiedRevision != nil { verified.insert(coord) }
             if level > 0 { reductions.append((coord, texture)) }
         }
 
@@ -638,7 +686,7 @@ public final class DocumentCompositor {
         let keep = Set(bounds.tileCoords)
         for (coord, entry) in cache where !keep.contains(coord) {
             if let t = entry.texture { recycle(t) }
-            cache[coord] = nil
+            cache[coord] = nil; verified.remove(coord)
         }
     }
 

@@ -474,7 +474,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         // Composite progressively so huge documents stay responsive.
         let more = compositor.update(state, overrides: session.overrides, coords: tiles, budget: 96,
                                      detailLevel: DocumentCompositor.detailLevel(forZoom: controller.zoom),
-                                     commandBuffer: commandBuffer)
+                                     commandBuffer: commandBuffer, revision: session.document.revision)
         // An edit or this frame found no memory for a piece of the image (never seen in practice;
         // see GraphicsMemoryError). Said once per shortage, with what to do about it.
         if GraphicsMemory.takeShortage(), session.errorMessage == nil {

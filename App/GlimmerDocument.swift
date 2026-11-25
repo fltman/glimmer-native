@@ -15,7 +15,10 @@ final class GlimmerDocument: Document {
     static let readableContentTypes: [UTType] = UTType.glimmerDocumentTypes
     static let writableContentTypes: [UTType] = UTType.glimmerDocumentTypes
 
-    var state: DocumentState
+    var state: DocumentState { didSet { revision &+= 1 } }
+    /// Goes up with every change to `state`: the canvas tells the compositor, which then checks again only tiles
+    /// it hasn't found current at this revision.
+    @ObservationIgnored private(set) var revision = 0
 
     /// Saving re-encodes only the layers that changed. The cache may use an eighth of the
     /// Mac's memory, so a big document's unchanged layers stay encoded between autosaves.
