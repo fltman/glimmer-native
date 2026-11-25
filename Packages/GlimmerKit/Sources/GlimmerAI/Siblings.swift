@@ -507,8 +507,19 @@ public actor SiblingClient {
         return result
     }
 
-    /// Polls `GET /api/v1/jobs/{id}` until the job is done (SIBLINGS.md §2).
+    /// Polls `GET /api/v1/jobs/{id}` until the job is done (SIBLINGS.md §2). Stopped here (the caller's task is
+    /// cancelled), it stops the sibling's job too: `DELETE /api/v1/jobs/{id}`, sent from a task of its own that is not
+    /// cancelled, since a request from the cancelled task is dropped at once and the sibling would go on (COMFORT.md,
+    /// Drömmer and Jämmer, b38eab2).
     func follow(_ app: SiblingApp, job id: String, interval: Duration = .milliseconds(500)) async throws -> JSONValue {
+        try await withTaskCancellationHandler {
+            try await poll(app, job: id, interval: interval)
+        } onCancel: {
+            Task.detached { [self] in _ = try? await self.send(app, "DELETE", "/api/v1/jobs/\(id)", retry: false) }
+        }
+    }
+
+    private func poll(_ app: SiblingApp, job id: String, interval: Duration) async throws -> JSONValue {
         while true {
             try await Task.sleep(for: interval)
             let (status, data) = try await send(app, "GET", "/api/v1/jobs/\(id)")

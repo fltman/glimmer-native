@@ -79,6 +79,7 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         case ("GET", "/api/v1/jobs/STRANGE"): return (200, ["job": ["id": "STRANGE", "status": "paused"]])
         case ("GET", "/api/v1/jobs/SILENT"): return (200, ["job": ["id": "SILENT"]])
         case ("GET", "/api/v1/jobs/WAITING"): return (200, ["job": ["id": "WAITING", "status": "queued"]])
+        case ("DELETE", "/api/v1/jobs/WAITING"): return (200, ["job": ["id": "WAITING", "status": "canceled"]])
         case ("GET", "/api/v1/documents/D1/waveform"):
             let width = Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "width" }?.value ?? "4") ?? 4
             let left = (0..<width).map { i in [-0.1 * Double(i % 5), 0.1 * Double(i % 5)] }
@@ -212,6 +213,13 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         waiting.cancel()
         // Given up by the caller: the wait ends (as a cancellation, or as the cancelled request's own error).
         await #expect(throws: (any Error).self) { try await waiting.value }
+        // And the sibling is told to stop: the DELETE arrives, though the task that waited was cancelled (b38eab2).
+        var told = false
+        for _ in 0..<100 where !told {
+            told = FakeJammer.requests.contains { $0.method == "DELETE" && $0.url.path == "/api/v1/jobs/WAITING" }
+            if !told { try await Task.sleep(for: .milliseconds(10)) }
+        }
+        #expect(told, "Stop didn't reach the sibling's job")
     }
 
     @Test func refusalsAndErrors() async throws {

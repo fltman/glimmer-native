@@ -176,7 +176,8 @@ import NetworkGuard
                 found.append("\(file.lastPathComponent):\(i + 1)")
             }
         }
-        #expect(found.sorted() == ["ProviderTests.swift:20", "SiblingTests.swift:95"], "\(found)")
+        // One place each, by file (a line number moved with every new fake answer above it).
+        #expect(found.map { $0.split(separator: ":")[0] }.sorted() == ["ProviderTests.swift", "SiblingTests.swift"], "\(found)")
     }
 }
 
