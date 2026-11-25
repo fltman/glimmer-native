@@ -347,4 +347,15 @@ import Testing
         #expect(commands.contains("items([.crop, .applyCrop, .cancelCrop"))
         #expect(commands.contains("items([.swapColors, .defaultColors, .brushSmaller, .brushLarger])"))
     }
+
+    /// COMFORT.md 33, 34, 38: copy, cut and paste from the Layers list; Paste in the canvas menu; Paths and
+    /// History answer the keyboard (Return renames a path, ⌫ deletes it, ↑↓ step through History).
+    @Test func listsTakeTheKeyboardAndThePasteboard() throws {
+        let layers = try Self.source("LayersPanel.swift")
+        #expect(layers.contains(".onCopyCommand { session.perform(.copy); return [] }") && layers.contains(".onPasteCommand(of:"))
+        #expect(try Self.source("CommandMenuItems.swift").contains(".mergeDown, nil, .paste, nil]"))
+        let paths = try Self.source("PathsPanel.swift")
+        #expect(paths.contains(".onDeleteCommand {") && paths.contains(".onKeyPress(.return) {"))
+        #expect(try Self.source("HistoryPanel.swift").contains("List(selection: Binding(get: { document.historyIndex }"))
+    }
 }

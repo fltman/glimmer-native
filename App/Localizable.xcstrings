@@ -16110,6 +16110,16 @@
           }
         }
       }
+    },
+    "There is no picture to paste.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns ingen bild att klistra in."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

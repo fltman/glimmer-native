@@ -83,7 +83,7 @@ extension EditorSession {
         } else {
             ids += [.selectAll, .selectSubject, nil]
         }
-        ids += [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, nil]
+        ids += [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, nil, .paste, nil]
         if onGuide || !state.aids.guides.isEmpty { ids += [.clearGuides] }
         while ids.last == .some(nil) { ids.removeLast() }
         return ids

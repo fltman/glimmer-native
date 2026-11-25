@@ -50,6 +50,15 @@ struct PathsPanel: View {
                 }
                 .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
+                // As in the Layers list (COMFORT.md 34, 38): ↑↓ choose, Return renames, ⌫ deletes the path.
+                .onKeyPress(.return) {
+                    guard renaming == nil, let id = session.activePathID, let path = session.state.paths.first(where: { $0.id == id }) else { return .ignored }
+                    draft = path.name; renaming = id
+                    return .handled
+                }
+                .onDeleteCommand {
+                    if renaming == nil, let id = session.activePathID { session.deletePath(id) }
+                }
             }
             Divider()
             HStack(spacing: 12) {
@@ -87,15 +96,17 @@ struct PathsPanel: View {
                     .onExitCommand { renaming = nil }
             } else {
                 Text(path.name)
-                    .onTapGesture(count: 2) {
-                        draft = path.name
-                        renaming = path.id
-                    }
             }
             Spacer()
             Text("\(path.subpaths.reduce(0) { $0 + $1.anchors.count }) pts")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        // A double-click anywhere on the row renames, not only on the name's letters.
+        .contentShape(.rect)
+        .onTapGesture(count: 2) {
+            draft = path.name
+            renaming = path.id
         }
     }
 }

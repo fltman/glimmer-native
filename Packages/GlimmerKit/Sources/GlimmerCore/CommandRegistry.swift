@@ -108,6 +108,8 @@ extension CommandID {
     public static let shrinkSelection: CommandID = "select.shrink"
     public static let copy: CommandID = "edit.copy"
     public static let cut: CommandID = "edit.cut"
+    /// The system's Edit › Paste, for context menus (the menu bar keeps the system's own item).
+    public static let paste: CommandID = "edit.paste"
     public static let layerViaCopy: CommandID = "layer.viaCopy"
     public static let clearPixels: CommandID = "edit.clear"
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
@@ -220,6 +222,7 @@ public struct CommandRegistry: Sendable {
     public static let standard = CommandRegistry([
         CommandDescriptor(.undo, "Undo", category: .edit,
                           shortcut: KeyShortcut("z"), isSystemProvided: true),
+        CommandDescriptor(.paste, "Paste", category: .edit, shortcut: KeyShortcut("v"), isSystemProvided: true),
         CommandDescriptor(.redo, "Redo", category: .edit,
                           shortcut: KeyShortcut("z", [.command, .shift]), isSystemProvided: true),
 

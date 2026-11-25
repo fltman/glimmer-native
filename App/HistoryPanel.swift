@@ -8,7 +8,12 @@ struct HistoryPanel: View {
     var body: some View {
         let document = session.document
         ScrollViewReader { proxy in
-            List {
+            // ↑↓ step through the history, as a click on a row does (COMFORT.md 34).
+            List(selection: Binding(get: { document.historyIndex }, set: { i in
+                guard let i, i != document.historyIndex else { return }
+                session.commitLiveEdit()
+                session.document.jumpToHistory(i, undoManager: session.undoManager)
+            })) {
                 row("Open", systemImage: "doc", index: 0, current: document.historyIndex == 0, future: false)
                 ForEach(Array(document.history.enumerated()), id: \.offset) { i, name in
                     row(name, systemImage: "arrow.uturn.backward.circle", index: i + 1,
@@ -45,6 +50,7 @@ struct HistoryPanel: View {
         .buttonStyle(.plain)
         .listRowBackground(current ? Color.accentColor.opacity(0.2) : Color.clear)
         .id(index)
+        .tag(index)
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityHint(future ? "Redo to this step" : "Undo to this step")
         // The same as a click, in words, plus the Edit menu's Undo and Redo.

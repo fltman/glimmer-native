@@ -81,6 +81,11 @@ struct LayersPanel: View {
         .onDeleteCommand {
             if session.canPerform(.deleteLayer) { session.perform(.deleteLayer) }
         }
+        // ⌘C, ⌘X and ⌘V with the list in front do what they do on the canvas (COMFORT.md 33): Copy and Cut take
+        // the selected layer's pixels (all of them without a selection), Paste adds what is on the pasteboard as a layer.
+        .onCopyCommand { session.perform(.copy); return [] }
+        .onCutCommand { session.perform(.cut); return [] }
+        .onPasteCommand(of: [.image, .fileURL]) { _ in if !session.paste() { AppSound.beep() } }
         // Return renames the selected layer, as in the Finder.
         .onKeyPress(.return) {
             guard let id = session.state.activeLayerID else { return .ignored }

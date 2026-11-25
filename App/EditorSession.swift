@@ -675,6 +675,10 @@ final class EditorSession {
             return cropSession != nil ? ok : no(String(localized: "The Crop tool isn't on (Image › Crop)."))
         case .swapColors, .defaultColors, .brushSmaller, .brushLarger:
             return ok
+        case .paste:
+            // Whether the pasteboard holds a picture (its types only; nothing is read).
+            let types = NSPasteboard.general.types ?? []
+            return types.contains(where: { [.png, .tiff, .fileURL].contains($0) }) ? ok : no(String(localized: "There is no picture to paste."))
         case .mergeDown:
             return s.mergeDownGroup() != nil ? ok : no(Self.mergeDownReason(s))
         case .mergeVisible:
@@ -868,6 +872,7 @@ final class EditorSession {
             applyCrop(); tool = .move
         case .cancelCrop:
             cropSession = nil; tool = .move
+        case .paste: if !paste() { AppSound.beep() }
         case .swapColors: swapColors()
         case .defaultColors: resetColors()
         case .brushSmaller: adjustBrushSize(by: 0.9)
