@@ -16152,6 +16152,16 @@
           }
         }
       }
+    },
+    "Paste Here": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klistra in här"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

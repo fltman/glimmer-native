@@ -48,6 +48,7 @@ extension EditorSession {
         case .selectAll: return "Select All"
         case .invertSelection: return "Select Inverse"
         case .selectSubject: return "Select Subject"
+        case .paste: return "Paste Here"
         default: return nil
         }
     }

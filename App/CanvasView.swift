@@ -30,8 +30,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private var displayLink: CADisplayLink?
     private var titleObservation: NSKeyValueObservation?
     private var needsRender = true
-    /// The layer the open context menu is about.
+    /// The layer the open context menu is about, and where it was opened (document space).
     private var contextLayerID: UUID?
+    private var contextPoint: SIMD2<Double>?
     /// Autoscroll (COMFORT.md 74): while a drag is near the canvas's edge the view pans, also while the
     /// mouse stands still, and the drag goes on with the same point under the pointer.
     private var autoscrollTimer: Timer?
@@ -60,6 +61,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     /// Transform box, crop frame, pen paths and their handles.
     private let chromeLines = CAShapeLayer()
     private let chromeHandles = CAShapeLayer()
+    /// The handle under the pointer, drawn larger and filled (COMFORT.md 2: a handle shows it can be taken).
+    private let chromeHover = CAShapeLayer()
+    private var hoverZone: HandleZone?
     private let cropShade = CAShapeLayer()
     private let guideLayer = CAShapeLayer()
     /// The line a drag has snapped to, while it lasts (magenta, apart from the cyan guides).
@@ -149,6 +153,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         chromeHandles.fillColor = NSColor.white.cgColor
         chromeHandles.strokeColor = NSColor.controlAccentColor.cgColor
         chromeHandles.lineWidth = 1
+        chromeHover.fillColor = NSColor.controlAccentColor.cgColor
+        chromeHover.strokeColor = NSColor.white.cgColor
+        chromeHover.lineWidth = 1
         cropShade.fillColor = NSColor.black.withAlphaComponent(0.5).cgColor
         cropShade.fillRule = .evenOdd
         guideLayer.strokeColor = NSColor.systemCyan.cgColor
@@ -218,6 +225,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         layer.addSublayer(hintLayer)
         layer.addSublayer(chromeLines)
         layer.addSublayer(chromeHandles)
+        layer.addSublayer(chromeHover)
         layer.addSublayer(marqueeBase)
         layer.addSublayer(marqueeDashes)
         layer.addSublayer(pointsPositive)
@@ -497,7 +505,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         if showRulers, rulers.superview == nil { rulers.frame = rulerFrame; addSubview(rulers) } else if !showRulers, rulers.superview != nil { rulers.removeFromSuperview() }
         if showRulers { rulers.needsDisplay = true }
         func v(_ d: SIMD2<Double>) -> CGPoint { flipped(t.viewPoint(fromDocument: d)) }
-        let lines = CGMutablePath(), handles = CGMutablePath()
+        let lines = CGMutablePath(), handles = CGMutablePath(), hover = CGMutablePath()
         cropShade.path = nil
 
         if let ts = session.transformSession {
@@ -507,6 +515,11 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             let reach = corners.map { session.reachableHandle($0) }
             let edgeHandles = (0..<4).map { (reach[$0] + reach[($0 + 1) % 4]) / 2 }
             handleSquares(reach + edgeHandles, into: handles)
+            switch hoverZone {
+            case .corner(let i)?: handleSquares([reach[i]], into: hover, size: 11)
+            case .edge(let i)?: handleSquares([edgeHandles[i]], into: hover, size: 11)
+            default: break
+            }
         }
         if let c = session.cropSession {
             let r = c.rect
@@ -523,7 +536,13 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
                 lines.move(to: v(c.world(SIMD2(fx, r.minY)))); lines.addLine(to: v(c.world(SIMD2(fx, r.maxY))))
                 lines.move(to: v(c.world(SIMD2(r.minX, fy)))); lines.addLine(to: v(c.world(SIMD2(r.maxX, fy))))
             }
-            handleSquares(session.cropHandles(r).map { c.world(session.reachableHandle($0, world: c.world, local: c.local)) }, into: handles)
+            let cropPoints = session.cropHandles(r).map { c.world(session.reachableHandle($0, world: c.world, local: c.local)) }
+            handleSquares(cropPoints, into: handles)
+            switch hoverZone {
+            case .corner(let i)?: handleSquares([cropPoints[[0, 2, 4, 6][i]]], into: hover, size: 11)
+            case .edge(let i)?: handleSquares([cropPoints[[1, 3, 5, 7][i]]], into: hover, size: 11)
+            default: break
+            }
         }
         if session.effectiveTool == .pen || session.activePathID != nil, let path = session.activePath {
             for sub in path.subpaths where !sub.anchors.isEmpty {
@@ -548,6 +567,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         }
         chromeLines.path = lines
         chromeHandles.path = handles
+        chromeHover.path = hover
 
         // Every saved path, faintly (the active one is drawn above with its handles).
         let saved = CGMutablePath()
@@ -1123,6 +1143,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         // The menu is about the layer under the pointer (COMFORT.md 37): the topmost visible pixel layer with
         // something there, named at the top; its commands make it the active layer first.
         let d = controller.documentPoint(p)
+        contextPoint = d
         let under = session.state.allLayers.reversed().first { layer in
             layer.isVisible && layer.isRaster && layer.tiles.alpha(at: SIMD2(Int(d.x.rounded(.down)), Int(d.y.rounded(.down)))) > 0.05
         }
@@ -1172,6 +1193,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         guard let raw = item.representedObject as? String else { return }
         let id = CommandID(rawValue: raw)
         if Self.layerCommands.contains(id), let layer = contextLayerID { session.setActiveLayer(layer) }
+        if id == .paste, let point = contextPoint {
+            if !session.paste(centredAt: point) { AppSound.beep() }
+            return
+        }
         session.perform(id)
     }
 
@@ -1284,6 +1309,11 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         let p = location(of: event)
         session.hoverPoint = p
         pointer(at: p, command: event.modifierFlags.contains(.command)).set()
+        // The handle under the pointer lights up, from the same zones a press uses.
+        let d = controller.documentPoint(p)
+        let zone = session.transformZone(at: d, viewTolerance: 8) ?? session.cropZone(at: d, viewTolerance: 8)?.zone
+        let handle: HandleZone? = switch zone { case .corner?, .edge?: zone; default: nil }
+        if handle != hoverZone { hoverZone = handle; updateToolChrome() }
     }
 
     override func cursorUpdate(with event: NSEvent) {

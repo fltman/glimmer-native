@@ -391,4 +391,12 @@ import Testing
         #expect(try Self.source("ChannelsPanel.swift").contains(".onKeyPress(keys: [.upArrow, .downArrow])"))
         #expect(try Self.source("BatchSheet.swift").contains(".quickLookPreview($quickLookURL, in: files)"))
     }
+
+    /// COMFORT.md 2 and 33: the handle under the pointer lights up; Paste Here lands where the menu was opened.
+    @Test func hoverAndPasteHere() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("if handle != hoverZone { hoverZone = handle; updateToolChrome() }"))
+        #expect(canvas.contains("if !session.paste(centredAt: point) { AppSound.beep() }"))
+        #expect(try Self.source("CommandMenuItems.swift").contains("case .paste: return \"Paste Here\""))
+    }
 }

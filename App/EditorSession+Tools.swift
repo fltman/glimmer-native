@@ -429,6 +429,19 @@ extension EditorSession {
     }
 
     /// Pastes Glimmer's own clipboard in place when it's current, otherwise an image from the pasteboard.
+    /// The canvas menu's Paste Here (COMFORT.md 33): what is on the pasteboard, centred where the menu was opened.
+    func paste(centredAt point: SIMD2<Double>) -> Bool {
+        if let clip = clipboard, clip.changeCount == NSPasteboard.general.changeCount, let metal,
+           let b = clip.grid.contentBounds(cache: TileBoundsCache()) {
+            let offset = SIMD2(Int((point.x - (Double(b.x) + Double(b.width) / 2)).rounded()),
+                               Int((point.y - (Double(b.y) + Double(b.height) / 2)).rounded()))
+            let moved = (try? TileOperations.translate(clip.grid, by: offset, context: metal)) ?? clip.grid
+            edit("Paste") { $0.insertLayerAboveActive(Layer(name: layerName("Pasted Layer"), content: .raster(moved))) }
+            return true
+        }
+        return place(from: .general, centredAt: point)
+    }
+
     func paste() -> Bool {
         if let clip = clipboard, clip.changeCount == NSPasteboard.general.changeCount {
             edit("Paste") { $0.insertLayerAboveActive(Layer(name: layerName("Pasted Layer"), content: .raster(clip.grid))) }
