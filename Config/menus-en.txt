@@ -4,7 +4,6 @@ Glimmer › Hide Glimmer	⌘H
 Glimmer › Hide Others	⌥⌘H
 Glimmer › Show All	
 Glimmer › Quit Glimmer	⌘Q
-Glimmer › Quit and Keep Windows	⌥⌘Q
 File › New…	⌘N
 File › Open…	⌘O
 File › Close	⌘W

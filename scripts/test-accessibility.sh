@@ -150,9 +150,10 @@ if [[ $LANG_ == en ]]; then
 fi
 
 # The manual against the menus as they are now, and the kept copy of the menus against them (Config/menus-en.txt is
-# what scripts/check-manual.py reads in the commit gate; the system's Window menu and the Undo item's changing name are left out).
+# what scripts/check-manual.py reads in the commit gate; the system's Window menu, the Undo item's changing name and
+# macOS's own Quit and Keep Windows, which comes and goes with System Settings › Desktop & Dock, are left out).
 if [[ $LANG_ == en ]]; then
-  perl -e 'alarm 60; exec @ARGV' build/axread $GLIMMER_PID --menus 2>/dev/null | grep -v "^Window › \|^Edit › Undo" > build/menus-live.txt
+  perl -e 'alarm 60; exec @ARGV' build/axread $GLIMMER_PID --menus 2>/dev/null | grep -v "^Window › \|^Edit › Undo\|^Glimmer › Quit and Keep Windows" > build/menus-live.txt
   if manual_report=$(scripts/check-manual.py build/menus-live.txt); then ok "$manual_report"; else echo "$manual_report" | sed 's/^/    /'; bad "the manual names menu items or shortcuts the app does not have (above)"; fi
   if cmp -s build/menus-live.txt Config/menus-en.txt; then ok "the kept copy of the menus is what the app has"; else diff build/menus-live.txt Config/menus-en.txt | head -12 | sed 's/^/    /'; bad "the menus differ from Config/menus-en.txt (above): copy build/menus-live.txt over it when the change is meant"; fi
 fi
