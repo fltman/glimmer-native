@@ -69,6 +69,7 @@ struct AgentSplashView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(Self.neon)
                         .keyboardShortcut("c", modifiers: [.command, .shift])
+                        .help("Copy the line for your agent (⇧⌘C)")
                     }
                 } else if let failure = server.failure {
                     StatusLine(.error, verbatim: failure)

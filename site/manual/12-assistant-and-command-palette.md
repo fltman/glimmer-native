@@ -35,7 +35,7 @@ Each row shows its category on the left and its shortcut, if it has one, on the 
 
 ### How search works
 
-The search is fuzzy. The letters you type must appear in order, but not next to each other, so "gblur" finds Gaussian Blur. Matches at the start of a word and unbroken runs of letters rank higher. A match in the title counts more than a match in the category or in the command's keywords. The keywords let you find commands by other words: "white balance" finds Auto Color, and "outpaint" finds Expand.
+The search is fuzzy. The letters you type must appear in order, but not next to each other, so "gblur" finds Gaussian Blur. Matches at the start of a word and unbroken runs of letters rank higher. Accents don't matter ("oppna" finds "Öppna"), and when nothing matches as typed, a word with one letter wrong, missing or swapped still finds its command ("gausian" finds Gaussian Blur). A match in the title counts more than a match in the category or in the command's keywords. The keywords let you find commands by other words: "white balance" finds Auto Color, and "outpaint" finds Expand.
 
 When Glimmer runs in Swedish, the Swedish titles are searchable too, alongside the English ones. Typing "webben" finds Export for Web….
 
@@ -122,7 +122,7 @@ The check sees numbers, not claims. If the assistant says that something is free
 
 ### Suggest Edits
 
-When a text service is set up, the Assistant section has a **Suggest Edits** button. The assistant looks at the image and proposes three different edits for this photo, for example one correction, one mood and one bold change, in the language the app runs in. Click a suggestion to send it as a request. Suggest Edits is one request to the text model.
+When a text service is set up, the Assistant section has a **Suggest Edits** button. The assistant looks at the image and proposes three different edits for this photo, for example one correction, one mood and one bold change, in the language the app runs in. Click a suggestion to send it as a request. Suggest Edits is one request to the text model. If it comes back with nothing, the section says why, with **Try Again**.
 
 ### Saving a plan as an action
 

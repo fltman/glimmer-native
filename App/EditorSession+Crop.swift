@@ -66,7 +66,8 @@ extension EditorSession {
         let isWholeImage = c.angle == 0 && r.minX <= 0.5 && r.minY <= 0.5
             && r.maxX >= Double(state.width) - 0.5 && r.maxY >= Double(state.height) - 0.5
         // The same zones the pointer shows (HandleZones): every edge can be dragged along its whole length.
-        switch HandleZones.zone(of: doc, corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false) {
+        switch HandleZones.zone(of: doc, corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false,
+                                reach: { self.reachableHandle($0, world: c.world, local: c.local) }) {
         case .corner(let i):
             c.dragging = [0, 2, 4, 6][i]
         case .edge(let i):
@@ -95,7 +96,8 @@ extension EditorSession {
         let r = c.rect
         let isWholeImage = c.angle == 0 && r.minX <= 0.5 && r.minY <= 0.5
             && r.maxX >= Double(state.width) - 0.5 && r.maxY >= Double(state.height) - 0.5
-        var zone = HandleZones.zone(of: c.local(docPoint), corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false)
+        var zone = HandleZones.zone(of: c.local(docPoint), corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false,
+                                    reach: { self.reachableHandle($0, world: c.world, local: c.local) })
         if zone == .inside, isWholeImage { zone = .outside }
         // The pointer's direction follows the box as drawn (turned by the straightening angle).
         let drawn = Self.cropCorners(r).map { c.world($0) }

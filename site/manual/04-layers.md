@@ -11,7 +11,7 @@ A Glimmer document is a stack of layers. Each layer sits on top of the ones belo
 | Fill layer | A solid color, a gradient or a pattern that fills the canvas | **Layer › New Fill Layer** |
 | Text layer | Editable type | The Type tool (Y) |
 | Shape layer | A solid fill layer cut out by a vector shape | The Shape tool (U) |
-| Group | Other layers, kept together | **Layer › New › New Group** or **Layer › Group Layer** (⌘G) |
+| Group | Other layers, kept together | **Layer › New › New Group** or **Layer › Group Layers** (⌘G) |
 | Smart object | Pixels that keep their original quality through transforms and filters | **Layer › Smart Objects › Convert to Smart Object** |
 
 ### Pixel layers
@@ -162,14 +162,14 @@ When the active layer has a mask, the top of the Layers tab shows **Layer Mask**
 
 ### Disabling and deleting
 
-- **Layer › Layer Mask › Enable/Disable Layer Mask** switches the mask off and on. The menu item has a check mark while the mask is disabled.
+- **Layer › Layer Mask › Disable Layer Mask** switches the mask off; the item then reads **Enable Layer Mask**, and switches it on again.
 - **Layer › Layer Mask › Delete Layer Mask** removes the mask. On a shape layer it also removes the vector shape, so the fill covers the whole canvas.
 
 ## Clipping masks
 
 A clipped layer shows only where the layer below it has pixels. Use it to put a texture inside text, or to make an adjustment affect only one layer.
 
-Choose **Layer › Create/Release Clipping Mask** (⌥⌘G) to clip the active layer, and choose it again to release it. A clipped layer clips to the nearest unclipped layer below it in the same group, so you can clip several layers to one base. The bottom layer of a group can't be clipped. Hiding the base layer hides the layers clipped to it.
+Choose **Layer › Create Clipping Mask** (⌥⌘G) to clip the active layer. On a clipped layer the item reads **Release Clipping Mask**; choose it to release the clip. A clipped layer clips to the nearest unclipped layer below it in the same group, so you can clip several layers to one base. The bottom layer of a group can't be clipped. Hiding the base layer hides the layers clipped to it.
 
 ## Smart objects
 
@@ -274,7 +274,7 @@ Other commands in the Layer menu:
 
 - **Duplicate Layer** puts a copy named "… copy" above the original.
 - **Delete Layer** removes the active layer, or the group with everything in it.
-- **Group Layer** (⌘G) puts the active layer in a new group.
+- **Group Layers** (⌘G) puts the active layer in a new group.
 - **Ungroup** (⇧⌘G) takes the layers out of the active group and removes the group.
 
 ## New Layer via Copy

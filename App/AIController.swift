@@ -61,6 +61,8 @@ final class AIController {
     /// Edits proposed for the current image, and whether they're being fetched.
     var suggestions: [AgentPlanner.Suggestion] = []
     var isSuggesting = false
+    /// Why Suggest Edits found nothing, shown beside it with Try Again (it used to end silently).
+    var suggestionError: String?
     /// On-device analysis of the open image (see AIController+Smart).
     var insights: SmartAnalysis.Insights?
     @ObservationIgnored var insightsKey: Int?
@@ -254,10 +256,11 @@ final class AIController {
     /// for a paid text request, which Anders left out of that rule (2026-11-25).
     func run<T: Sendable>(paid: Bool = false, asks: Bool? = nil, _ title: String,
                                   _ work: @escaping @Sendable () async throws -> (T, Double?),
-                                  apply: @escaping @MainActor (T) throws -> Void) {
+                                  apply: @escaping @MainActor (T) throws -> Void,
+                                  ended: (@MainActor () -> Void)? = nil) {
         if paid, asks ?? true, mustAskBeforePaid {
             paidQuestion = PaidQuestion(what: title) { [weak self] in
-                Self.$paidJobAgreed.withValue(true) { self?.run(paid: paid, asks: asks, title, work, apply: apply) }
+                Self.$paidJobAgreed.withValue(true) { self?.run(paid: paid, asks: asks, title, work, apply: apply, ended: ended) }
             }
             return
         }
@@ -272,8 +275,10 @@ final class AIController {
                 try apply(value)
                 self?.finish(id, .done, cost: cost)
             } catch is CancellationError {
+                ended?()
                 self?.finish(id, .cancelled)
             } catch {
+                ended?()
                 // The job list is the window's: in the person's language.
                 // A paid job's work is the request itself (what can be refused before it is refused before the job starts),
                 // so a failure here came after it was sent, unless the Mac never got a connection.
@@ -754,6 +759,9 @@ final class AIController {
                 // A preview layer outside the undo history; Apply turns it into a real step.
                 self.session.document.state.layers.append(Layer(id: id, name: "Lens Blur", content: .raster(TileGrid())))
                 self.updateLensBlur(parameters, showDepth: false)
+            }, ended: { [weak self] in
+                // Cancelled or failed while estimating depth: Lens Blur can be started again (it stayed stuck).
+                self?.isPreparingLensBlur = false
             })
         } catch {
             isPreparingLensBlur = false

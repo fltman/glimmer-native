@@ -52,6 +52,16 @@ extension EditorSession {
         }
     }
 
+    /// A toggle's menu bar title: what choosing it does now ("Hide Layers", "Release Clipping Mask"),
+    /// not a slash title, and without a checkmark (the Mac's convention: one or the other). Nil: not a toggle of this kind.
+    func menuBarTitle(for id: CommandID) -> String? {
+        switch id {
+        case .toggleLayersPanel: showLayersPanel ? "Hide Layers" : "Show Layers"
+        case .toggleClipping, .toggleMask: contextTitle(for: id)
+        default: nil
+        }
+    }
+
     /// The layer row's context menu: the Layer menu's commands for that layer.
     static let layerMenu: [CommandID?] = [
         .duplicateLayer, .layerViaCopy, nil,
@@ -79,3 +89,12 @@ extension EditorSession {
         return ids
     }
 }
+
+/// "Bring Forward (⌘])": a button's tooltip, its name in the window's language with the menu bar's shortcut
+/// (SIBLINGS.md, "Komfort": every icon button has a tooltip with its name and shortcut).
+func commandHelp(_ title: String, _ id: CommandID) -> Text {
+    let name = String(localized: String.LocalizationValue(title))
+    if let shortcut = CommandRegistry.standard.descriptor(for: id)?.shortcut { return Text(verbatim: "\(name) (\(shortcut.display))") }
+    return Text(verbatim: name)
+}
+

@@ -169,7 +169,7 @@ struct GlimmerCommands: Commands {
     @ViewBuilder
     private func items(_ commands: [CommandDescriptor]) -> some View {
         ForEach(commands.filter { !$0.isSystemProvided }) { command in
-            Button(LocalizedStringKey(command.title)) {
+            Button(LocalizedStringKey(session?.menuBarTitle(for: command.id) ?? Self.restingTitle(command))) {
                 session?.perform(command.id)
             }
             // ⌘A stays with Edit › Select All so text fields keep it; the canvas answers selectAll:.
@@ -180,9 +180,29 @@ struct GlimmerCommands: Commands {
         }
     }
 
-    /// A menu item with a checkmark.
+    /// A toggle's title with no window to ask: its first state, not the registry's slash title.
+    static func restingTitle(_ command: CommandDescriptor) -> String {
+        switch command.id {
+        case .toggleLayersPanel: "Hide Layers"
+        case .toggleClipping: "Create Clipping Mask"
+        case .toggleMask: "Disable Layer Mask"
+        default: command.title
+        }
+    }
+
+    /// A menu item with a checkmark, or, for a toggle whose title says what it does now, that title.
+    @ViewBuilder
     private func toggle(_ id: CommandID) -> some View {
         let command = registry.descriptor(for: id)!
+        if session?.menuBarTitle(for: id) != nil || Self.restingTitle(command) != command.title {
+            items([id])
+        } else {
+            checkmarkToggle(command)
+        }
+    }
+
+    private func checkmarkToggle(_ command: CommandDescriptor) -> some View {
+        let id = command.id
         return Toggle(LocalizedStringKey(command.title), isOn: Binding(
             get: { session?.isChecked(id) ?? false },
             set: { _ in session?.perform(id) }

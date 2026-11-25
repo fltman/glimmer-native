@@ -19,6 +19,10 @@ struct CanvasView: NSViewRepresentable {
 /// Hosts the Metal canvas and turns mouse, trackpad and keyboard input into
 /// view changes and tool actions.
 final class CanvasNSView: NSView, NSUserInterfaceValidations {
+    /// The canvas reaches under the hidden title bar: a press there is the canvas's (a handle, a ruler
+    /// guide, a stroke), never a move of the window.
+    override var mouseDownCanMoveWindow: Bool { false }
+
     private let session: EditorSession
     private var controller: CanvasController { session.canvas }
     private let renderer: CanvasRenderer?
@@ -315,8 +319,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     }
 
     @objc private func step(_ link: CADisplayLink) {
-        // Marching ants animate while there is a selection.
-        let animating = session.state.selection.map { !$0.tiles.isEmpty } ?? false
+        // Marching ants animate while there is a selection, unless Reduce Motion is on (then they stand still).
+        let animating = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            && (session.state.selection.map { !$0.tiles.isEmpty } ?? false)
         guard needsRender || animating else {
             link.isPaused = true
             return
@@ -466,7 +471,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         if let ts = session.transformSession {
             let corners = ts.corners
             lines.addLines(between: (corners + [corners[0]]).map(v))
-            handleSquares(corners + ts.edges, into: handles)
+            // Drawn where they are grabbed: inside the canvas's edges (EditorSession.reachableHandle).
+            let reach = corners.map { session.reachableHandle($0) }
+            let edgeHandles = (0..<4).map { (reach[$0] + reach[($0 + 1) % 4]) / 2 }
+            handleSquares(reach + edgeHandles, into: handles)
         }
         if let c = session.cropSession {
             let r = c.rect
@@ -483,7 +491,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
                 lines.move(to: v(c.world(SIMD2(fx, r.minY)))); lines.addLine(to: v(c.world(SIMD2(fx, r.maxY))))
                 lines.move(to: v(c.world(SIMD2(r.minX, fy)))); lines.addLine(to: v(c.world(SIMD2(r.maxX, fy))))
             }
-            handleSquares(session.cropHandles(r).map(c.world), into: handles)
+            handleSquares(session.cropHandles(r).map { c.world(session.reachableHandle($0, world: c.world, local: c.local)) }, into: handles)
         }
         if session.effectiveTool == .pen || session.activePathID != nil, let path = session.activePath {
             for sub in path.subpaths where !sub.anchors.isEmpty {

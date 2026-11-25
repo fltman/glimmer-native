@@ -111,7 +111,7 @@ Choose **View › Classic Layout** to dock the side panel to the right edge of t
 
 | Command | Shortcut | What it does |
 | --- | --- | --- |
-| **View › Show/Hide Layers** | ⌥⌘L | Shows or hides the side panel. |
+| **View › Hide Layers** | ⌥⌘L | Hides the side panel; the item then reads **Show Layers**. |
 | **View › Command Palette…** | ⌘K | Opens the command palette. |
 
 To open the side panel on a particular tab, type "Layers Panel", "Paths Panel", "Channels Panel" or "History Panel" in the command palette.

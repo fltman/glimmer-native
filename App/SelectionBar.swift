@@ -69,7 +69,7 @@ struct SelectionBar: View {
                 #endif
                 Divider().frame(height: 18)
                 Button("Invert", systemImage: "circle.righthalf.filled") { session.perform(.invertSelection) }
-                    .help("Invert the selection")
+                    .help(commandHelp("Select Inverse", .invertSelection))
                 Button("Feather", systemImage: "circle.dotted") { session.perform(.featherSelection) }
                     .help("Feather the selection")
                 Button("Deselect", systemImage: "xmark") { session.perform(.deselect) }

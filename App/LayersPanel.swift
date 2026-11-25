@@ -49,7 +49,8 @@ struct LayersPanel: View {
 
     private var layerList: some View {
         let rows = rows
-        return List(selection: Binding(
+        // The active layer stays in view: chosen on the canvas, by the palette or by ⌥[ ⌥], in a long list.
+        return ScrollViewReader { proxy in List(selection: Binding(
             get: { session.state.activeLayerID },
             set: { session.setActiveLayer($0) }
         )) {
@@ -73,6 +74,8 @@ struct LayersPanel: View {
         }
         .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
+        .onChange(of: session.state.activeLayerID) { _, id in if let id { proxy.scrollTo(id) } }
+        }
         // ⌫ in the list deletes the selected layer, as Delete Layer does (one undo step).
         .onDeleteCommand {
             if session.canPerform(.deleteLayer) { session.perform(.deleteLayer) }
@@ -155,6 +158,7 @@ struct LayersPanel: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .help(commandHelp(["+ Layer": "New Layer", "+ Group": "New Group", "+ Mask": "Add Layer Mask"][title] ?? title, id))
         .disabled(!session.canPerform(id))
         .opacity(session.canPerform(id) ? 1 : 0.45)
     }
@@ -172,7 +176,7 @@ struct LayersPanel: View {
         .buttonStyle(.plain)
         .opacity(session.canPerform(id) ? 1 : 0.45)
         .disabled(!session.canPerform(id))
-        .help(Text(LocalizedStringKey(title)))
+        .help(commandHelp(title, id))
         .accessibilityLabel(Text(LocalizedStringKey(title)))
     }
 }

@@ -551,7 +551,7 @@ Run an editor menu command.
 | `layer.front` | Bring to Front |
 | `layer.back` | Send to Back |
 | `layer.newGroup` | New Group |
-| `layer.group` | Group Layer |
+| `layer.group` | Group Layers |
 | `layer.ungroup` | Ungroup |
 | `layer.clip` | Create/Release Clipping Mask |
 | `layer.mask.revealAll` | Add Layer Mask (Reveal All) |
@@ -566,6 +566,7 @@ Run an editor menu command.
 | `layer.flatten` | Flatten Image |
 | `select.all` | All |
 | `select.none` | Deselect |
+| `select.reselect` | Reselect |
 | `select.invert` | Inverse |
 | `select.subject` | Subject |
 | `select.people` | People |

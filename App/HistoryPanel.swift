@@ -17,7 +17,11 @@ struct HistoryPanel: View {
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
+            // The current step stays in view: after a new step, and after Undo and Redo too (⌘Z far back
+            // used to leave the highlighted row out of sight), and when the panel opens.
             .onChange(of: document.history.count) { proxy.scrollTo(document.history.count, anchor: .bottom) }
+            .onChange(of: document.historyIndex) { _, i in proxy.scrollTo(i) }
+            .onAppear { proxy.scrollTo(document.historyIndex) }
         }
         Text(document.stepsOnDisk > 0
              ? "Keeps the last \(GlimmerDocument.historyLimit) steps; \(document.stepsOnDisk) older ones are on disk. Change it in Settings › Performance."

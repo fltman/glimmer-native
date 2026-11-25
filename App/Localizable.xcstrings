@@ -15588,6 +15588,218 @@
           }
         }
       }
+    },
+    "Cancel the transform (Esc)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt omformningen (Esc)"
+          }
+        }
+      }
+    },
+    "Apply the transform (Return)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkställ omformningen (Retur)"
+          }
+        }
+      }
+    },
+    "Cancel the crop (Esc)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt beskärningen (Esc)"
+          }
+        }
+      }
+    },
+    "Crop (Return)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beskär (Retur)"
+          }
+        }
+      }
+    },
+    "Align Left": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänsterjustera"
+          }
+        }
+      }
+    },
+    "Align Right": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Högerjustera"
+          }
+        }
+      }
+    },
+    "Copy the line for your agent (⇧⌘C)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiera raden till din agent (⇧⌘C)"
+          }
+        }
+      }
+    },
+    "Cancel this job": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt jobbet"
+          }
+        }
+      }
+    },
+    "Remove the reference image": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort referensbilden"
+          }
+        }
+      }
+    },
+    "Keep this; don't remove it": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behåll det här, ta inte bort det"
+          }
+        }
+      }
+    },
+    "Send (⌘↩)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skicka (⌘↩)"
+          }
+        }
+      }
+    },
+    "Group Layers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gruppera lager"
+          }
+        }
+      }
+    },
+    "Show Layers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa lager"
+          }
+        }
+      }
+    },
+    "Hide Layers": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göm lager"
+          }
+        }
+      }
+    },
+    "Reselect": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Återställ markering"
+          }
+        }
+      }
+    },
+    "Nothing has been deselected yet.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingen markering har tagits bort än."
+          }
+        }
+      }
+    },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kortkommandon"
+          }
+        }
+      }
+    },
+    "Glimmer couldn't make a picture of the image to send.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glimmer kunde inte göra en bild av bilden att skicka."
+          }
+        }
+      }
+    },
+    "The assistant had no suggestions for this image.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten hade inga förslag för den här bilden."
+          }
+        }
+      }
+    },
+    "Show %lld Earlier Messages": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Visa %lld tidigare meddelande"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Visa %lld tidigare meddelanden"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

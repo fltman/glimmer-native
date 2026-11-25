@@ -134,6 +134,8 @@ final class EditorSession {
     // Phase 7: filters, retouching, liquify, channels
     var filterDialog: FilterSettings?
     var lastFilter: FilterSettings?
+    /// The selection Deselect took away, for Select › Reselect (⇧⌘D).
+    var lastSelection: Selection?
     var isPreviewingFilter = false
     @ObservationIgnored var filterEngineCache: FilterEngine?
     @ObservationIgnored var filterPreviewTask: Task<Void, Never>?
@@ -615,6 +617,8 @@ final class EditorSession {
             #else
             return no(String(localized: "This document didn't come from a Photoshop file."))
             #endif
+        case .reselect:
+            return lastSelection != nil ? ok : no(String(localized: "Nothing has been deselected yet."))
         case .deselect, .invertSelection, .aiRemoveObject, .featherSelection, .growSelection, .shrinkSelection, .healSelection:
             return s.selection != nil ? ok : no(needsSelection)
         case .copy, .cut, .fillForeground, .fillBackground, .fillPattern, .layerViaCopy:
@@ -795,7 +799,11 @@ final class EditorSession {
         case .selectAll:
             edit("Select All") { $0.selection = .all() }
         case .deselect:
+            if let current = state.selection { lastSelection = current }
             edit("Deselect") { $0.selection = nil }
+        case .reselect:
+            guard let last = lastSelection else { return }
+            edit("Reselect") { $0.selection = last }
         case .invertSelection:
             edit("Select Inverse") { $0.selection = $0.selection?.inverted() }
         case .selectSubject:

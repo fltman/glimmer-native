@@ -34,17 +34,20 @@ struct NavigatorView: View {
             }
             .frame(width: 220, height: 150)
             HStack(spacing: 6) {
-                Button { canvas.zoom(by: 1 / 1.25, around: canvas.viewSize / 2) } label: {
+                // The same steps as View › Zoom Out and Zoom In.
+                Button { canvas.perform(.zoomOut) } label: {
                     Label("Zoom Out", systemImage: "minus.magnifyingglass").labelStyle(.iconOnly)
                 }
+                .help(commandHelp("Zoom Out", .zoomOut))
                 Slider(value: Binding(get: { log2(max(canvas.zoom, 0.01)) },
                                       set: { canvas.zoom(by: pow(2, $0) / max(canvas.zoom, 0.01), around: canvas.viewSize / 2) }),
                        in: -6...5)
                     .accessibilityLabel("Zoom")
                     .accessibilityValue("\(Int((canvas.zoom * 100).rounded())) %")
-                Button { canvas.zoom(by: 1.25, around: canvas.viewSize / 2) } label: {
+                Button { canvas.perform(.zoomIn) } label: {
                     Label("Zoom In", systemImage: "plus.magnifyingglass").labelStyle(.iconOnly)
                 }
+                .help(commandHelp("Zoom In", .zoomIn))
                 Text("\(Int((canvas.zoom * 100).rounded())) %")
                     .monospacedDigit()
                     .font(.caption)

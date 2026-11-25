@@ -8,8 +8,9 @@ struct CanvasSizeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var width = 0
     @State private var height = 0
-    @State private var anchorX = 1
-    @State private var anchorY = 1
+    /// The anchor is kept for the next Canvas Size.
+    @AppStorage("canvasSize.anchorX") private var anchorX = 1
+    @AppStorage("canvasSize.anchorY") private var anchorY = 1
 
     private var oldWidth: Int { session.state.width }
     private var oldHeight: Int { session.state.height }

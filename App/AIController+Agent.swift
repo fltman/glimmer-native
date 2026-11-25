@@ -461,18 +461,30 @@ extension AIController {
     }
 
     private func sendSuggestionRequest() {
-        guard !isSuggesting, let metal = MetalContext.shared, let model = try? textModel() else { return }
+        guard !isSuggesting, let metal = MetalContext.shared else { return }
+        let model: any TextModel
+        do { model = try textModel() } catch {
+            suggestionError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return
+        }
         let state = session.state
         let language = Locale.current.language.languageCode?.identifier ?? "en"
         isSuggesting = true
+        suggestionError = nil
         Task { [weak self] in
             let image = await Task.detached { Self.snapshotJPEG(state, metal: metal) }.value
             var found: [AgentPlanner.Suggestion] = []
+            var failure: String?
             if let image {
-                found = (try? await AgentPlanner.suggestions(image: image, language: language,
-                                                             model: model)) ?? []
+                do { found = try await AgentPlanner.suggestions(image: image, language: language, model: model) } catch {
+                    failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
+            } else {
+                failure = String(localized: "Glimmer couldn't make a picture of the image to send.")
             }
+            if failure == nil, found.isEmpty { failure = String(localized: "The assistant had no suggestions for this image.") }
             self?.suggestions = found
+            self?.suggestionError = failure
             self?.isSuggesting = false
         }
     }

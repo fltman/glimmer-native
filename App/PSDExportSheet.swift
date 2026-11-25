@@ -27,7 +27,8 @@ extension PSDExportReport.Note {
 struct PSDExportSheet: View {
     let session: EditorSession
     @Environment(\.dismiss) private var dismiss
-    @State private var depth = 8
+    /// Kept for the next Photoshop export.
+    @AppStorage("export.psd.depth") private var depth = 8
     @State private var flattened = false
     @State private var prepared: (data: Data, report: PSDExportReport)?
     @State private var problem: String?

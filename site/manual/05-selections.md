@@ -91,7 +91,8 @@ The marquee tools, the lassos and the Magic Wand have a **Feather** slider (0 to
 | Command | Shortcut | What it does |
 | --- | --- | --- |
 | All | ⌘A | Selects the whole canvas |
-| Deselect | ⌘D | Removes the selection |
+| Deselect | ⌘D (or ⇧⌘A) | Removes the selection |
+| Reselect | ⇧⌘D | Brings back the selection that Deselect removed |
 | Inverse | ⇧⌘I | Selects everything that wasn't selected, and the other way round |
 | Subject | | Selects the main subject of the image |
 | People | | Selects all the people in the image |

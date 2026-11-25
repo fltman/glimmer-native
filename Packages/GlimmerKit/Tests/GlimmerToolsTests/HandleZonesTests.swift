@@ -45,4 +45,15 @@ import simd
         #expect(HandleZones.zone(of: SIMD2(200, 150), corners: quad, tolerance: 8, outsideRotates: false) == .inside)
         #expect(HandleZones.zone(of: SIMD2(400, 400), corners: quad, tolerance: 8, outsideRotates: false) == .outside)
     }
+
+    /// A corner on or past the window's edge is grabbed where it is drawn, just inside (Jämmer 140ae92:
+    /// a press on the edge resized the window and never reached the app).
+    @Test func handlesPastTheEdgeAreGrabbedInside() {
+        let box: [SIMD2<Double>] = [SIMD2(-50, -50), SIMD2(200, -50), SIMD2(200, 100), SIMD2(-50, 100)]
+        let reach = { (p: SIMD2<Double>) in SIMD2(min(max(p.x, 12), 300), min(max(p.y, 12), 300)) }
+        #expect(HandleZones.zone(of: SIMD2(13, 13), corners: box, tolerance: 6, outsideRotates: true, reach: reach) == .corner(0))
+        #expect(HandleZones.zone(of: SIMD2(13, 13), corners: box, tolerance: 6, outsideRotates: true) == .inside)
+        #expect(HandleZones.zone(of: SIMD2(100, 13), corners: box, tolerance: 6, outsideRotates: true, reach: reach) == .edge(0))
+        #expect(HandleZones.zone(of: SIMD2(100, 60), corners: box, tolerance: 6, outsideRotates: true, reach: reach) == .inside)
+    }
 }

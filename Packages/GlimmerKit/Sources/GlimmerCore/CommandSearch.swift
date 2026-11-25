@@ -5,8 +5,8 @@ public enum FuzzyMatch {
     /// Score of `query` against `text` (higher is better), nil when the query's
     /// characters don't appear in order. Rewards prefixes, word starts and runs.
     public static func score(_ query: String, _ text: String) -> Double? {
-        let q = Array(query.lowercased().filter { !$0.isWhitespace })
-        let t = Array(text.lowercased())
+        let q = Array(fold(query).filter { !$0.isWhitespace })
+        let t = Array(fold(text))
         guard !q.isEmpty else { return 0 }
         guard q.count <= t.count else { return nil }
         var score = 0.0
@@ -42,6 +42,47 @@ public enum FuzzyMatch {
             if r.lowerBound == lowered.startIndex || !(lowered[lowered.index(before: r.lowerBound)].isLetter) { score += 3 }
         }
         return score
+    }
+
+    /// Lower case without accents, so "oppna" finds "Öppna" and "cafe" finds "Café".
+    public static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    /// A weaker match for a mistyped query ("gausian", "sharpne"): a word in `text` within one edit
+    /// (two for long words), counting a swap of neighbours as one. Nil when no word is that close.
+    public static func typoScore(_ query: String, _ text: String) -> Double? {
+        let q = Array(fold(query).filter { !$0.isWhitespace })
+        guard q.count >= 4 else { return nil }
+        let allowed = q.count >= 8 ? 2 : 1
+        var best: Int?
+        for word in fold(text).split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            let w = Array(word)
+            // The query may be the start of a longer word ("sharpne" for "Sharpen…").
+            let candidates = [w, Array(w.prefix(q.count)), Array(w.prefix(q.count + 1))]
+            for c in candidates where abs(c.count - q.count) <= allowed {
+                let d = editDistance(q, c)
+                if d <= allowed { best = min(best ?? d, d) }
+            }
+        }
+        return best.map { Double(q.count) * 1.2 - Double($0) * 2 }
+    }
+
+    /// Optimal string alignment distance (insert, delete, change, swap of neighbours).
+    static func editDistance(_ a: [Character], _ b: [Character]) -> Int {
+        if a.isEmpty { return b.count }
+        if b.isEmpty { return a.count }
+        var d = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
+        for i in 0...a.count { d[i][0] = i }
+        for j in 0...b.count { d[0][j] = j }
+        for i in 1...a.count {
+            for j in 1...b.count {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] { d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1) }
+            }
+        }
+        return d[a.count][b.count]
     }
 }
 
@@ -117,6 +158,13 @@ public enum CommandSearch {
                 if let s = FuzzyMatch.score(trimmed, k) { best = max(best ?? -.infinity, s * 0.7) }
             }
             if let best { results.append((item, best + (usage[item.id]?.boost(now: now) ?? 0))) }
+        }
+        // Nothing matched as typed: forgive a typo, in the title or a keyword (SIBLINGS.md, "Komfort").
+        if results.isEmpty {
+            for item in items {
+                let scores = ([item.title] + item.keywords).compactMap { FuzzyMatch.typoScore(trimmed, $0) }
+                if let best = scores.max() { results.append((item, best + (usage[item.id]?.boost(now: now) ?? 0))) }
+            }
         }
         return Array(results.sorted { $0.1 > $1.1 }.prefix(limit))
     }

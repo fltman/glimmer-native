@@ -6,6 +6,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AIPanel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var session: EditorSession
     let ai: AIController
 
@@ -89,7 +90,7 @@ struct AIPanel: View {
             }
             .onChange(of: session.aiSection, initial: true) { _, section in
                 expanded.insert(section.rawValue)
-                withAnimation { proxy.scrollTo(section.rawValue, anchor: .top) }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(section.rawValue, anchor: .top) }
             }
         }
     }
@@ -128,6 +129,7 @@ private struct KeyBanner: View {
 }
 
 private struct AssistantView: View {
+    @State private var showsEarlierMessages = false
     let ai: AIController
     @State private var text = ""
     @FocusState private var focused: Bool
@@ -147,7 +149,13 @@ private struct AssistantView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.raised, in: .rect(cornerRadius: 12))
             }
-            ForEach(ai.messages.suffix(10)) { message in
+            // The latest ten, and the rest on request: a long conversation is still all there.
+            if ai.messages.count > 10, !showsEarlierMessages {
+                Button("Show \(ai.messages.count - 10) Earlier Messages") { showsEarlierMessages = true }
+                    .buttonStyle(.link)
+                    .font(.caption)
+            }
+            ForEach(showsEarlierMessages ? Array(ai.messages) : Array(ai.messages.suffix(10))) { message in
                 VStack(alignment: .leading, spacing: 6) {
                     // No accessibility label on the text itself: on selectable text it makes SwiftUI ask
                     // itself for the label without end, and the app crashes as soon as VoiceOver (or
@@ -207,6 +215,12 @@ private struct AssistantView: View {
                     if ai.isSuggesting { ProgressView().controlSize(.small).accessibilityLabel("Looking at the image") }
                 }
                 .controlSize(.small)
+                if let failure = ai.suggestionError, !ai.isSuggesting {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        StatusLine(.error, verbatim: failure).fixedSize(horizontal: false, vertical: true)
+                        Button("Try Again") { ai.suggestEdits() }.controlSize(.small)
+                    }
+                }
                 ForEach(ai.suggestions) { suggestion in
                     Button {
                         ai.suggestions = []
@@ -257,6 +271,7 @@ private struct AssistantView: View {
                     .background(Theme.accentFill.opacity(canSend ? 1 : 0.4), in: .rect(cornerRadius: 8))
                     .disabled(!canSend)
                     .keyboardShortcut(.return, modifiers: .command)
+                    .help("Send (⌘↩)")
             }
             Text("Enter to send")
                 .font(.caption2)
@@ -476,6 +491,7 @@ private struct FillView: View {
                     if let reference {
                         Text(reference.lastPathComponent).lineLimit(1).foregroundStyle(.secondary)
                         Button("Clear", systemImage: "xmark.circle.fill") { self.reference = nil }
+                            .help("Remove the reference image")
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)
                     }
@@ -668,6 +684,7 @@ private struct JobsView: View {
                         }
                         if job.status == .running {
                             Button("Cancel", systemImage: "stop.circle") { ai.cancel(job.id) }
+                                .help("Cancel this job")
                                 .labelStyle(.iconOnly)
                                 .buttonStyle(.borderless)
                         }
@@ -749,6 +766,7 @@ private struct CleanupView: View {
                     Button("Select") { ai.selectDistractions([d]) }
                     Button("Remove") { ai.removeDistractions([d]) }
                     Button("Dismiss", systemImage: "xmark") { ai.dismissDistraction(d.id) }
+                        .help("Keep this; don't remove it")
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                 }

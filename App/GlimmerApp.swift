@@ -31,6 +31,8 @@ struct GlimmerApp: App {
                 Divider()
                 Link("Glimmer Manual", destination: URL(string: "https://glimmer.brattoo.com/manual/")!)
                 Link("Frequently Asked Questions", destination: URL(string: "https://glimmer.brattoo.com/faq.html")!)
+                // Every shortcut on one page (the ⌘K palette also shows each command's shortcut).
+                Link("Keyboard Shortcuts", destination: URL(string: "https://glimmer.brattoo.com/manual/15-keyboard-shortcuts.html")!)
             }
         }
 

@@ -208,4 +208,27 @@ import Testing
         let settings = try Self.source("SettingsView.swift")
         #expect(settings.contains("Button(\"Remove…\", role: .destructive) { removing = model }") && !settings.contains("try? await ModelStore.shared.remove(model)"), "Remove model doesn't ask, or swallows its error")
     }
+
+    /// Block 7: tooltips with shortcuts, Reduce Motion, menu titles that say what they do, second shortcuts
+    /// anywhere in the window, Reselect, handles reachable at the window's edge, and AI waits that end.
+    @Test func polish() throws {
+        #expect(try Self.source("CommandMenuItems.swift").contains("func commandHelp(_ title: String, _ id: CommandID) -> Text"))
+        #expect(try Self.source("NavigatorView.swift").contains(".help(commandHelp(\"Zoom In\", .zoomIn))"))
+        #expect(try Self.source("LayersPanel.swift").contains(".help(commandHelp(title, id))"))
+        #expect(try Self.source("CanvasView.swift").contains("!NSWorkspace.shared.accessibilityDisplayShouldReduceMotion"), "the marching ants ignore Reduce Motion")
+        #expect(try Self.source("DocumentView.swift").contains(".transition(reduceMotion ? .opacity"))
+        let commands = try Self.source("AppCommands.swift")
+        #expect(commands.contains("session?.menuBarTitle(for: command.id) ?? Self.restingTitle(command)"), "a toggle shows a slash title")
+        #expect(try Self.source("DocumentView.swift").contains(".keyboardShortcut(\"=\", modifiers: .command)"), "⌘= works only on the canvas")
+        #expect(try Self.source("EditorSession.swift").contains("edit(\"Reselect\") { $0.selection = last }"))
+        #expect(try Self.source("CanvasView.swift").contains("override var mouseDownCanMoveWindow: Bool { false }"), "a press under the title bar moves the window")
+        #expect(try Self.source("EditorSession+Transform.swift").contains("reach: { self.reachableHandle($0) }"), "a handle on the window's edge can't be grabbed")
+        #expect(try Self.source("EditorSession+Crop.swift").contains("reachableHandle($0, world: c.world, local: c.local)"))
+        #expect(try Self.source("HistoryPanel.swift").contains(".onChange(of: document.historyIndex)"), "History doesn't follow Undo")
+        #expect(try Self.source("LayersPanel.swift").contains("proxy.scrollTo(id)"), "the layers list doesn't follow the active layer")
+        let agent = try Self.source("AIController+Agent.swift")
+        #expect(!agent.contains("try? await AgentPlanner.suggestions"), "Suggest Edits fails silently")
+        #expect(try Self.source("AIController.swift").contains("self?.isPreparingLensBlur = false"), "a cancelled Lens Blur stays stuck")
+        #expect(!(try Self.source("AIPanel.swift")).contains("ForEach(ai.messages.suffix(10))"), "the chat hides older messages for good")
+    }
 }

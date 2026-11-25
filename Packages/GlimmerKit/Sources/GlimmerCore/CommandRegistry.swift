@@ -100,6 +100,7 @@ extension CommandID {
 
     public static let selectAll: CommandID = "select.all"
     public static let deselect: CommandID = "select.none"
+    public static let reselect: CommandID = "select.reselect"
     public static let invertSelection: CommandID = "select.invert"
     public static let selectSubject: CommandID = "select.subject"
     public static let featherSelection: CommandID = "select.feather"
@@ -278,7 +279,7 @@ public struct CommandRegistry: Sendable {
         CommandDescriptor(.sendLayerToBack, "Send to Back", category: .layer,
                           shortcut: KeyShortcut("[", [.command, .shift]), keywords: ["arrange", "bottom"]),
         CommandDescriptor(.newGroup, "New Group", category: .layer, keywords: ["folder"]),
-        CommandDescriptor(.groupLayers, "Group Layer", category: .layer,
+        CommandDescriptor(.groupLayers, "Group Layers", category: .layer,
                           shortcut: KeyShortcut("g"), keywords: ["folder"]),
         CommandDescriptor(.ungroupLayers, "Ungroup", category: .layer,
                           shortcut: KeyShortcut("g", [.command, .shift])),
@@ -304,6 +305,8 @@ public struct CommandRegistry: Sendable {
         CommandDescriptor(.newPatternFill, "Pattern…", category: .layer, keywords: ["fill"]),
         CommandDescriptor(.selectAll, "All", category: .select, shortcut: KeyShortcut("a"), keywords: ["select all"]),
         CommandDescriptor(.deselect, "Deselect", category: .select, shortcut: KeyShortcut("d"), keywords: ["select none"]),
+        CommandDescriptor(.reselect, "Reselect", category: .select, shortcut: KeyShortcut("d", [.command, .shift]),
+                          keywords: ["restore selection", "last selection"]),
         CommandDescriptor(.invertSelection, "Inverse", category: .select,
                           shortcut: KeyShortcut("i", [.command, .shift]), keywords: ["invert selection"]),
         CommandDescriptor(.selectSubject, "Subject", category: .select,

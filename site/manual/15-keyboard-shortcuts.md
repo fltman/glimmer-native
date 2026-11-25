@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-Every shortcut Glimmer has, grouped by where you use it. Single-letter keys work when the canvas has the keyboard (click the image first if a text field has it). Menu shortcuts work anywhere in the document window.
+Every shortcut Glimmer has, grouped by where you use it. Single-letter keys work when the canvas has the keyboard (click the image first if a text field has it). Menu shortcuts work anywhere in the document window. **Help › Keyboard Shortcuts** opens this page.
 
 ## Tools
 
@@ -97,7 +97,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 |---|---|
 | ⇧⌘N | New Layer |
 | ⌘J | New Layer via Copy |
-| ⌘G | Group Layer |
+| ⌘G | Group Layers |
 | ⇧⌘G | Ungroup |
 | ⌥⌘G | Create or Release Clipping Mask |
 | ⌘E | Merge Down |
@@ -113,7 +113,8 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | Shortcut | Command |
 |---|---|
 | ⌘A | All |
-| ⌘D | Deselect |
+| ⌘D or ⇧⌘A | Deselect |
+| ⇧⌘D | Reselect |
 | ⇧⌘I | Inverse |
 
 ## Filter

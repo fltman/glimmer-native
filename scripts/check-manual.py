@@ -35,7 +35,8 @@ def excused(path):
 def comparable(key): return bool(re.fullmatch(r"[⌃⌥⇧]*⌘[A-Z0-9]", key))
 # Shortcuts that belong to no menu item: handled by the canvas or by one window (checked in the source 2026-11-17).
 NOT_IN_MENUS = {"⌘Y": "a second Redo (CanvasView)", "⇧⌘C": "Copy in the Agent Access window",
-                "⌘Z": "Undo, whose menu item carries the step's name and is left out of the kept copy"}
+                "⌘Z": "Undo, whose menu item carries the step's name and is left out of the kept copy",
+                "⇧⌘A": "a second Deselect, answered by the window (DocumentView, AliasShortcuts)"}
 def norm(s): return s.replace("...", "…").strip()
 found = []
 keys_in_menus = {k for k in menus.values() if k}

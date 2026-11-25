@@ -29,12 +29,17 @@ public enum HandleZones {
     /// The zone of `p` for a box with `corners` (tl, tr, br, bl; any rotation or a convex quad),
     /// handles within `tolerance` (document units). `outsideRotates`: a transform box in
     /// scale-and-rotate mode turns when pressed outside; otherwise outside grabs nothing.
-    public static func zone(of p: SIMD2<Double>, corners: [SIMD2<Double>], tolerance: Double, outsideRotates: Bool) -> HandleZone {
+    /// `reach`: where the handles are grabbed, when not where the box is. A corner on or past the window's
+    /// edge is moved just inside it, because a press there is the window's (macOS resizes the window from
+    /// its edge, and the press never reaches the app: Jämmer 140ae92). Nil: the corners themselves.
+    public static func zone(of p: SIMD2<Double>, corners: [SIMD2<Double>], tolerance: Double, outsideRotates: Bool,
+                            reach: ((SIMD2<Double>) -> SIMD2<Double>)? = nil) -> HandleZone {
         guard corners.count == 4 else { return .outside }
-        if let i = corners.firstIndex(where: { simd_distance($0, p) < tolerance }) { return .corner(i) }
+        let handles = reach.map { corners.map($0) } ?? corners
+        if let i = handles.firstIndex(where: { simd_distance($0, p) < tolerance }) { return .corner(i) }
         var best: (index: Int, distance: Double)?
         for i in 0..<4 {
-            let d = distance(p, toSegment: corners[i], corners[(i + 1) % 4])
+            let d = distance(p, toSegment: handles[i], handles[(i + 1) % 4])
             if d < tolerance, d < (best?.distance ?? .infinity) { best = (i, d) }
         }
         if let best { return .edge(best.index) }

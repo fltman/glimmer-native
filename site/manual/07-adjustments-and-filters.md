@@ -13,7 +13,7 @@ Use adjustment layers for tone and color. Use filters for effects that need neig
 
 Choose an adjustment from **Image › Adjustments** or **Layer › New Adjustment Layer**. Both menus have the same 14 items and both add an adjustment layer. You can also type the name in the command palette (⌘K).
 
-The new layer goes directly above the active layer and becomes the active layer. It affects everything below it in the stack. To limit it to the one layer directly below, make it a clipping mask with **Layer › Create/Release Clipping Mask** (⌥⌘G). To limit it to part of the image, make a selection first and then add a mask with **Layer › Layer Mask › Add Layer Mask (Reveal All)**, or paint the adjustment layer's mask.
+The new layer goes directly above the active layer and becomes the active layer. It affects everything below it in the stack. To limit it to the one layer directly below, make it a clipping mask with **Layer › Create Clipping Mask** (⌥⌘G). To limit it to part of the image, make a selection first and then add a mask with **Layer › Layer Mask › Add Layer Mask (Reveal All)**, or paint the adjustment layer's mask.
 
 ### Editing an adjustment
 

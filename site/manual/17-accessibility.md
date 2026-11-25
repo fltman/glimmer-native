@@ -30,6 +30,10 @@ The single-letter tool keys work when the canvas has the keyboard. The full list
 
 Decorative icons, such as the sparkles beside titles and the color dots in the Channels panel, are hidden from VoiceOver.
 
+## Reduce Motion
+
+With **Reduce Motion** on in System Settings › Accessibility › Display, the marching ants around a selection stand still, notices fade in instead of sliding, and the AI panel jumps to a section instead of scrolling there.
+
 ## Errors, warnings and notices
 
 Glimmer tells them apart by their sign and by a word, not by color alone. That holds in Light and Dark mode and for anyone who cannot tell red from green.

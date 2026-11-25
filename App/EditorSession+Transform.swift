@@ -451,7 +451,7 @@ extension EditorSession {
         // Apply or another tool does).
         if mode != .scaleRotate || t.quad != nil {
             let quad = t.corners
-            switch HandleZones.zone(of: doc, corners: quad, tolerance: tol, outsideRotates: t.quad == nil) {
+            switch HandleZones.zone(of: doc, corners: quad, tolerance: tol, outsideRotates: t.quad == nil, reach: { self.reachableHandle($0) }) {
             case .corner(let i):
                 t.quad = quad
                 t.handle = mode == .skew ? .edge(i, start: doc, quad: quad) : .corner(i, start: doc, quad: quad)
@@ -478,7 +478,7 @@ extension EditorSession {
         }
         let signs: [(Double, Double)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
         let edgeSigns: [(Double, Double)] = [(0, -1), (1, 0), (0, 1), (-1, 0)]
-        switch HandleZones.zone(of: doc, corners: t.box.corners, tolerance: tol, outsideRotates: true) {
+        switch HandleZones.zone(of: doc, corners: t.box.corners, tolerance: tol, outsideRotates: true, reach: { self.reachableHandle($0) }) {
         case .corner(let i):
             t.handle = .scale(sx: signs[i].0, sy: signs[i].1)
         case .edge(let i):
@@ -494,12 +494,29 @@ extension EditorSession {
         transformSession = t
     }
 
+    /// How far in from the canvas's edges a handle is drawn and grabbed, in points.
+    static let handleInset = 12.0
+
+    /// A handle's place in document space, moved inside the canvas's edges (and off the rulers) when the
+    /// box reaches them: there a press would resize the window or drag out a guide (Jämmer 140ae92).
+    /// `local` and `world` convert from and to the box's own space (the turned crop box); none for a transform.
+    func reachableHandle(_ p: SIMD2<Double>, world: (SIMD2<Double>) -> SIMD2<Double> = { $0 },
+                         local: (SIMD2<Double>) -> SIMD2<Double> = { $0 }) -> SIMD2<Double> {
+        let t = canvas.transform, size = canvas.viewSize
+        let inset = Self.handleInset, ruler = state.aids.rulersVisible ? Double(RulerView.thickness) : 0
+        guard size.x > 2 * inset + ruler, size.y > 2 * inset + ruler else { return p }
+        let v = t.viewPoint(fromDocument: world(p))
+        let clamped = SIMD2(min(max(v.x, inset + ruler), size.x - inset), min(max(v.y, inset + ruler), size.y - inset))
+        return clamped == v ? p : local(t.documentPoint(fromView: clamped))
+    }
+
     /// The zone under a point in document space, for the pointer (the same answer a press gets).
     func transformZone(at doc: SIMD2<Double>, viewTolerance: Double) -> HandleZone? {
         guard let t = transformSession else { return nil }
         let tol = viewTolerance / max(canvas.transform.scale, 0.001)
         let distorted = t.mode != .scaleRotate || t.quad != nil
-        return HandleZones.zone(of: doc, corners: distorted ? t.corners : t.box.corners, tolerance: tol, outsideRotates: !distorted || t.quad == nil)
+        return HandleZones.zone(of: doc, corners: distorted ? t.corners : t.box.corners, tolerance: tol, outsideRotates: !distorted || t.quad == nil,
+                                reach: { self.reachableHandle($0) })
     }
 
     func transformDrag(to doc: SIMD2<Double>, shift: Bool) {

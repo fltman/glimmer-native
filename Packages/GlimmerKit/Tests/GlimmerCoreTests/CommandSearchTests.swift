@@ -5,7 +5,7 @@ import Testing
 @Suite struct CommandSearchTests {
     let items: [PaletteItem] = [
         PaletteItem(id: "a", title: "Gaussian Blur…", subtitle: "Filter", keywords: ["soften"], action: .command(.filter(.gaussianBlur))),
-        PaletteItem(id: "b", title: "Group Layer", subtitle: "Layer", action: .command(.groupLayers)),
+        PaletteItem(id: "b", title: "Group Layers", subtitle: "Layer", action: .command(.groupLayers)),
         PaletteItem(id: "c", title: "Hue/Saturation", subtitle: "Adjustment", keywords: ["color"], action: .command(.newAdjustment(.hueSaturation))),
         PaletteItem(id: "d", title: "Brush", subtitle: "Tool", action: .tool("brush")),
     ]
@@ -36,6 +36,17 @@ import Testing
         let c = CommandSearch.candidates(for: "please soften the photo a bit", in: items)
         #expect(c.first?.id == "a")
         #expect(CommandSearch.candidates(for: "pick the brush", in: items).contains { $0.id == "d" })
+    }
+
+    /// Accents and a slip of the finger don't hide a command (SIBLINGS.md, "Komfort").
+    @Test func accentsAndTyposAreForgiven() {
+        let swedish = [PaletteItem(id: "o", title: "Öppna…", subtitle: "Arkiv", action: .command(.groupLayers))]
+        #expect(CommandSearch.search("oppna", in: swedish).first?.item.id == "o")
+        #expect(CommandSearch.search("gausian", in: items).first?.item.id == "a")      // a letter missing
+        #expect(CommandSearch.search("gaussain", in: items).first?.item.id == "a")     // two letters swapped
+        #expect(CommandSearch.search("brsuh", in: items).first?.item.id == "d")
+        #expect(CommandSearch.search("zzzz", in: items).isEmpty)
+        #expect(CommandSearch.search("bru", in: items).first?.item.id == "d")         // short queries stay exact
     }
 }
 
@@ -76,4 +87,5 @@ import Testing
         #expect(usage.count == 10)
         #expect(usage["id29"] != nil)
     }
+
 }

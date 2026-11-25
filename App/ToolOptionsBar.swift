@@ -214,8 +214,11 @@ struct ToolOptionsBar: View {
                      ? "Drag a corner; its neighbor mirrors it" : "Drag corners freely").foregroundStyle(.secondary)
             }
             Button("Cancel") { session.cancelTransform(); session.tool = .move }
+                .keyboardShortcut(.cancelAction)
+                .help("Cancel the transform (Esc)")
             Button("Apply") { session.commitTransform(); session.tool = .move }
                 .keyboardShortcut(.defaultAction)
+                .help("Apply the transform (Return)")
         } else {
             Text("Select a layer to transform").foregroundStyle(.secondary)
         }
@@ -247,8 +250,11 @@ struct ToolOptionsBar: View {
         Toggle("Delete cropped pixels", isOn: $session.cropDeletesPixels)
             .help("Off keeps the pixels outside the crop, so you can move them back in later")
         Button("Cancel") { session.cropSession = nil; session.tool = .move }
+            .keyboardShortcut(.cancelAction)
+            .help("Cancel the crop (Esc)")
         Button("Crop") { session.applyCrop(); session.tool = .move }
             .keyboardShortcut(.defaultAction)
+            .help("Crop (Return)")
     }
 
     /// `name` is what VoiceOver says (the visible label is a single letter or symbol); without
@@ -388,9 +394,9 @@ private struct TextOptions: View {
             Text("pt").foregroundStyle(.secondary)
         }
         Picker("Align", selection: Binding(get: { t.alignment }, set: { a in apply { $0.alignment = a } })) {
-            Image(systemName: "text.alignleft").tag(GlimmerCore.TextAlignment.left)
-            Image(systemName: "text.aligncenter").tag(GlimmerCore.TextAlignment.center)
-            Image(systemName: "text.alignright").tag(GlimmerCore.TextAlignment.right)
+            Image(systemName: "text.alignleft").help("Align Left").accessibilityLabel("Align Left").tag(GlimmerCore.TextAlignment.left)
+            Image(systemName: "text.aligncenter").help("Center").accessibilityLabel("Center").tag(GlimmerCore.TextAlignment.center)
+            Image(systemName: "text.alignright").help("Align Right").accessibilityLabel("Align Right").tag(GlimmerCore.TextAlignment.right)
         }
         .pickerStyle(.segmented)
         .labelsHidden()

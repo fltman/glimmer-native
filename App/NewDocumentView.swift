@@ -34,7 +34,17 @@ struct NewDocumentView: View {
     @AppStorage("newDocument.width") private var width = 1920
     @AppStorage("newDocument.height") private var height = 1080
     @AppStorage("newDocument.background") private var background = BackgroundChoice.white
-    @State private var customColor = Color(red: 0.95, green: 0.93, blue: 0.88)
+    /// The custom background, kept for the next New Document (as sRGB "r g b").
+    @AppStorage("newDocument.customColor") private var customColorText = "0.95 0.93 0.88"
+    private var customColor: Binding<Color> {
+        Binding(get: {
+            let v = customColorText.split(separator: " ").compactMap { Double($0) }
+            return v.count == 3 ? Color(.sRGB, red: v[0], green: v[1], blue: v[2]) : Color(red: 0.95, green: 0.93, blue: 0.88)
+        }, set: { c in
+            let r = c.resolve(in: environment)
+            customColorText = "\(r.red) \(r.green) \(r.blue)"
+        })
+    }
 
     private var sidesValid: Bool {
         (1...DocumentManifest.maxDimension).contains(width) && (1...DocumentManifest.maxDimension).contains(height)
@@ -59,7 +69,7 @@ struct NewDocumentView: View {
                     ForEach(BackgroundChoice.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 if background == .custom {
-                    ColorPicker("Color", selection: $customColor, supportsOpacity: false)
+                    ColorPicker("Color", selection: customColor, supportsOpacity: false)
                 }
                 if !sidesValid {
                     StatusLine(.error, "Width and height must be between 1 and \(DocumentManifest.maxDimension) pixels.")
@@ -93,7 +103,7 @@ struct NewDocumentView: View {
         case .transparent:
             return .transparent
         case .custom:
-            let c = customColor.resolve(in: environment)
+            let c = customColor.wrappedValue.resolve(in: environment)
             return .color(SIMD4(c.linearRed, c.linearGreen, c.linearBlue, 1))
         }
     }

@@ -18,6 +18,8 @@ struct DocumentView: View {
 
     /// Where the floating filter panel was dragged to, kept for the window.
     @State private var filterPanelOffset = CGSize.zero
+    /// Reduce Motion: the toast fades instead of sliding.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filterPanelStart = CGSize.zero
 
     var body: some View {
@@ -113,7 +115,7 @@ struct DocumentView: View {
                         .frame(height: 30)
                         .panelSurface(cornerRadius: 15)
                         .padding(.top, 96)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                         .id(toast)
                         .accessibilityAddTraits(.isStaticText)
                 }
@@ -189,6 +191,7 @@ struct DocumentView: View {
             #endif
             .modifier(AIQuestions(session: session))
             .modifier(WindowImageDrop(session: session))
+            .modifier(AliasShortcuts(session: session))
             .alert(Text("Rasterize text?"), isPresented: Binding(
                 get: { session.rasterizeTextConfirmation != nil },
                 set: { if !$0 { session.rasterizeTextConfirmation = nil } }
@@ -333,6 +336,7 @@ private struct SidePanel: View {
                 }
                 if !docked {
                     Button("Close", systemImage: "xmark") { session.showLayersPanel = false }
+                        .help(commandHelp("Close", .toggleLayersPanel))
                         .labelStyle(.iconOnly)
                         .buttonStyle(.plain)
                         .foregroundStyle(Theme.muted)
@@ -751,6 +755,29 @@ private struct AIQuestions: ViewModifier {
 /// Image files dropped anywhere on the window (panels, bars), not only on the canvas, become a layer in the
 /// middle of the canvas; the window is outlined while it would take them (COMFORT.md 22). The canvas itself
 /// places a drop where it lands.
+/// Second shortcuts that a menu item can't carry (it has one), answered by the window wherever the focus
+/// is, not only on the canvas: ⌘= zooms in as ⌘+ does, ⌘Y redoes, ⇧⌘A deselects (SIBLINGS.md, "Komfort":
+/// shortcuts work wherever the focus is in the window). A text field keeps ⌘Y and ⇧⌘A for itself.
+private struct AliasShortcuts: ViewModifier {
+    let session: EditorSession
+
+    func body(content: Content) -> some View {
+        content.background {
+            Group {
+                Button("Zoom In") { session.perform(.zoomIn) }.keyboardShortcut("=", modifiers: .command)
+                Button("Redo") { if !Self.textIsEditing { session.undoManager?.redo() } }.keyboardShortcut("y", modifiers: .command)
+                Button("Deselect") { if !Self.textIsEditing { session.perform(.deselect) } }.keyboardShortcut("a", modifiers: [.command, .shift])
+            }
+            .opacity(0)
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// A text field or view is being typed in.
+    @MainActor static var textIsEditing: Bool { NSApp.keyWindow?.firstResponder is NSTextView }
+}
+
 private struct WindowImageDrop: ViewModifier {
     let session: EditorSession
     @State private var targeted = false
