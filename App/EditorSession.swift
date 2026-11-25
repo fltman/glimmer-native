@@ -139,6 +139,8 @@ final class EditorSession {
     @ObservationIgnored var filterPreviewTask: Task<Void, Never>?
     /// While previewing a smart filter: the state to restore on Cancel, and the filter being edited.
     @ObservationIgnored var smartFilterPreviewBase: DocumentState?
+    /// The last finished preview of a pixel filter, which OK uses as it is when nothing changed since.
+    @ObservationIgnored var filterPreviewResult: (settings: FilterSettings, layerID: UUID, signature: Int, tiles: TileGrid)?
     @ObservationIgnored var smartFilterEditIndex: Int?
     var cloneSource: SIMD2<Double>?
     var cloneAligned = true
@@ -1199,12 +1201,9 @@ final class EditorSession {
         commitLiveEdit()
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.aipsProject]
-        panel.nameFieldStringValue = "\(documentName).aips"
-        panel.canCreateDirectories = true
-        panel.message = "Fill layers, shapes and smart filters are saved as pixels; the web app has no equivalent."
+        panel.message = String(localized: "Fill layers, shapes and smart filters are saved as pixels; the web app has no equivalent.")
         let snapshot = state
-        panel.begin { [weak self] response in
-            guard response == .OK, let url = panel.url else { return }
+        runExportPanel(panel, kind: "aips", ext: "aips") { [weak self] url in
             Task { @MainActor in
                 guard let self else { return }
                 self.isExporting = true
@@ -1220,16 +1219,36 @@ final class EditorSession {
         }
     }
 
+    /// The name an export suggests: the document's, without its extension ("Holiday" for Holiday.glimmer),
+    /// or the linked file's for an image from Flimmer or Jämmer (COMFORT.md 16).
+    var exportBaseName: String {
+        let name = linkedImage.map { URL(fileURLWithPath: $0.fileName).deletingPathExtension().lastPathComponent }
+            ?? URL(fileURLWithPath: documentName).deletingPathExtension().lastPathComponent
+        return name.isEmpty ? String(localized: "Untitled") : name
+    }
+
+    /// Shows a save panel for an export as a sheet on the document's window, named after the document, in the
+    /// folder this kind of export (`kind`: "image", "psd", "aips") used last (COMFORT.md 16 and 70).
+    func runExportPanel(_ panel: NSSavePanel, kind: String, ext: String, completion: @escaping @MainActor (URL) -> Void) {
+        panel.nameFieldStringValue = "\(exportBaseName).\(ext)"
+        panel.canCreateDirectories = true
+        let key = "export.folder.\(kind)"
+        if let path = UserDefaults.standard.string(forKey: key) { panel.directoryURL = URL(fileURLWithPath: path, isDirectory: true) }
+        let done: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url else { return }
+            UserDefaults.standard.set(url.deletingLastPathComponent().path, forKey: key)
+            MainActor.assumeIsolated { completion(url) }
+        }
+        if let window = canvasWindow { panel.beginSheetModal(for: window, completionHandler: done) } else { panel.begin(completionHandler: done) }
+    }
+
     func export(options: ExportOptions) {
         guard let metal else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [options.format.contentType]
         let ext = options.format == .jpeg ? "jpg" : options.format.contentType.preferredFilenameExtension ?? "png"
-        panel.nameFieldStringValue = "Untitled.\(ext)"
-        panel.canCreateDirectories = true
         let snapshot = state
-        panel.begin { [weak self] response in
-            guard response == .OK, let url = panel.url else { return }
+        runExportPanel(panel, kind: "image", ext: ext) { [weak self] url in
             Task { @MainActor in
                 guard let self else { return }
                 self.isExporting = true

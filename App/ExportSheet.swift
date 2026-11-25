@@ -89,11 +89,12 @@ struct ExportLimitsFields: View {
 
     var body: some View {
         Toggle("Limit longest side", isOn: Binding(get: { options.maxPixelSide != nil },
-                                                   set: { options.maxPixelSide = $0 ? 2048 : nil }))
+                                                   set: { options.maxPixelSide = $0 ? (UserDefaults.standard.object(forKey: "export.lastMaxSide") as? Int ?? 2048) : nil }))
         if let side = options.maxPixelSide {
             LabeledContent("Longest side") {
                 HStack(spacing: 4) {
-                    TextField("", value: Binding(get: { side }, set: { options.maxPixelSide = max(16, $0) }), format: .number)
+                    NumberField(title: "Longest side", value: Binding(get: { side }, set: { options.maxPixelSide = max(16, $0); UserDefaults.standard.set(max(16, $0), forKey: "export.lastMaxSide") }), range: 16...30000)
+                        .labelsHidden()
                         .multilineTextAlignment(.trailing).frame(width: 80)
                     Text("px").foregroundStyle(.secondary)
                 }
@@ -101,12 +102,12 @@ struct ExportLimitsFields: View {
         }
         if options.format.hasQuality {
             Toggle("Limit file size", isOn: Binding(get: { options.maxBytes != nil },
-                                                    set: { options.maxBytes = $0 ? 500_000 : nil }))
+                                                    set: { options.maxBytes = $0 ? (UserDefaults.standard.object(forKey: "export.lastMaxBytes") as? Int ?? 500_000) : nil }))
             if let bytes = options.maxBytes {
                 LabeledContent("At most") {
                     HStack(spacing: 4) {
-                        TextField("", value: Binding(get: { bytes / 1000 }, set: { options.maxBytes = max(5, $0) * 1000 }),
-                                  format: .number)
+                        NumberField(title: "At most", value: Binding(get: { bytes / 1000 }, set: { options.maxBytes = max(5, $0) * 1000; UserDefaults.standard.set(max(5, $0) * 1000, forKey: "export.lastMaxBytes") }), range: 5...100_000)
+                            .labelsHidden()
                             .multilineTextAlignment(.trailing).frame(width: 80)
                         Text("kB").foregroundStyle(.secondary)
                     }

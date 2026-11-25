@@ -27,7 +27,7 @@ struct CanvasSizeSheet: View {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow {
                         Text("Width")
-                        TextField("Width", value: $width, format: .number.grouping(.never))
+                        NumberField(title: "Width", value: $width)
                             .frame(width: 80)
                             .textFieldStyle(.roundedBorder)
                             .accessibilityLabel("Width in pixels")
@@ -35,7 +35,7 @@ struct CanvasSizeSheet: View {
                     }
                     GridRow {
                         Text("Height")
-                        TextField("Height", value: $height, format: .number.grouping(.never))
+                        NumberField(title: "Height", value: $height)
                             .frame(width: 80)
                             .textFieldStyle(.roundedBorder)
                             .accessibilityLabel("Height in pixels")

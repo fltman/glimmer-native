@@ -13,6 +13,29 @@ enum BatchRecipe: Hashable {
     case removeBackground
     case preset(String)
     case action(UUID)
+
+    /// How it is kept between uses of Batch Process.
+    var key: String {
+        switch self {
+        case .convertOnly: "convertOnly"
+        case .autoEnhance: "autoEnhance"
+        case .removeBackground: "removeBackground"
+        case .preset(let id): "preset:" + id
+        case .action(let id): "action:" + id.uuidString
+        }
+    }
+
+    init?(key: String) {
+        switch key {
+        case "convertOnly": self = .convertOnly
+        case "autoEnhance": self = .autoEnhance
+        case "removeBackground": self = .removeBackground
+        default:
+            if key.hasPrefix("preset:") { self = .preset(String(key.dropFirst(7))) }
+            else if key.hasPrefix("action:"), let id = UUID(uuidString: String(key.dropFirst(7))) { self = .action(id) }
+            else { return nil }
+        }
+    }
 }
 
 /// Runs a recipe over many files and writes the results to a folder. The work
@@ -173,6 +196,46 @@ struct BatchSheet: View {
     @State private var isTargeted = false
     /// A dropped or chosen folder is being read (off the main thread).
     @State private var isAdding = false
+    /// Files selected in the list, for ⌫.
+    @State private var selectedFiles: Set<URL> = []
+
+    /// What Batch Process keeps between uses: the recipe, the format and quality, the suffix and the
+    /// destination folder (a security-scoped bookmark, as the sandbox requires).
+    static let recipeKey = "batch.recipe", formatKey = "batch.format", qualityKey = "batch.quality",
+               suffixKey = "batch.suffix", destinationKey = "batch.destination"
+
+    private func loadRemembered() {
+        let d = UserDefaults.standard
+        if let key = d.string(forKey: Self.recipeKey), let r = BatchRecipe(key: key) { recipe = r }
+        if let f = d.string(forKey: Self.formatKey).flatMap(ExportOptions.Format.init(rawValue:)) { options.format = f }
+        if d.object(forKey: Self.qualityKey) != nil { options.quality = d.double(forKey: Self.qualityKey) }
+        suffix = d.string(forKey: Self.suffixKey) ?? suffix
+        if let data = d.data(forKey: Self.destinationKey) {
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, bookmarkDataIsStale: &stale),
+               FileManager.default.fileExists(atPath: url.path) { destination = url }
+        }
+    }
+
+    private func remember() {
+        let d = UserDefaults.standard
+        d.set(recipe.key, forKey: Self.recipeKey)
+        d.set(options.format.rawValue, forKey: Self.formatKey)
+        d.set(options.quality, forKey: Self.qualityKey)
+        d.set(suffix, forKey: Self.suffixKey)
+        if let destination, let data = try? destination.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) {
+            d.set(data, forKey: Self.destinationKey)
+        }
+    }
+
+    /// Why Process can't start now, said beside it rather than only greying it.
+    private var processBlocker: String? {
+        if files.isEmpty { return String(localized: "Add images first.") }
+        if destination == nil { return String(localized: "Choose a folder for the results.") }
+        if isAdding { return String(localized: "Still reading the folder…") }
+        if runner.isRating { return String(localized: "Wait for the rating to finish, or stop it.") }
+        return nil
+    }
 
     static let imageTypes: [UTType] = [.image, UTType(exportedAs: "com.brattoo.glimmer.document")]
 
@@ -262,16 +325,23 @@ struct BatchSheet: View {
                     Button("Close", role: .cancel) { dismiss() }
                         .keyboardShortcut(.cancelAction)
                 }
+                if let processBlocker, !runner.isRunning {
+                    Text(verbatim: processBlocker).font(.callout).foregroundStyle(.secondary)
+                }
                 Button("Process \(files.count) Images") {
                     guard let destination else { return }
+                    remember()
                     runner.start(files: files, recipe: recipe, options: options, destination: destination, suffix: suffix)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(files.isEmpty || destination == nil || runner.isRunning || runner.isRating || isAdding)
+                .disabled(processBlocker != nil || runner.isRunning)
+                .help(Text(verbatim: processBlocker ?? ""))
             }
             .padding()
         }
         .frame(width: 520, height: 660)
+        .onAppear(perform: loadRemembered)
+        .onDisappear(perform: remember)
     }
 
     private var fileList: some View {
@@ -283,10 +353,21 @@ struct BatchSheet: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 110)
             } else {
-                List {
+                List(selection: $selectedFiles) {
                     // Each row is its own view: a new rating or result redraws the rows on screen, not the whole list.
-                    ForEach(files, id: \.self) { url in BatchFileRow(url: url, runner: runner) }
-                        .onDelete { files.remove(atOffsets: $0) }
+                    ForEach(files, id: \.self) { url in
+                        BatchFileRow(url: url, runner: runner)
+                            .contextMenu {
+                                Button("Remove from List") { files.removeAll { $0 == url }; selectedFiles.remove(url) }
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                            }
+                    }
+                    .onDelete { files.remove(atOffsets: $0) }
+                }
+                // ⌫ removes the selected files from the list (the files themselves stay where they are).
+                .onDeleteCommand {
+                    files.removeAll { selectedFiles.contains($0) }
+                    selectedFiles = []
                 }
                 .frame(minHeight: 110, maxHeight: 160)
             }
@@ -378,6 +459,8 @@ private struct BatchRatingBar: View {
                     .frame(width: 120)
                 Text("Rating…").foregroundStyle(.secondary)
                 Spacer()
+                // A long rating can be stopped; what is rated so far stays.
+                Button("Stop") { runner.cancel() }
             } else {
                 let ratedAll = files.allSatisfy { runner.ratings[$0] != nil }
                 if !ratedAll {

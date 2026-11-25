@@ -318,6 +318,9 @@ private struct AISettingsView: View {
 private struct ModelSettingsView: View {
     @State private var state: [OnDeviceModel: ModelVerification] = [:]
     @State private var asking: ModelDownloadRequest?
+    /// The model whose removal is being asked about.
+    @State private var removing: OnDeviceModel?
+    @State private var removeError: String?
     @AppStorage(ModelStore.sourceKey) private var source = ""
 
     var body: some View {
@@ -341,21 +344,11 @@ private struct ModelSettingsView: View {
                             VStack(alignment: .trailing) {
                                 Button("Download Again…") { asking = ModelDownloadRequest(models: [model], retry: nil) }
                                     .accessibilityLabel("Download \(model.title) again")
-                                Button("Remove", role: .destructive) {
-                                    Task {
-                                        try? await ModelStore.shared.remove(model)
-                                        refresh()
-                                    }
-                                }
+                                Button("Remove…", role: .destructive) { removing = model }
                                 .accessibilityLabel("Remove \(model.title)")
                             }
                         } else if state[model] == .verified {
-                            Button("Remove", role: .destructive) {
-                                Task {
-                                    try? await ModelStore.shared.remove(model)
-                                    refresh()
-                                }
-                            }
+                            Button("Remove…", role: .destructive) { removing = model }
                             .accessibilityLabel("Remove \(model.title)")
                         } else {
                             Button("Download…") { asking = ModelDownloadRequest(models: [model], retry: nil) }
@@ -364,8 +357,11 @@ private struct ModelSettingsView: View {
                     }
                 }
             } footer: {
-                Text("These models run on this Mac. They are Apple's Core ML conversions on Hugging Face, fetched at a fixed version, and Glimmer checks every file's checksum before it uses them. Nothing is downloaded until you click Download.")
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let removeError { StatusLine(.error, verbatim: removeError) }
+                    Text("These models run on this Mac. They are Apple's Core ML conversions on Hugging Face, fetched at a fixed version, and Glimmer checks every file's checksum before it uses them. Nothing is downloaded until you click Download.")
+                        .foregroundStyle(.secondary)
+                }
             }
             Section {
                 TextField("Download from", text: $source, prompt: Text(verbatim: ModelStore.defaultSource))
@@ -388,6 +384,27 @@ private struct ModelSettingsView: View {
                 asking = nil
                 refresh()
             }
+        }
+        // Removing a model asks first; Return doesn't remove (COMFORT.md 60), Esc cancels.
+        .sheet(item: $removing) { model in
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Remove \(model.title)?").font(.headline)
+                Text("The features that use it ask to download it again the next time you use them (\(model.approximateSize)).")
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Spacer()
+                    Button("Cancel", role: .cancel) { removing = nil }.keyboardShortcut(.cancelAction)
+                    Button("Remove", role: .destructive) {
+                        removing = nil
+                        Task {
+                            do { try await ModelStore.shared.remove(model) } catch { removeError = error.localizedDescription }
+                            refresh()
+                        }
+                    }
+                }
+            }
+            .padding(20)
+            .frame(width: 420)
         }
     }
 

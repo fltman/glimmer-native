@@ -507,9 +507,16 @@ struct FilterSheet: View {
                                     .frame(width: 200)
                                     .accessibilityLabel(Text(LocalizedStringKey(field.label)))
                                     .accessibilityValue(Text(verbatim: format(settings.value(field.key), field)))
-                                Text(format(settings.value(field.key), field))
+                                // An exact value can be typed (Return applies it); the slider follows.
+                                TextField(LocalizedStringKey(field.label), value: Binding(
+                                    get: { settings.value(field.key) },
+                                    set: { settings.values[field.key] = min(max($0, field.range.lowerBound), field.range.upperBound) }),
+                                          format: .number.precision(.fractionLength(field.range.upperBound <= 5 ? 2 : 0)))
+                                    .labelsHidden()
                                     .monospacedDigit()
-                                    .frame(width: 56, alignment: .trailing)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 52)
+                                if !field.unit.isEmpty { Text(field.unit).foregroundStyle(.secondary) }
                             }
                         }
                     }
@@ -534,7 +541,7 @@ struct FilterSheet: View {
         .frame(width: 420)
         .onChange(of: settings) { _, new in if preview { session.previewFilter(new) } }
         .onChange(of: preview) { _, on in
-            if on { session.previewFilter(settings) } else { session.filterPreviewTask?.cancel(); session.overrides = .none }
+            if on { session.previewFilter(settings) } else { session.hideFilterPreview() }
         }
     }
 

@@ -15497,6 +15497,97 @@
           }
         }
       }
+    },
+    "Untitled": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namnlös"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort…"
+          }
+        }
+      }
+    },
+    "Remove %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort %@?"
+          }
+        }
+      }
+    },
+    "The features that use it ask to download it again the next time you use them (%@).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktionerna som använder den ber om att få ladda ner den igen nästa gång du använder dem (%@)."
+          }
+        }
+      }
+    },
+    "Add images first.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till bilder först."
+          }
+        }
+      }
+    },
+    "Choose a folder for the results.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en mapp för resultaten."
+          }
+        }
+      }
+    },
+    "Still reading the folder…": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läser fortfarande mappen…"
+          }
+        }
+      }
+    },
+    "Wait for the rating to finish, or stop it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänta tills betygsättningen är klar, eller stoppa den."
+          }
+        }
+      }
+    },
+    "Remove from List": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta bort från listan"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

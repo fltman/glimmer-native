@@ -28,7 +28,7 @@ struct ImageSizeSheet: View {
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
                     Text("Width")
-                    TextField("Width", value: $width, format: .number.grouping(.never))
+                    NumberField(title: "Width", value: $width)
                         .frame(width: 90)
                         .textFieldStyle(.roundedBorder)
                         .focused($focus, equals: .width)
@@ -37,7 +37,7 @@ struct ImageSizeSheet: View {
                 }
                 GridRow {
                     Text("Height")
-                    TextField("Height", value: $height, format: .number.grouping(.never))
+                    NumberField(title: "Height", value: $height)
                         .frame(width: 90)
                         .textFieldStyle(.roundedBorder)
                         .focused($focus, equals: .height)

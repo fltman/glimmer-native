@@ -108,12 +108,9 @@ struct PSDExportSheet: View {
         guard let data = prepared?.data else { return }
         let panel = NSSavePanel()
         if let type = UTType("com.adobe.photoshop-image") { panel.allowedContentTypes = [type] }
-        panel.nameFieldStringValue = "Untitled.psd"
-        panel.canCreateDirectories = true
         let session = session
         dismiss()
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
+        session.runExportPanel(panel, kind: "psd", ext: "psd") { url in
             Task { @MainActor in
                 do {
                     try data.write(to: url, options: .atomic)

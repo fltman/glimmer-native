@@ -191,7 +191,7 @@ Choose **File › Export Web Project (.aips)…** and pick a place. The web app 
 
 ### The Export sheet
 
-Choose **File › Export…** (⌥⇧⌘W), or click **Export** in the chrome bar. Set the options, click **Export…**, and choose a name and place.
+Choose **File › Export…** (⌥⇧⌘W), or click **Export** in the chrome bar. Set the options, click **Export…**, and choose a name and place. The save sheet suggests the document's name, and opens in the folder you last exported to (images, Photoshop files and web projects each remember their own). Size fields take effect as you type; ↑ and ↓ change them by 1, with ⇧ by 10.
 
 | Option | What it does |
 | --- | --- |
@@ -230,11 +230,11 @@ You can change any of the settings before you click **Export…**. The settings 
 
 ### Adding images
 
-Drop images or folders onto the list, or click **Add Images…**. For a folder, Glimmer adds the images directly inside it, sorted by name. It does not look in subfolders. You can add `.glimmer` documents too. The same file is never added twice. Click **Clear** to empty the list.
+Drop images or folders onto the list, or click **Add Images…**. To take a file off the list, Control-click it and choose **Remove from List**, or select it and press ⌫; the file itself stays where it is. Batch Process remembers the recipe, the format and quality, the suffix and the folder for the next time. When **Process** can't start yet, the sheet says why beside it. For a folder, Glimmer adds the images directly inside it, sorted by name. It does not look in subfolders. You can add `.glimmer` documents too. The same file is never added twice. Click **Clear** to empty the list.
 
 ### Rating photos
 
-Before you process, you can let Glimmer pick the best photos. Click **Rate Photos**. Glimmer scores each photo on your Mac for how good it looks and how sharp it is. Nothing is uploaded.
+Before you process, you can let Glimmer pick the best photos. Click **Rate Photos**. Glimmer scores each photo on your Mac for how good it looks and how sharp it is. Nothing is uploaded. **Stop** ends a long rating; what is rated so far stays.
 
 ![The Batch Process sheet with a list of rated photos, showing star ratings and Blurry and Document badges](../screens/batch-rating.webp)
 

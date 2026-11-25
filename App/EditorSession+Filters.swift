@@ -63,6 +63,7 @@ extension EditorSession {
         }
         guard let engine = filterEngine, let layer = activeLayer, layer.isRaster else { return }
         let tiles = layer.tiles, frame = state.bounds, selection = state.selection, id = layer.id
+        let signature = Self.previewSignature(tiles, selection)
         isPreviewingFilter = true
         filterPreviewTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(60))
@@ -73,7 +74,25 @@ extension EditorSession {
             guard !Task.isCancelled, let self, let result else { return }
             self.overrides = LayerOverrides(pixels: [id: result])
             self.isPreviewingFilter = false
+            self.filterPreviewResult = (settings, id, signature, result)
         }
+    }
+
+    /// Preview off: the layer shows as it is, smart objects too (their preview changes the document,
+    /// which is put back; turning Preview on again starts from the same base).
+    func hideFilterPreview() {
+        filterPreviewTask?.cancel()
+        isPreviewingFilter = false
+        overrides = .none
+        if let base = smartFilterPreviewBase { document.state = base }
+    }
+
+    /// What a finished preview was made from: the layer's pixels and the selection.
+    nonisolated static func previewSignature(_ tiles: TileGrid, _ selection: Selection?) -> Int {
+        var h = Hasher()
+        h.combine(tiles.contentSignature)
+        h.combine(selection.map { "\($0)" } ?? "")
+        return h.finalize()
     }
 
     func cancelFilterDialog() {
@@ -114,17 +133,35 @@ extension EditorSession {
         }
         guard let engine = filterEngine, let layer = activeLayer, layer.isRaster else {
             overrides = .none
-            errorMessage = "Filters work on pixel layers and smart objects. Rasterize the layer first."
+            errorMessage = String(localized: "Filters work on pixel layers and smart objects. Rasterize the layer first.")
             return
         }
-        do {
-            let result = try engine.apply(settings, to: layer.tiles, frame: state.bounds, selection: state.selection)
+        let name = stepName(String.LocalizationValue(settings.kind.title), english: settings.kind.title)
+        let id = layer.id
+        // OK uses the finished preview when it was made from the same settings, pixels and selection: no
+        // second run of the filter. Otherwise the filter runs off the main thread, so a large image doesn't freeze the window.
+        if let p = filterPreviewResult, p.settings == settings, p.layerID == id, p.signature == Self.previewSignature(layer.tiles, state.selection) {
+            filterPreviewResult = nil
             lastFilter = settings
-            edit(stepName(String.LocalizationValue(settings.kind.title), english: settings.kind.title)) { $0.updateLayer(layer.id) { $0.tiles = result } }
-        } catch {
-            report(error)
+            edit(name) { $0.updateLayer(id) { $0.tiles = p.tiles } }
+            overrides = .none
+            return
         }
-        overrides = .none
+        let tiles = layer.tiles, frame = state.bounds, selection = state.selection
+        isPreviewingFilter = true
+        Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) { Result { try engine.apply(settings, to: tiles, frame: frame, selection: selection) } }.value
+            guard let self else { return }
+            self.isPreviewingFilter = false
+            self.overrides = .none
+            switch result {
+            case .success(let pixels):
+                self.lastFilter = settings
+                self.document.edit(name, undoManager: self.undoManager, separateStep: true) { $0.updateLayer(id) { $0.tiles = pixels } }
+            case .failure(let error):
+                self.report(error)
+            }
+        }
     }
 
     func setSmartFilterEnabled(layerID: UUID, index: Int, _ enabled: Bool) {

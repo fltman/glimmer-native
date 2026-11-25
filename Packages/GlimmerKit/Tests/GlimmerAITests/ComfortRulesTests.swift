@@ -179,4 +179,33 @@ import Testing
         #expect(canvas.contains("showDropTarget(ok)"), "a drop has no marker")
         #expect(try Self.source("DocumentView.swift").contains("WindowImageDrop(session: session)"), "images can only be dropped on the canvas")
     }
+
+    /// Block 6: number fields update as you type and take the arrow keys, the filter panel has value
+    /// fields and a working Preview switch and doesn't run the filter twice, exports suggest the document's
+    /// name in the folder used last, Batch Process remembers itself, and removing a model asks.
+    @Test func numbersFiltersExportsBatchAndRemove() throws {
+        let field = try Self.source("NumberField.swift")
+        #expect(field.contains("onKeyPress(keys: [.upArrow, .downArrow]") && field.contains("if let v = Int(text.trimmingCharacters(in: .whitespaces)) { value = v }"))
+        for sheet in ["ImageSizeSheet.swift", "CanvasSizeSheet.swift", "NewDocumentView.swift", "ExportSheet.swift"] {
+            #expect(!(try Self.source(sheet)).contains("value: $width, format:"), "\(sheet) has a size field that commits only on Return")
+            #expect((try Self.source(sheet)).contains("NumberField("), "\(sheet) doesn't use NumberField")
+        }
+        let filters = try Self.source("EditorSession+Filters.swift")
+        #expect(filters.contains("func hideFilterPreview()") && filters.contains("if let base = smartFilterPreviewBase { document.state = base }"), "Preview off leaves a smart filter showing")
+        #expect(filters.contains("if let p = filterPreviewResult, p.settings == settings"), "OK runs the filter a second time")
+        #expect(!filters.contains("let result = try engine.apply(settings, to: layer.tiles"), "OK runs the filter on the main thread")
+        #expect(try Self.source("ToolOptionsBar.swift").contains("session.hideFilterPreview()"))
+        #expect(try Self.source("DocumentView.swift").contains(".offset(filterPanelOffset)"), "the filter panel can't be moved")
+        let session = try Self.source("EditorSession.swift")
+        #expect(!session.contains("\"Untitled.\\(ext)\""), "an export suggests Untitled")
+        #expect(session.contains("panel.nameFieldStringValue = \"\\(exportBaseName).\\(ext)\"") && session.contains("\"export.folder.\\(kind)\""))
+        #expect(!(try Self.source("PSDExportSheet.swift")).contains("Untitled.psd"))
+        let batch = try Self.source("BatchSheet.swift")
+        #expect(batch.contains(".onAppear(perform: loadRemembered)") && batch.contains("bookmarkData(options: .withSecurityScope"), "Batch Process forgets its settings")
+        #expect(batch.contains("Button(\"Remove from List\")") && batch.contains(".onDeleteCommand"), "a single file can't be removed from the batch")
+        #expect(batch.contains("Button(\"Stop\") { runner.cancel() }"))
+        #expect(batch.contains("Text(verbatim: processBlocker)"), "Process is greyed without saying why")
+        let settings = try Self.source("SettingsView.swift")
+        #expect(settings.contains("Button(\"Remove…\", role: .destructive) { removing = model }") && !settings.contains("try? await ModelStore.shared.remove(model)"), "Remove model doesn't ask, or swallows its error")
+    }
 }

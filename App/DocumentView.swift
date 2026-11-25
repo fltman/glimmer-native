@@ -16,6 +16,10 @@ struct DocumentView: View {
         _session = State(initialValue: EditorSession(document: document))
     }
 
+    /// Where the floating filter panel was dragged to, kept for the window.
+    @State private var filterPanelOffset = CGSize.zero
+    @State private var filterPanelStart = CGSize.zero
+
     var body: some View {
         CanvasView(session: session)
             .overlay(alignment: .leading) {
@@ -87,6 +91,12 @@ struct DocumentView: View {
                     FilterSheet(session: session, settings: item.settings)
                         .id(item.id)
                         .panelSurface(cornerRadius: 14)
+                        // The panel can be dragged by its edge, off the part of the picture being judged.
+                        .offset(filterPanelOffset)
+                        .gesture(DragGesture(minimumDistance: 4)
+                            .onChanged { filterPanelOffset = CGSize(width: filterPanelStart.width + $0.translation.width,
+                                                                    height: filterPanelStart.height + $0.translation.height) }
+                            .onEnded { _ in filterPanelStart = filterPanelOffset })
                         .padding(.top, 96)
                         .padding(.leading, session.showTools ? 104 : 14)
                 }

@@ -132,3 +132,8 @@ extension AIController {
         modelRequest = ModelDownloadRequest(models: missing, retry: action)
     }
 }
+
+/// For `.sheet(item:)` (the Remove question in Settings › Models).
+extension OnDeviceModel: @retroactive Identifiable {
+    public var id: String { rawValue }
+}

@@ -53,8 +53,8 @@ struct NewDocumentView: View {
                     Text("Custom").tag(Preset?.none)
                     ForEach(Self.presets) { Text(LocalizedStringKey($0.name)).tag(Optional($0)) }
                 }
-                TextField("Width", value: $width, format: .number.grouping(.never))
-                TextField("Height", value: $height, format: .number.grouping(.never))
+                LabeledContent("Width") { HStack(spacing: 4) { NumberField(title: "Width", value: $width).labelsHidden(); Text("px").foregroundStyle(.secondary) } }
+                LabeledContent("Height") { HStack(spacing: 4) { NumberField(title: "Height", value: $height).labelsHidden(); Text("px").foregroundStyle(.secondary) } }
                 Picker("Background", selection: $background) {
                     ForEach(BackgroundChoice.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }

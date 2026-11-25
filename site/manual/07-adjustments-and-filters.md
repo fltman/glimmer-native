@@ -194,16 +194,16 @@ When there is a selection, the filter changes only the selected area.
 
 ### The filter sheet
 
-Most filters open a sheet with their settings. The canvas shows a live preview while you move the sliders. A small spinner in the sheet's title row means the preview is still being worked out.
+Most filters open a floating panel with their settings. The canvas shows a live preview while you move the sliders. A small spinner in the panel's title row means the preview is still being worked out. Drag the panel by its edge to move it off the part of the picture you are judging.
 
 | Control | What it does |
 |---|---|
-| Sliders and toggles | The filter's settings (listed below). |
+| Sliders and toggles | The filter's settings (listed below). Beside each slider, type an exact value and press Return. |
 | Applies to the selection | Shown when there is a selection. |
-| Preview | Turn off to see the layer without the filter. |
+| Preview | Turn off to see the layer without the filter, also on a smart object. |
 | Reset | Puts every setting back to its default. |
 | Cancel (Esc) | Closes the sheet without changing anything. |
-| OK (Return) | Applies the filter. This is one undo step. |
+| OK (Return) | Applies the filter. This is one undo step. When the preview is finished, OK keeps it as it is; otherwise the filter finishes in the background, and the window stays usable. |
 
 When you open the same filter again, the sheet starts with the settings you used last time.
 
