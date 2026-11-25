@@ -1,0 +1,86 @@
+import Foundation
+import GlimmerCore
+import Testing
+@testable import GlimmerAI
+
+/// An agent has the same command of Glimmer as a person (the coordinator's audit, 2026-11-25, after Anders found
+/// Jämmer's agent short of its own app): every command in the window is reachable through the agent API, or has a
+/// written reason why not. A new command with neither fails here.
+@Suite struct AgentCoverageTests {
+    /// Commands an agent reaches through a dedicated operation or route rather than `run_command`.
+    static let byOperation: [String: String] = [
+        "file.placeImage": "POST /documents/{id}/layers (add_image)",
+        "file.export": "POST /documents/{id}/export",
+        "file.exportPNG": "POST /documents/{id}/export",
+        "file.exportForWeb": "POST /documents/{id}/export (format, quality, maxBytes)",
+        "file.new": "POST /documents (blank)",
+        "file.open": "POST /documents",
+        "edit.undo": "POST /documents/{id}/undo",
+        "edit.redo": "POST /documents/{id}/redo",
+        "layer.style": "add_layer_effect",
+        "select.feather": "feather_selection",
+        "edit.fillForeground": "fill",
+        "edit.fillBackground": "fill",
+        "edit.transform": "transform_layer",
+        "image.crop": "crop",
+        "image.canvasSize": "resize_canvas",
+        "image.size": "resize_image",
+        "layer.developRaw": "develop_raw",
+        "edit.heal": "heal_selection",
+        "ai.generate": "generate_layer",
+        "ai.edit": "image_edit_composite",
+        "ai.fill": "inpaint_selection",
+        "ai.remove": "inpaint_selection",
+        "ai.cutout": "remove_background",
+        "ai.upscale": "upscale",
+        "ai.presets": "apply_preset",
+    ]
+
+    /// Commands deliberately left out, with the reason.
+    static let notForAgents: [String: String] = [
+        "edit.copy": "the clipboard is the person's", "edit.cut": "the clipboard is the person's",
+        "edit.paste": "the clipboard is the person's",
+        "edit.clear": "fill or inpaint_selection do it with a stated result",
+        "color.swap": "painting state: an agent doesn't paint; set_foreground sets colors",
+        "color.default": "painting state: an agent doesn't paint; set_foreground sets colors",
+        "brush.smaller": "painting state: an agent doesn't paint", "brush.larger": "painting state: an agent doesn't paint",
+        "filter.liquify": "a brush gesture", "filter.repeat": "the agent repeats apply_filter itself",
+        "file.batch": "the agent loops over documents itself",
+        "ai.assistant": "it is the agent",
+        "ai.expand": "paid", "ai.relight": "paid", "ai.reflections": "paid", "ai.harmonize": "paid",
+        "ai.distractions": "a paid text request whose answer is a list for the person",
+    ]
+
+    /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
+    static let knownGaps: Set<String> = [
+        "select.grow", "select.shrink", "ai.lensBlur", "ai.colorMatch",
+        "layer.fill.solid", "layer.fill.gradient", "layer.fill.pattern", "edit.fillPattern",
+        "file.importReport", "file.exportWebProject", "edit.copyImageText",   // (the last: read_text, returning the words)
+    ]
+
+    @Test func everyWindowCommandIsReachableByAnAgentOrSaysWhyNot() {
+        let runnable = Set(AgentPlanner.runnableCommands.map(\.id.rawValue))
+        let operations = Set(AgentPlanner.ops.map(\.name))
+        var missing: [String] = []
+        for d in CommandRegistry.standard.descriptors {
+            let id = d.id.rawValue
+            if runnable.contains(id) || d.id.adjustmentKind != nil || d.id.filterKind != nil { continue }
+            if Self.byOperation[id] != nil || Self.notForAgents[id] != nil || Self.knownGaps.contains(id) { continue }
+            missing.append("\(id) (\(d.title))")
+        }
+        #expect(missing.isEmpty, "commands an agent can't reach and no reason given: \(missing)")
+        // The tables name real operations and real commands, and no command sits in two of them.
+        let ids = Set(CommandRegistry.standard.descriptors.map(\.id.rawValue))
+        for (id, way) in Self.byOperation {
+            #expect(ids.contains(id), "\(id) is not a command any more")
+            if let op = way.split(separator: " ").first, !way.hasPrefix("POST") { #expect(operations.contains(String(op)), "\(way) is not an operation") }
+        }
+        for id in Array(Self.notForAgents.keys) + Array(Self.knownGaps) { #expect(ids.contains(id), "\(id) is not a command any more") }
+        #expect(Set(Self.byOperation.keys).isDisjoint(with: Self.notForAgents.keys) && Self.knownGaps.isDisjoint(with: Self.byOperation.keys)
+                && Self.knownGaps.isDisjoint(with: Self.notForAgents.keys))
+        // A gap that is now runnable (or has its operation) must leave the list.
+        for id in Self.knownGaps { #expect(!runnable.contains(id), "\(id) is runnable now: take it off Self.knownGaps") }
+        // Adjustments and filters go through their own operations.
+        #expect(operations.isSuperset(of: ["add_adjustment", "apply_filter"]))
+    }
+}
