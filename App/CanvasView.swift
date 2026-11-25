@@ -32,6 +32,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private var needsRender = true
     /// The layer the open context menu is about.
     private var contextLayerID: UUID?
+    /// Autoscroll (COMFORT.md 74): while a drag is near the canvas's edge the view pans, also while the
+    /// mouse stands still, and the drag goes on with the same point under the pointer.
+    private var autoscrollTimer: Timer?
+    private var lastDragEvent: NSEvent?
     /// The canvas menu's commands that act on a layer (they take the one under the pointer).
     static let layerCommands: Set<CommandID> = [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, .layerViaCopy, .copy, .cut]
     /// The first of two digits typed quickly ("4" then "5" is 45 %).
@@ -1004,6 +1008,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
 
     override func mouseDragged(with event: NSEvent) {
         let p = location(of: event)
+        lastDragEvent = event
+        updateAutoscroll(at: p)
         switch drag {
         case .pan(let last):
             controller.pan(by: p - last)
@@ -1196,7 +1202,39 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         return true
     }
 
+    /// How far into the edge band the pointer is (points, signed), for the drags that make sense to carry on.
+    private func autoscrollVector(at p: SIMD2<Double>) -> SIMD2<Double> {
+        switch drag {
+        case .marquee?, .move?, .crop?, .transform?, .lasso?, .shape?, .gradient?: break
+        default: return .zero
+        }
+        let m = 24.0, w = Double(bounds.width), h = Double(bounds.height), top = controller.titlebarInset
+        func band(_ v: Double, _ lo: Double, _ hi: Double) -> Double { v < lo + m ? v - (lo + m) : v > hi - m ? v - (hi - m) : 0 }
+        return SIMD2(band(p.x, 0, w), band(p.y, top, h))
+    }
+
+    private func updateAutoscroll(at p: SIMD2<Double>) {
+        if autoscrollVector(at: p) == .zero {
+            autoscrollTimer?.invalidate(); autoscrollTimer = nil
+        } else if autoscrollTimer == nil {
+            autoscrollTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.autoscrollTick() }
+            }
+        }
+    }
+
+    private func autoscrollTick() {
+        guard let event = lastDragEvent else { return }
+        let v = autoscrollVector(at: location(of: event))
+        guard v != .zero else { autoscrollTimer?.invalidate(); autoscrollTimer = nil; return }
+        // Faster the further out (up to about 20 points a frame); the content moves the other way, to show what is past the edge.
+        let step = SIMD2(max(-20, min(20, v.x * 0.5)), max(-20, min(20, v.y * 0.5)))
+        controller.pan(by: -step)
+        mouseDragged(with: event)
+    }
+
     private func endDrag() {
+        autoscrollTimer?.invalidate(); autoscrollTimer = nil; lastDragEvent = nil
         if case .pan = drag { NSCursor.pop() }
         drag = nil
         if !session.snapLines.isEmpty { session.snapLines = [] }

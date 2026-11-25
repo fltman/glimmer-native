@@ -373,4 +373,11 @@ import Testing
         #expect(!options.contains("Button(\"Crop\") { session.applyCrop(); session.tool = .move }\n            .keyboardShortcut(.defaultAction)"))
         #expect(try Self.source("CanvasView.swift").contains("switch session.penZone(at: d, viewTolerance: 7)"))
     }
+
+    /// COMFORT.md 74: a drag near the canvas's edge pans the view, also while the mouse stands still.
+    @Test func autoscroll() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true)") && canvas.contains("controller.pan(by: -step)"))
+        #expect(canvas.contains("autoscrollTimer?.invalidate(); autoscrollTimer = nil; lastDragEvent = nil"), "autoscroll outlives the drag")
+    }
 }
