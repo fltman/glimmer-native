@@ -2,7 +2,9 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
-    "%@": {},
+    "%@": {
+      "shouldTranslate": false
+    },
     "%@ (harmonized)": {
       "extractionState": "manual",
       "localizations": {
@@ -97,10 +99,15 @@
             "value": "%1$@: %2$@"
           }
         }
-      }
+      },
+      "shouldTranslate": false
     },
-    "%lld": {},
-    "%lld %%": {},
+    "%lld": {
+      "shouldTranslate": false
+    },
+    "%lld %%": {
+      "shouldTranslate": false
+    },
     "%lld blurry": {
       "localizations": {
         "en": {
@@ -306,8 +313,12 @@
         }
       }
     },
-    "125 %": {},
-    "150 %": {},
+    "125 %": {
+      "shouldTranslate": false
+    },
+    "150 %": {
+      "shouldTranslate": false
+    },
     "16 bits per channel": {
       "extractionState": "stale",
       "localizations": {
@@ -330,10 +341,18 @@
         }
       }
     },
-    "16:9": {},
-    "1:1": {},
-    "200 %": {},
-    "2×": {},
+    "16:9": {
+      "shouldTranslate": false
+    },
+    "1:1": {
+      "shouldTranslate": false
+    },
+    "200 %": {
+      "shouldTranslate": false
+    },
+    "2×": {
+      "shouldTranslate": false
+    },
     "32-bit float (linear)": {
       "extractionState": "manual",
       "localizations": {
@@ -345,10 +364,18 @@
         }
       }
     },
-    "3:2": {},
-    "4:3": {},
-    "4:5": {},
-    "4×": {},
+    "3:2": {
+      "shouldTranslate": false
+    },
+    "4:3": {
+      "shouldTranslate": false
+    },
+    "4:5": {
+      "shouldTranslate": false
+    },
+    "4×": {
+      "shouldTranslate": false
+    },
     "8-bit": {
       "extractionState": "manual",
       "localizations": {
@@ -360,7 +387,9 @@
         }
       }
     },
-    "9:16": {},
+    "9:16": {
+      "shouldTranslate": false
+    },
     "A lighthouse at dusk, film photo": {
       "localizations": {
         "sv": {
@@ -752,7 +781,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estetik %@, skärpa %lld %%"
+            "value": "Estetik %1$@, skärpa %2$lld %%"
           }
         }
       }
@@ -3353,7 +3382,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporterade %@ (%@)."
+            "value": "Exporterade %1$@ (%2$@)."
           }
         }
       }
@@ -3655,7 +3684,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klart: %lld av %lld"
+            "value": "Klart: %1$lld av %2$lld"
           }
         }
       }
@@ -4390,7 +4419,9 @@
         }
       }
     },
-    "HEIC": {},
+    "HEIC": {
+      "shouldTranslate": false
+    },
     "Halftone": {
       "localizations": {
         "sv": {
@@ -4891,7 +4922,9 @@
         }
       }
     },
-    "JPEG": {},
+    "JPEG": {
+      "shouldTranslate": false
+    },
     "JPEG has no transparency: the background turns white. Choose PNG, HEIC or WebP to keep it.": {
       "localizations": {
         "sv": {
@@ -4969,7 +5002,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behåller de senaste %lld stegen; %lld äldre ligger på disk. Ändra det i Inställningar › Prestanda."
+            "value": "Behåller de senaste %1$lld stegen; %2$lld äldre ligger på disk. Ändra det i Inställningar › Prestanda."
           }
         }
       }
@@ -6152,7 +6185,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu %lld × %lld pixlar"
+            "value": "Nu %1$lld × %2$lld pixlar"
           }
         }
       }
@@ -6429,7 +6462,9 @@
         }
       }
     },
-    "PNG": {},
+    "PNG": {
+      "shouldTranslate": false
+    },
     "Paint Bucket": {
       "extractionState": "manual",
       "localizations": {
@@ -6808,7 +6843,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Portarna %@–%@ är alla upptagna."
+            "value": "Portarna %1$@–%2$@ är alla upptagna."
           }
         }
       }
@@ -7020,7 +7055,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bearbetar %lld av %lld…"
+            "value": "Bearbetar %1$lld av %2$lld…"
           }
         }
       }
@@ -9239,7 +9274,9 @@
         }
       }
     },
-    "TIFF": {},
+    "TIFF": {
+      "shouldTranslate": false
+    },
     "Tablet": {
       "localizations": {
         "sv": {
@@ -10027,7 +10064,9 @@
         }
       }
     },
-    "WebP": {},
+    "WebP": {
+      "shouldTranslate": false
+    },
     "WebP is lossless at 100 % and lossy below.": {
       "localizations": {
         "sv": {
@@ -10335,7 +10374,9 @@
         }
       }
     },
-    "fx": {},
+    "fx": {
+      "shouldTranslate": false
+    },
     "has a selection": {
       "localizations": {
         "sv": {
@@ -10424,7 +10465,9 @@
         }
       }
     },
-    "pt": {},
+    "pt": {
+      "shouldTranslate": false
+    },
     "px": {
       "localizations": {
         "sv": {
@@ -10457,8 +10500,12 @@
         }
       }
     },
-    "sRGB": {},
-    "sk-or-v1-…": {},
+    "sRGB": {
+      "shouldTranslate": false
+    },
+    "sk-or-v1-…": {
+      "shouldTranslate": false
+    },
     "tool %@": {
       "localizations": {
         "sv": {
@@ -10606,7 +10653,9 @@
         }
       }
     },
-    "⌘K": {},
+    "⌘K": {
+      "shouldTranslate": false
+    },
     "⌘K Commands": {
       "localizations": {
         "sv": {
@@ -11314,7 +11363,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redigerades åt %@. %@"
+            "value": "Redigerades åt %1$@. %2$@"
           }
         }
       }

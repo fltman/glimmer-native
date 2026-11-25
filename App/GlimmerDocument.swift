@@ -276,9 +276,13 @@ final class GlimmerDocument: Document {
         onStep?()
         // Action names are catalog keys: the Edit menu shows "Undo <localized name>".
         let shown = String(localized: String.LocalizationValue(actionName))
-        undoManager.setActionName(shown)
+        // As it reads after "Ångra"/"Gör om" (lowercase in Swedish); the English is kept for agents below.
+        undoManager.setActionName(UndoName.forMenu(shown, language: UndoName.appLanguage))
         // What an agent is told stays English: the API answers undo and redo with the name as written here.
-        if shown != actionName { Self.englishActionNames[shown] = actionName }
+        if shown != actionName {
+            Self.englishActionNames[shown] = actionName
+            Self.englishActionNames[UndoName.forMenu(shown, language: UndoName.appLanguage)] = actionName
+        }
     }
 
     /// Moves the oldest in-memory snapshots to disk until the rest fit the memory budget.
