@@ -46,12 +46,43 @@ struct PaidQuestionSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { done(false) }
                     .keyboardShortcut(.cancelAction)
+                // Return never starts something that costs (SIBLINGS.md, "Komfort", COMFORT.md 60): Run takes a click.
                 Button("Run") { done(true) }
-                    .keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
         .frame(width: 440)
+    }
+}
+
+/// The first request to a text service, and its once-per-service word about the price: a sheet, not an
+/// alert, so that Return can't send (an alert's first button answers Return) and Esc says Not Now in both languages.
+struct TextNoticeSheet: View {
+    let notice: AIController.TextNotice
+    let done: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: notice.title).font(.headline).accessibilityAddTraits(.isHeader)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: notice.message).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Not Now", role: .cancel) { done(false) }
+                    .keyboardShortcut(.cancelAction)
+                Button(notice.kind == .unknownPrice ? "I Know, Send" : "Send") { done(true) }
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+    }
+}
+
+extension NSAlert {
+    /// Esc answers this button in every language (NSAlert gives Esc only to a button titled exactly
+    /// "Cancel" in English), and the alert's other buttons don't take Return when they destroy or cost.
+    func escapeCancels(_ button: NSButton) {
+        button.keyEquivalent = "\u{1b}"
     }
 }
 

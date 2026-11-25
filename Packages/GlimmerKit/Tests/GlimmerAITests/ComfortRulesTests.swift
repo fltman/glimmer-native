@@ -107,4 +107,25 @@ import Testing
             #expect(try Self.source(panel).contains(".contextMenu"), "\(panel) rows have no context menu")
         }
     }
+
+    /// COMFORT.md 60 (Jämmer 1865d97): Return never starts what costs or destroys, and Esc cancels in both
+    /// languages, NSAlert included (it gives Esc only to a button titled exactly "Cancel" in English).
+    @Test func returnNeverPaysAndEscapeAlwaysCancels() throws {
+        for (name, text) in try PaidQuestionTests.allSources() {
+            let lines = text.components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                let costly = ["Button(\"Run\")", "Button(\"Send\")", "\"I Know, Send\"", "Button(\"Discard\"", "Button(\"Move to Trash\"", "Button(\"Delete"]
+                guard costly.contains(where: line.contains) else { continue }
+                let next = lines[i..<min(i + 3, lines.count)].joined(separator: "\n")
+                #expect(!next.contains(".keyboardShortcut(.defaultAction)"), "\(name):\(i + 1): Return answers a button that costs or destroys")
+            }
+            // Every NSAlert with a Cancel button wires Esc to it explicitly.
+            if text.contains("NSAlert()"), text.contains("withTitle: String(localized: \"Cancel\")") {
+                #expect(text.contains("alert.escapeCancels(alert.addButton(withTitle: String(localized: \"Cancel\")))"), "\(name): Esc doesn't reach Cancel in Swedish")
+            }
+        }
+        let view = try Self.source("DocumentView.swift")
+        #expect(!view.contains("Button(\"Send\") { notice.proceed?() }"), "the first-use question for a paid text service is an alert, where Return sends")
+        #expect(view.contains("TextNoticeSheet(notice: notice)"))
+    }
 }

@@ -157,7 +157,7 @@ extension EditorSession {
         alert.addButton(withTitle: canSaveBack ? String(localized: "Save Back") : String(localized: "Save a Glimmer Copy…"))
         alert.addButton(withTitle: String(localized: "Keep for Later"))
         alert.addButton(withTitle: String(localized: "Discard"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.escapeCancels(alert.addButton(withTitle: String(localized: "Cancel")))
         alert.beginSheetModal(for: window) { [weak self] response in
             MainActor.assumeIsolated {
                 guard let self else { return }

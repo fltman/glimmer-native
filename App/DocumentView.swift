@@ -149,18 +149,6 @@ struct DocumentView: View {
             .sheet(isPresented: $session.isBatchSheetPresented) {
                 BatchSheet(session: session)
             }
-            .sheet(item: Binding(get: { session.ai.paidQuestion }, set: { session.ai.paidQuestion = $0 })) { question in
-                PaidQuestionSheet(question: question) { yes in
-                    session.ai.paidQuestion = nil
-                    if yes { question.start() }
-                }
-            }
-            .sheet(item: Binding(get: { session.ai.modelRequest }, set: { session.ai.modelRequest = $0 })) { request in
-                ModelDownloadSheet(models: request.models) { downloaded in
-                    session.ai.modelRequest = nil
-                    if downloaded { request.retry?() }
-                }
-            }
             .onChange(of: session.document.diskNotice) { _, notice in
                 guard let notice else { return }
                 session.document.diskNotice = nil
@@ -188,24 +176,7 @@ struct DocumentView: View {
                 Text("\(session.healWarning ?? "")\n\nGenerative Fill (AI ▸ Generative Fill…) can replace larger areas.")
             }
             #endif
-            .alert(Text(verbatim: session.textNotice?.title ?? ""), isPresented: Binding(
-                get: { session.textNotice != nil },
-                set: { if !$0 { session.textNotice = nil } }
-            ), presenting: session.textNotice) { notice in
-                switch notice.kind {
-                case .firstUse:
-                    Button("Send") { notice.proceed?() }
-                    Button("Not Now", role: .cancel) {}
-                case .unknownPrice:
-                    Button("I Know, Send") { notice.proceed?() }
-                    Button("Not Now", role: .cancel) {}
-                case .cantSee:
-                    Button("Open Settings…") { openSettings() }
-                    Button("OK", role: .cancel) {}
-                }
-            } message: { notice in
-                Text(verbatim: notice.message)
-            }
+            .modifier(AIQuestions(session: session))
             .alert(Text("Rasterize text?"), isPresented: Binding(
                 get: { session.rasterizeTextConfirmation != nil },
                 set: { if !$0 { session.rasterizeTextConfirmation = nil } }
@@ -719,5 +690,48 @@ extension ToolID {
 
     var helpText: String {
         if let key = shortcutKey { "\(title) (\(String(key).uppercased()))" } else { title }
+    }
+}
+
+/// The AI's questions to the person, kept out of DocumentView's chain (it grew too long to type-check):
+/// a paid job or plan, a model to download, and the first request to a text service.
+private struct AIQuestions: ViewModifier {
+    let session: EditorSession
+    @Environment(\.openSettings) private var openSettings
+
+    func body(content: Content) -> some View {
+        content
+        .sheet(item: Binding(get: { session.ai.paidQuestion }, set: { session.ai.paidQuestion = $0 })) { question in
+            PaidQuestionSheet(question: question) { yes in
+                session.ai.paidQuestion = nil
+                if yes { question.start() }
+            }
+        }
+        .sheet(item: Binding(get: { session.ai.modelRequest }, set: { session.ai.modelRequest = $0 })) { request in
+            ModelDownloadSheet(models: request.models) { downloaded in
+                session.ai.modelRequest = nil
+                if downloaded { request.retry?() }
+            }
+        }
+        // A model that can't see: an alert (nothing is sent either way).
+        .alert(Text(verbatim: session.textNotice?.title ?? ""), isPresented: Binding(
+            get: { session.textNotice?.kind == .cantSee },
+            set: { if !$0 { session.textNotice = nil } }
+        ), presenting: session.textNotice) { _ in
+            Button("Open Settings…") { openSettings() }
+            Button("OK", role: .cancel) {}
+        } message: { notice in
+            Text(verbatim: notice.message)
+        }
+        // A request that goes to a paid service: a sheet where Return sends nothing and Esc is Not Now.
+        .sheet(item: Binding(
+            get: { session.textNotice.flatMap { $0.kind == .cantSee ? nil : $0 } },
+            set: { if $0 == nil { session.textNotice = nil } }
+        )) { notice in
+            TextNoticeSheet(notice: notice) { send in
+                session.textNotice = nil
+                if send { notice.proceed?() }
+            }
+        }
     }
 }
