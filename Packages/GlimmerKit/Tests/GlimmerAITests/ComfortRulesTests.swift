@@ -418,4 +418,20 @@ import Testing
         let source = try Self.source("NumberField.swift")
         #expect(source.components(separatedBy: ".accessibilityLabel(Text(title))").count - 1 == 2, "NumberField and DecimalField both name themselves")
     }
+
+    /// Nothing along the top is cut off in a narrow window (COMFORT.md, Drömmer 84b8c3b): the window has a smallest
+    /// size, and the chips fall back to icons (their titles stay as accessibility labels).
+    @Test func theTopChipsAreNeverClipped() throws {
+        let view = try Self.source("DocumentView.swift")
+        #expect(view.contains(".frame(minWidth: 640, minHeight: 420)"), "the document window has no smallest size")
+        #expect(view.contains("chips(titles: true)") && view.contains("chips(titles: false)") && view.contains("ViewThatFits(in: .horizontal)"))
+        #expect(try Self.source("Theme.swift").contains(".accessibilityLabel(Text(title))"), "a chip without its title still has a name")
+        #expect(view.contains("ScrollView(.vertical, showsIndicators: false) { ToolPalette(session: session) }"), "the tool palette can't scroll when the window is low")
+    }
+
+    /// A result that was paid for is never dropped from the job list while the document is open (COMFORT.md 59).
+    @Test func aPaidResultStaysInTheJobList() throws {
+        let ai = try Self.source("AIController.swift")
+        #expect(ai.contains("!($0.paid && $0.result != nil)") && !ai.contains("if jobs.count > 30 { jobs.removeLast() }"))
+    }
 }

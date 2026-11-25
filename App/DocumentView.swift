@@ -26,8 +26,15 @@ struct DocumentView: View {
         CanvasView(session: session)
             .overlay(alignment: .leading) {
                 if session.showTools, !session.interfaceHidden {
-                    ToolPalette(session: session)
-                        .padding(.leading, 12)
+                    // Between the chips at the top and the omnibar at the bottom; when the window is too low for every
+                    // tool, the palette scrolls instead of hiding its last tools under the omnibar (COMFORT.md, 84b8c3b).
+                    ViewThatFits(in: .vertical) {
+                        ToolPalette(session: session)
+                        ScrollView(.vertical, showsIndicators: false) { ToolPalette(session: session) }
+                    }
+                    .padding(.top, 56)
+                    .padding(.bottom, showOmnibar ? 84 : 16)
+                    .padding(.leading, 12)
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -218,6 +225,9 @@ struct DocumentView: View {
             } message: { app in
                 Text("The assistant needs \(app.displayName) for this. Open it, then ask again.")
             }
+            // The smallest window that still holds the chips (as icons), the tools and the options bar without
+            // cutting anything off (COMFORT.md, Drömmer 84b8c3b: a row that doesn't fit hides its buttons from AX too).
+            .frame(minWidth: 640, minHeight: 420)
             .preferredColorScheme(.dark)
             .tint(Theme.accentFill)  // prominent buttons carry white text
             .focusedSceneValue(\.editorSession, session)
@@ -279,25 +289,35 @@ private struct ChromeBar: View {
     @Bindable var session: EditorSession
 
     var body: some View {
+        // In a narrow window the chips keep their icons and drop their titles rather than being cut off, which hid
+        // them from VoiceOver and tests too (COMFORT.md, Drömmer 84b8c3b). The titles stay as accessibility labels.
+        ViewThatFits(in: .horizontal) {
+            chips(titles: true)
+            chips(titles: false)
+        }
+    }
+
+    private func chips(titles: Bool) -> some View {
         HStack(spacing: 8) {
-            ChromeChip(title: "AI", systemImage: "sparkles", isOn: session.showLayersPanel && session.inspectorTab == .ai) {
+            ChromeChip(title: "AI", systemImage: "sparkles", isOn: session.showLayersPanel && session.inspectorTab == .ai, showsTitle: titles) {
                 toggle(.ai)
             }
             .help("Assistant and AI tools")
-            ChromeChip(title: "Tools", systemImage: "wrench.and.screwdriver", isOn: session.showTools) {
+            ChromeChip(title: "Tools", systemImage: "wrench.and.screwdriver", isOn: session.showTools, showsTitle: titles) {
                 session.showTools.toggle()
             }
             .help("Show or hide the tools")
             ChromeChip(title: "Layers", systemImage: "square.3.layers.3d",
-                       isOn: session.showLayersPanel && session.inspectorTab != .ai) {
+                       isOn: session.showLayersPanel && session.inspectorTab != .ai, showsTitle: titles) {
                 toggle(session.inspectorTab == .ai ? .layers : session.inspectorTab)
             }
             .help("Layers, paths, channels and history (⌥⌘L)")
-            ChromeChip(title: "Export", systemImage: "square.and.arrow.down") { session.perform(.export) }
+            ChromeChip(title: "Export", systemImage: "square.and.arrow.down", showsTitle: titles) { session.perform(.export) }
                 .help("Export the image")
             ChromeChip(title: "Command Palette", systemImage: "command", showsTitle: false) { session.isPaletteOpen = true }
                 .help("Search commands or ask the assistant (⌘K)")
         }
+        .fixedSize()
     }
 
     private func toggle(_ tab: EditorSession.InspectorTab) {

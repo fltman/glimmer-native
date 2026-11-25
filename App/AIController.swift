@@ -313,7 +313,11 @@ final class AIController {
             }
         }
         jobs.insert(job, at: 0)
-        if jobs.count > 30 { jobs.removeLast() }
+        // The list keeps 30, but a result that was paid for stays while the document is open (COMFORT.md 59): the
+        // oldest finished job without one goes first, never a paid result that Add Again can bring back.
+        while jobs.count > 30, let old = jobs.lastIndex(where: { $0.status != .running && !($0.paid && $0.result != nil) }) {
+            jobs.remove(at: old)
+        }
     }
 
     #if DEBUG
