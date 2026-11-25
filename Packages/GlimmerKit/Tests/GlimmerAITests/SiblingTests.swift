@@ -88,9 +88,10 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         }
     }
 
-    static func client(kind: AppIdentity.BuildKind = .release) -> SiblingClient {
+    /// `fake`: the stand-in that answers every request (FakeDrommer for Drömmer's own test).
+    static func client(kind: AppIdentity.BuildKind = .release, fake: AnyClass = FakeJammer.self) -> SiblingClient {
         let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [FakeJammer.self]
+        config.protocolClasses = [fake]
         return SiblingClient(session: URLSession(configuration: config), kind: kind)
     }
 }
@@ -346,5 +347,45 @@ struct LiveSiblingTests {
         #expect(wave.amplitudes.count == 32 && wave.amplitudes.max()! > 0.1)
         print("LIVE: tools \(tools.map(\.toolName).joined(separator: ", "))")
         print("LIVE: echo on \(before.name) done; waveform peak \(wave.amplitudes.max()!)")
+    }
+}
+
+/// Drömmer on its own first port (9004) and nothing else: the presentation app, added 2026-11-25.
+final class FakeDrommer: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        let url = request.url!
+        guard url.port == 9004 else { client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return }
+        let json: Any = switch url.path {
+        case "/api/v1/status": ["app": ["name": "Drommer", "version": "0.1.0", "bundleID": "com.brattoo.drommer"]]
+        case "/api/v1/operations": ["operations": [
+            ["name": "add_slide", "description": "Add a slide.", "paid": false, "undoable": true, "startsJob": false,
+             "params": ["type": "object", "properties": ["title": ["type": "string"]], "required": [String](), "additionalProperties": false]],
+            ["name": "generate_deck", "description": "Write a whole deck.", "paid": true, "undoable": true, "startsJob": true,
+             "params": ["type": "object", "properties": [:], "required": [String]()]],
+        ]]
+        case "/api/v1/documents": ["documents": [["id": "P1", "name": "Launch", "frontmost": true]]]
+        default: [String: Any]()
+        }
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: json))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+@Suite struct DrommerDiscoveryTests {
+    /// Found on 9004 by its `app.name`, and its free operations offered to the assistant as `drommer_…` tools while
+    /// it runs; a paid one is left out, as for the other siblings.
+    @Test func drommerIsFoundAndItsFreeOperationsBecomeTools() async {
+        let client = FakeJammer.client(fake: FakeDrommer.self)
+        #expect(await client.running() == [.drommer])
+        #expect(await client.port(.drommer) == 9004)
+        let (tools, context) = await client.toolbox()
+        #expect(tools.map(\.toolName) == ["drommer_add_slide"])
+        #expect(context?.contains("Drömmer (presentation app) is running") == true)
+        #expect(context?.contains("“Launch”") == true)
     }
 }
