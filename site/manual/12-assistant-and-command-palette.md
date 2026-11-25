@@ -8,7 +8,7 @@ The omnibar is the search bar at the bottom of the canvas. Click it, or click in
 
 - ↩ runs the highlighted row. That is the best match, unless the text reads like a request, in which case the top row asks the assistant.
 - ⌘↩ always sends the text to the assistant.
-- ↑ and ↓ move between rows. Esc clears the omnibar and gives the keyboard back to the canvas.
+- ↑ and ↓ move between rows. Esc gives the keyboard back to the canvas; what you typed stays in the omnibar for later.
 
 When you click into the empty omnibar, a row of suggestion chips appears.
 
