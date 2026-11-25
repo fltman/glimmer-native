@@ -69,7 +69,7 @@ Opening a document answers `201 Created`. To start from a blank canvas instead, 
 | POST | `/api/v1/documents/{id}/layers` | Add an image as a new layer (`add_image`). Body: the image's bytes, as when you open a document, or JSON `{"fromDocument": "<id>"}` to use another open document's picture. Query: `name`; `fit` against the canvas (`contain`, the default: scaled down to fit inside it, never up; `cover`: scaled to cover it; `none`: its own size); `x`, `y`: where its top-left goes after fitting (default: centered); `smartObject=true\|false`. Answers 201 with `{"layer": {"id", "name", "bounds"}, "document": …}`. One undo step. |
 | POST | `/api/v1/documents/{id}/undo` | Undo the last change (a whole `steps` request counts as one; the selection goes back too). Answers `{"undone": "<name of the change>", "document": …}`; a steps request is named `Agent Edit`. |
 | POST | `/api/v1/documents/{id}/redo` | Redo. Answers `{"redone": "<name>", "document": …}`. |
-| POST | `/api/v1/documents/{id}/export` | The finished image as bytes. Body: `{"format": "png\|jpeg\|heic\|tiff\|webp", "quality": 0.9, "maxSide": 2048, "maxBytes": 500000}`; all optional (PNG by default). `"preset": "podcast-cover"` with `"size": 3000\|1400` gives square cover art (see Export size limits). |
+| POST | `/api/v1/documents/{id}/export` | The finished image as bytes. Body: `{"format": "png\|jpeg\|heic\|tiff\|webp", "quality": 0.9, "maxSide": 2048, "maxBytes": 500000}`; all optional (PNG by default). `"preset": "podcast-cover"` with `"size": 3000\|1400` gives square cover art (see Export size limits). `"format": "aips"` gives a web project for Glimmer for the web (JSON, layers kept), as **File › Export Web Project (.aips)…** does. |
 
 Document ids are stable while the window is open. Use `GET /api/v1/documents` to find documents the user opened.
 
@@ -307,6 +307,15 @@ Generate a new image from a text prompt as a new layer.
 |---|---|---|
 | `prompt` | string | Required. What to generate. |
 
+### `match_color`
+
+Give the active pixel layer the colors and tones of another open document, like Match Color… in the AI panel (on-device, free). The result is a new layer above, named “… (matched)”; the original stays. Runs as a short job.
+
+| Param | Type | Description |
+|---|---|---|
+| `reference` | string | Required. The other open document's id (GET /api/v1/documents) or name. Not this document. |
+| `strength` | number | Optional. 0…1, how far to go (default 1). |
+
 ### `auto_enhance`
 
 Automatic tone and color correction (on-device, free, instant) as editable adjustment layers. A good first step for "fix", "improve" or "make it look better" before any creative changes.
@@ -444,6 +453,42 @@ Make a layer the active one, so the following steps act on it. New layers become
 | Param | Type | Description |
 |---|---|---|
 | `name` | string | Required. The layer's name (not case-sensitive; the topmost match wins) or its id. |
+
+### `add_fill_layer`
+
+Add a fill layer above the active layer, like Layer › New Fill Layer (Solid Color, Gradient, Pattern) or a drag of the Gradient tool: it fills the canvas, stays editable and can be masked. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `type` | string | Required. Which fill. One of: `solid`, `gradient`, `pattern` |
+| `color` | string | Optional. #RRGGBB: the solid color, the gradient's start, or the pattern's marks (default the foreground color). |
+| `color2` | string | Optional. #RRGGBB: the gradient's end or the pattern's background (default the background color). |
+| `style` | string | Optional, gradient. linear (default) or radial. One of: `linear`, `radial` |
+| `x1` | number | Optional, gradient. Where it starts, in document pixels (default: the left edge, middle height; for radial the center). |
+| `y1` | number | Optional, gradient. |
+| `x2` | number | Optional, gradient. Where it ends (default: the right edge, middle height). |
+| `y2` | number | Optional, gradient. |
+| `pattern` | string | Optional, pattern. Which pattern (default checkerboard). One of: `checkerboard`, `dots`, `stripes`, `grid`, `noise` |
+| `scale` | number | Optional, pattern. Size of one repeat in pixels, 4…512 (default 32). |
+| `name` | string | Optional. The layer's name. |
+
+### `add_shape`
+
+Draw a shape as a new layer, like a drag of the Shape tool: a solid color layer with the shape as its vector mask, so it stays recolorable, scalable and editable with the pen. The box is from (x, y) with width and height; a line goes from (x, y) to (x + width, y + height). One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `shape` | string | Required. Which shape. One of: `rectangle`, `roundedRectangle`, `ellipse`, `line` |
+| `x` | number | Required. Left edge (or the line's start), document pixels. |
+| `y` | number | Required. Top edge (or the line's start). |
+| `width` | number | Required. Width (for a line: how far right it goes; may be negative). |
+| `height` | number | Required. Height (for a line: how far down it goes; may be negative). |
+| `color` | string | Optional. #RRGGBB fill (default the foreground color). |
+| `cornerRadius` | number | Optional, roundedRectangle. Pixels (default 16). |
+| `lineWidth` | number | Optional, line. Pixels (default 4). |
+| `strokeColor` | string | Optional. #RRGGBB outline, as an editable stroke style; needs strokeWidth. |
+| `strokeWidth` | number | Optional. Outline width in pixels, 1…200 (default none). |
+| `name` | string | Optional. The layer's name. |
 
 ### `new_layer`
 

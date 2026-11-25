@@ -38,6 +38,11 @@ import Testing
         "ai.cutout": "remove_background",
         "ai.upscale": "upscale",
         "ai.presets": "apply_preset",
+        "ai.colorMatch": "match_color",
+        "layer.fill.solid": "add_fill_layer",
+        "layer.fill.gradient": "add_fill_layer",
+        "layer.fill.pattern": "add_fill_layer",
+        "file.exportWebProject": "POST /documents/{id}/export (format aips)",
     ]
 
     /// Commands deliberately left out, with the reason.
@@ -57,9 +62,8 @@ import Testing
 
     /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
     static let knownGaps: Set<String> = [
-        "ai.lensBlur", "ai.colorMatch",
-        "layer.fill.solid", "layer.fill.gradient", "layer.fill.pattern",
-        "file.exportWebProject", "edit.copyImageText",   // (the last: read_text, returning the words)
+        "ai.lensBlur",
+        "edit.copyImageText",   // (the last: read_text, returning the words)
     ]
 
     /// Controls in the panels that are not commands of the registry, and the operation that does each.
@@ -69,11 +73,19 @@ import Testing
         "Text editor on the canvas: the words": "set_text",
         "Layers panel: opacity, blend mode, visibility, name": "set_layer",
         "Layers panel: choosing a layer": "select_layer",
+        "Gradient tool: a gradient across the canvas": "add_fill_layer",
+        "Shape tool: a shape layer": "add_shape",
+    ]
+
+    /// Panel controls and tools with no operation yet: the audit's gaps outside the registry. This list only shrinks.
+    static let knownPanelGaps: Set<String> = [
+        "Paths panel: make a path, Fill, Stroke, Make Selection, rename, delete, Type on Path",
     ]
 
     @Test func panelControlsHaveTheirOperations() {
         let operations = Set(AgentPlanner.ops.map(\.name))
         for (control, op) in Self.panelControls { #expect(operations.contains(op), "\(control): \(op) is not an operation") }
+        #expect(Self.knownPanelGaps.isDisjoint(with: Self.panelControls.keys), "a control is both done and a gap")
     }
 
     @Test func everyWindowCommandIsReachableByAnAgentOrSaysWhyNot() {

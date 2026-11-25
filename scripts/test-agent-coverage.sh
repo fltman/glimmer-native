@@ -9,6 +9,9 @@ if [[ -z "${GLIMMER_PORT:-}" ]]; then
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1
   GLIMMER_TEST_LIMIT=240 GLIMMER_TEST_APP="$COPY" exec scripts/test-app.sh "$0"
 fi
+echo "under the GUI lock from $(date +%H:%M:%S), test copy pid ${GLIMMER_PID:-?}"
+IDLE="${THE_APPS_TOOLS:-$HOME/Projekt/the-apps/tools}/user-idle.sh"
+[[ -x "$IDLE" ]] && until "$IDLE" --atleast 90 >/dev/null; do sleep 5; done   # nobody at the Mac before the steps start
 B=http://127.0.0.1:$GLIMMER_PORT/api/v1
 H=(-H 'X-Glimmer-Agent: 1')
 OUT=$(mktemp -d); fails=0
@@ -17,7 +20,10 @@ bad() { echo "✘ $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1 ($(head -c 300 $OUT/r.json))"; fi; }
 py() { python3 -I -c "import sys,json;d=json.load(open('$OUT/r.json'));print($1)" 2>/dev/null; }
 steps() { CODE=$(curl -s --max-time 60 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$DOC/steps" -d "{\"steps\":[$1]}"); }
-doc() { curl -s --max-time 30 -o $OUT/r.json $H "$B/documents/$DOC"; }
+doc() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$DOC"; }
+# A field of the document as GET answers it (inside "document"); empty when it isn't there, which no check takes for a number.
+dpy() { python3 -I -c "import sys,json;d=json.load(open('$OUT/d.json'))['document'];print($1)" 2>/dev/null; }
+num() { [[ "$1" == <-> ]]; }
 reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason")'; }
 
 CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Coverage"}')
@@ -26,9 +32,9 @@ check "a blank document opens" '[[ $CODE == 201 && -n $DOC ]]'
 
 # Expand and Contract (Select › Expand…, Contract…).
 steps '{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":100}},{"op":"expand_selection","params":{"radius":10}}'
-doc; check "expand_selection grows the box by its radius" '[[ $(py "d[\"selectionBounds\"][\"width\"]") -ge 118 ]]'
+doc; W=$(dpy 'd["selectionBounds"]["width"]'); check "expand_selection grows the box by its radius ($W)" 'num "$W" && (( W >= 118 ))'
 steps '{"op":"contract_selection","params":{"radius":30}}'
-doc; check "contract_selection shrinks it" '[[ $(py "d[\"selectionBounds\"][\"width\"]") -le 82 ]]'
+doc; W=$(dpy 'd["selectionBounds"]["width"]'); check "contract_selection shrinks it ($W)" 'num "$W" && (( W <= 82 ))'
 steps '{"op":"expand_selection","params":{"radius":0}}'
 check "a radius of 0 is refused" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
 steps '{"op":"deselect"},{"op":"contract_selection","params":{"radius":5}}'
@@ -36,23 +42,28 @@ check "with no selection it is refused" '[[ $CODE == 422 && "$(reason)" == *no_s
 
 # A channel as a selection (Channels panel › Load as Selection): white everywhere selects all of it.
 steps '{"op":"load_channel","params":{"channel":"red"}}'
-doc; check "load_channel red on white selects the canvas" '[[ "$(py "d[\"selectionBounds\"][\"width\"]")" == 400 ]]'
+doc; W=$(dpy 'd["selectionBounds"]["width"]'); check "load_channel red on white selects the canvas ($W)" '[[ "$W" == 400 ]]'
 steps '{"op":"load_channel","params":{"channel":"purple"}}'
 check "an unknown channel is refused" '[[ $CODE == 422 ]]'
 
-# An adjustment's settings (Properties panel).
-steps '{"op":"deselect"},{"op":"add_adjustment","params":{"type":"brightness_contrast","params":{"brightness":0.1}}},{"op":"update_adjustment","params":{"type":"brightness_contrast","params":{"contrast":0.4}}}'
-doc; check "update_adjustment changes only the key given" '[[ "$(py "[l[\"settings\"] for l in d[\"layers\"] if l.get(\"kind\")==\"adjustment\"][0]")" == *"brightness"*"0.1"* && "$(py "[l[\"settings\"][\"contrast\"] for l in d[\"layers\"] if l.get(\"kind\")==\"adjustment\"][0]")" == 0.4 ]]'
+# An adjustment's settings (Properties panel). Each request is one undo step, so the update is a request of its own.
+steps '{"op":"deselect"},{"op":"add_adjustment","params":{"type":"brightness_contrast","params":{"brightness":0.1}}}'
+steps '{"op":"update_adjustment","params":{"type":"brightness_contrast","params":{"contrast":0.4}}}'
+adj() { dpy "[l[\"settings\"].get(\"$1\") for l in d[\"layers\"] if l.get(\"kind\")==\"adjustment\"][0]"; }
+doc; BR=$(adj brightness); CO=$(adj contrast)
+check "update_adjustment changes only the key given (brightness $BR, contrast $CO)" '[[ "$BR" == 0.1 && "$CO" == 0.4 ]]'
 steps '{"op":"update_adjustment","params":{"type":"exposure","params":{"exposure":1}}}'
 check "the wrong type is refused" '[[ $CODE == 422 && "$(reason)" == *wrong_type* ]]'
 steps '{"op":"update_adjustment","params":{"type":"brightness_contrast","params":{"exposure":1}}}'
-check "a setting the kind lacks is refused by name" '[[ $CODE == 422 && "$(reason)" == *unknown_parameter* ]]'
+check "a setting the kind lacks is refused by name, before anything runs" '[[ $CODE == 400 && "$(py "d[\"error\"][\"message\"]")" == *"no parameter named exposure in params"* ]]'
 curl -s -o /dev/null $H -X POST "$B/documents/$DOC/undo"
-doc; check "it was one undo step" '[[ "$(py "[l[\"settings\"].get(\"contrast\") for l in d[\"layers\"] if l.get(\"kind\")==\"adjustment\"][0]")" == None ]]'
+doc; BR=$(adj brightness); CO=$(adj contrast)
+check "undo takes back only the update (brightness $BR, contrast $CO)" '[[ "$BR" == 0.1 && ( "$CO" == None || "$CO" == 0 || "$CO" == 0.0 ) ]]'
 
 # A text layer's words.
 steps '{"op":"add_text","params":{"text":"Hello"}},{"op":"set_text","params":{"text":"Goodbye"}}'
-doc; check "set_text replaces the words and the layer's name follows" '[[ "$(py "[l[\"text\"]+\"|\"+l[\"name\"] for l in d[\"layers\"] if l.get(\"kind\")==\"text\"][0]")" == "Goodbye|Goodbye" ]]'
+doc; T=$(dpy '[l["text"]+"|"+l["name"] for l in d["layers"] if l.get("kind")=="text"][0]')
+check "set_text replaces the words and the layer's name follows ($T)" '[[ "$T" == "Goodbye|Goodbye" ]]'
 steps '{"op":"set_text","params":{"text":"  "}}'
 check "empty text is refused" '[[ $CODE == 422 && "$(reason)" == *empty_text* ]]'
 steps '{"op":"set_text","params":{"target":"Background","text":"x"}}'
@@ -71,9 +82,44 @@ PY'
 steps '{"op":"fill_pattern","params":{"pattern":"plaid"}}'
 check "an unknown pattern is refused" '[[ $CODE == 422 ]]'
 
+# Fill layers (Layer › New Fill Layer, the Gradient tool) and shapes (the Shape tool).
+steps '{"op":"add_fill_layer","params":{"type":"solid","color":"#ff0000","name":"Red"}}'
+doc; F=$(dpy '[l.get("fill","")+" "+l.get("color","") for l in d["layers"] if l["name"]=="Red"][0]')
+check "add_fill_layer solid ($F)" '[[ "${F:l}" == "solid #ff0000" ]]'
+steps '{"op":"add_fill_layer","params":{"type":"gradient","style":"radial","color":"#000000","color2":"#ffffff"}}'
+doc; F=$(dpy 'd["layers"][0].get("fill","")+" "+d["layers"][0].get("style","")')
+check "add_fill_layer gradient ($F)" '[[ "$F" == "gradient radial" ]]'
+steps '{"op":"add_fill_layer","params":{"type":"solid","pattern":"dots"}}'
+check "a setting of another kind of fill is refused" '[[ $CODE == 422 && "$(reason)" == *unknown_parameter* ]]'
+steps '{"op":"add_shape","params":{"shape":"ellipse","x":20,"y":20,"width":120,"height":80,"color":"#00ff00","strokeWidth":4,"strokeColor":"#000000"}}'
+doc; F=$(dpy 'str(d["layers"][0]["kind"])+" "+str(d["layers"][0]["hasMask"])+" "+str(d["layers"][0].get("bounds",{}).get("width"))')
+check "add_shape ellipse is a masked fill layer about its box ($F)" '[[ "$F" == "fill True "<120-130>* ]]'
+steps '{"op":"add_shape","params":{"shape":"line","x":300,"y":200,"width":-200,"height":-50}}'
+check "a line may go up and left" '[[ $CODE == 200 ]]'
+steps '{"op":"add_shape","params":{"shape":"rectangle","x":0,"y":0,"width":0,"height":10}}'
+check "a box with no width is refused" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+
+# Match Color with another open document as the reference (AI panel › Match Color…).
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 200, "height": 200, "background": "black", "name": "Reference"}')
+REF=$(py 'd["document"]["id"]')
+steps '{"op":"select_layer","params":{"name":"Background"}},{"op":"match_color","params":{"reference":"'$REF'","strength":1}}'
+doc; M=$(dpy '[l["name"] for l in d["layers"] if l["name"].endswith("(matched)")]')
+check "match_color adds a matched layer ($M)" '[[ $CODE == 200 && "$M" == *"(matched)"* ]]'
+steps '{"op":"match_color","params":{"reference":"'$DOC'"}}'
+check "this document as its own reference is refused" '[[ $CODE == 422 && "$(reason)" == *same_document* ]]'
+steps '{"op":"match_color","params":{"reference":"no-such-document"}}'
+check "an unknown reference is refused" '[[ $CODE == 422 && "$(reason)" == *unknown_document* ]]'
+
+# A web project (.aips) through export.
+CODE=$(curl -s --max-time 60 -o $OUT/p.aips -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$DOC/export" -d '{"format":"aips"}')
+check "export format aips gives a JSON project" '[[ $CODE == 200 ]] && python3 -I -c "import json,sys; json.load(open(sys.argv[1]))" $OUT/p.aips'
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$DOC/export" -d '{"format":"aips","quality":0.5}')
+check "aips with a quality is refused" '[[ $CODE == 400 ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
-doc; check "a blank document has no importReport" '[[ "$(py "\"importReport\" in d")" == False ]]'
+doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 
 rm -rf $OUT
+echo "done at $(date +%H:%M:%S)"
 (( fails == 0 )) && echo "passed" || echo "$fails failed"
 exit $(( fails > 0 ))

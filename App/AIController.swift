@@ -489,7 +489,15 @@ final class AIController {
         do {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
-            let reference = RGBAImage(try ImageImporter.image(contentsOf: url))
+            matchColor(layer, reference: RGBAImage(try ImageImporter.image(contentsOf: url)), strength: strength)
+        } catch {
+            session.report(error)
+        }
+    }
+
+    /// The same with the reference as pixels (an agent's `match_color` names another open document).
+    func matchColor(_ layer: Layer, reference: RGBAImage, strength: Double) {
+        do {
             let source = RGBAImage(try ImageExporter.layerImageSRGB(layer, in: session.state, context: metal))
             let name = layer.name
             run("Match color", {

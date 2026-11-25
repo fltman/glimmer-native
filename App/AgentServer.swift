@@ -494,7 +494,13 @@ enum AgentRouter {
                 }
             }
         case .group(let g): d["kind"] = "group"; d["children"] = g.children.reversed().map(describe)
-        case .fill: d["kind"] = "fill"
+        case .fill(let f):
+            d["kind"] = "fill"
+            switch f {   // which fill, by add_fill_layer's type
+            case .solid(let c): d["fill"] = "solid"; d["color"] = c.hexString
+            case .gradient(let g): d["fill"] = "gradient"; d["style"] = g.style.rawValue
+            case .pattern(let p): d["fill"] = "pattern"; d["pattern"] = p.kind.rawValue
+            }
         case .smart: d["kind"] = "smartObject"
         }
         return d
@@ -659,6 +665,16 @@ enum AgentRouter {
         if let preset = obj["preset"] {
             guard preset as? String == "podcast-cover" else { throw APIError.badRequest("preset must be \"podcast-cover\".") }
             return try await podcastCover(session, obj)
+        }
+        // A web project (.aips) for Glimmer for the web, as File › Export Web Project does: layers kept where the web app has them.
+        if (obj["format"] as? String)?.lowercased() == "aips" {
+            if let extra = ["quality", "maxSide", "maxBytes", "size"].first(where: { obj[$0] != nil }) {
+                throw APIError.badRequest("format aips takes no \(extra): it keeps the layers at the document's size.")
+            }
+            guard let metal = MetalContext.shared else { throw APIError.internalError("No Metal GPU available.") }
+            let snapshot = session.state
+            let data = try await detachedWork { try AipsExporter.exportProject(snapshot, context: metal) }
+            return Response(status: 200, contentType: "application/json", body: data)
         }
         #if GLIMMER_PSD
         // A Photoshop file with the layers. What is not written as it is comes back in a header, as JSON.

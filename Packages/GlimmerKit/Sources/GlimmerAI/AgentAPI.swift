@@ -287,7 +287,7 @@ public enum AgentAPI {
                            "description": "Optional. podcast-cover: square cover art in podcast sizes (format jpeg by default, or png)."],
                 "size": ["type": "integer", "enum": [3000, 1400],
                          "description": "Optional, with preset. Side in pixels. Default 3000, or 1400 when 3000 can't meet maxBytes."],
-                "format": format,
+                "format": format.merging(["enum": formats + ["aips"], "description": "Optional. Default png. aips: a web project for Glimmer for the web (JSON, the layers kept), with no quality, maxSide or maxBytes."]) { $1 },
                 "quality": ["type": "number", "minimum": 0.05, "maximum": 1, "description": "Optional. JPEG, HEIC and WebP quality."],
                 "maxSide": maxSide,
                 "maxBytes": ["type": "integer", "minimum": 1000, "description": "Optional. Largest file size in bytes (JPEG, HEIC, WebP)."],
@@ -448,7 +448,7 @@ public enum AgentAPI {
         | POST | `/api/v1/documents/{id}/layers` | Add an image as a new layer (`add_image`). Body: the image's bytes, as when you open a document, or JSON `{"fromDocument": "<id>"}` to use another open document's picture. Query: `name`; `fit` against the canvas (`contain`, the default: scaled down to fit inside it, never up; `cover`: scaled to cover it; `none`: its own size); `x`, `y`: where its top-left goes after fitting (default: centered); `smartObject=true\\|false`. Answers 201 with `{"layer": {"id", "name", "bounds"}, "document": …}`. One undo step. |
         | POST | `/api/v1/documents/{id}/undo` | Undo the last change (a whole `steps` request counts as one; the selection goes back too). Answers `{"undone": "<name of the change>", "document": …}`; a steps request is named `Agent Edit`. |
         | POST | `/api/v1/documents/{id}/redo` | Redo. Answers `{"redone": "<name>", "document": …}`. |
-        | POST | `/api/v1/documents/{id}/export` | The finished image as bytes. Body: `{"format": "png\\|jpeg\\|heic\\|tiff\\|webp", "quality": 0.9, "maxSide": 2048, "maxBytes": 500000}`; all optional (PNG by default). `"preset": "podcast-cover"` with `"size": 3000\\|1400` gives square cover art (see Export size limits). |
+        | POST | `/api/v1/documents/{id}/export` | The finished image as bytes. Body: `{"format": "png\\|jpeg\\|heic\\|tiff\\|webp", "quality": 0.9, "maxSide": 2048, "maxBytes": 500000}`; all optional (PNG by default). `"preset": "podcast-cover"` with `"size": 3000\\|1400` gives square cover art (see Export size limits). `"format": "aips"` gives a web project for Glimmer for the web (JSON, layers kept), as **File › Export Web Project (.aips)…** does. |
 
         Document ids are stable while the window is open. Use `GET /api/v1/documents` to find documents the user opened.
 

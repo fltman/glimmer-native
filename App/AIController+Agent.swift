@@ -596,6 +596,8 @@ extension AIController {
             editImage(instruction: step.string("instruction") ?? "")
         case "generate_layer":
             generate(prompt: step.string("prompt") ?? "", negative: "", width: s.state.width, height: s.state.height)
+        case "match_color":
+            try performMatchColor(step)
         case "auto_enhance":
             try await performAutoEnhance()
         case "auto_color":
@@ -653,6 +655,10 @@ extension AIController {
                 $0.id.uuidString.caseInsensitiveCompare(key) == .orderedSame || $0.name.caseInsensitiveCompare(key) == .orderedSame
             }) else { throw StepError("No layer named “\(key)”.") }
             s.setActiveLayer(layer.id)
+        case "add_shape":
+            try performAddShape(step)
+        case "add_fill_layer":
+            try performAddFillLayer(step)
         case "new_layer":
             s.perform(.newLayer)
             if let name = step.string("name"), let id = s.state.activeLayerID { s.rename(id, to: name) }

@@ -250,6 +250,10 @@ public enum AgentPlanner {
         AgentOp("generate_layer", "Generate a new image from a text prompt as a new layer.", [
             AgentParam("prompt", "string", "What to generate."),
         ], aiJob: true),
+        AgentOp("match_color", "Give the active pixel layer the colors and tones of another open document, like Match Color… in the AI panel (on-device, free). The result is a new layer above, named “… (matched)”; the original stays. Runs as a short job.", [
+            AgentParam("reference", "string", "The other open document's id (GET /api/v1/documents) or name. Not this document."),
+            AgentParam("strength", "number", "Optional. 0…1, how far to go (default 1)."),
+        ]),
         AgentOp("auto_enhance", "Automatic tone and color correction (on-device, free, instant) as editable adjustment layers. A good first step for \"fix\", \"improve\" or \"make it look better\" before any creative changes."),
         AgentOp("auto_color", "Neutralize a color cast (on-device, free) with a Color Balance layer. For \"too yellow/blue/green\", \"fix the white balance\"."),
         AgentOp("select_sky", "Select the sky (on-device, free). Use before replacing or adjusting the sky."),
@@ -286,6 +290,32 @@ public enum AgentPlanner {
         ]),
         AgentOp("select_layer", "Make a layer the active one, so the following steps act on it. New layers become active by themselves.", [
             AgentParam("name", "string", "The layer's name (not case-sensitive; the topmost match wins) or its id."),
+        ]),
+        AgentOp("add_fill_layer", "Add a fill layer above the active layer, like Layer › New Fill Layer (Solid Color, Gradient, Pattern) or a drag of the Gradient tool: it fills the canvas, stays editable and can be masked. One undo step.", [
+            AgentParam("type", "string", "Which fill.", options: ["solid", "gradient", "pattern"]),
+            AgentParam("color", "string", "Optional. #RRGGBB: the solid color, the gradient's start, or the pattern's marks (default the foreground color)."),
+            AgentParam("color2", "string", "Optional. #RRGGBB: the gradient's end or the pattern's background (default the background color)."),
+            AgentParam("style", "string", "Optional, gradient. linear (default) or radial.", options: GradientStyle.allCases.map(\.rawValue)),
+            AgentParam("x1", "number", "Optional, gradient. Where it starts, in document pixels (default: the left edge, middle height; for radial the center)."),
+            AgentParam("y1", "number", "Optional, gradient."),
+            AgentParam("x2", "number", "Optional, gradient. Where it ends (default: the right edge, middle height)."),
+            AgentParam("y2", "number", "Optional, gradient."),
+            AgentParam("pattern", "string", "Optional, pattern. Which pattern (default checkerboard).", options: PatternKind.allCases.map(\.rawValue)),
+            AgentParam("scale", "number", "Optional, pattern. Size of one repeat in pixels, 4…512 (default 32)."),
+            AgentParam("name", "string", "Optional. The layer's name."),
+        ]),
+        AgentOp("add_shape", "Draw a shape as a new layer, like a drag of the Shape tool: a solid color layer with the shape as its vector mask, so it stays recolorable, scalable and editable with the pen. The box is from (x, y) with width and height; a line goes from (x, y) to (x + width, y + height). One undo step.", [
+            AgentParam("shape", "string", "Which shape.", options: ["rectangle", "roundedRectangle", "ellipse", "line"]),
+            AgentParam("x", "number", "Left edge (or the line's start), document pixels."),
+            AgentParam("y", "number", "Top edge (or the line's start)."),
+            AgentParam("width", "number", "Width (for a line: how far right it goes; may be negative)."),
+            AgentParam("height", "number", "Height (for a line: how far down it goes; may be negative)."),
+            AgentParam("color", "string", "Optional. #RRGGBB fill (default the foreground color)."),
+            AgentParam("cornerRadius", "number", "Optional, roundedRectangle. Pixels (default 16)."),
+            AgentParam("lineWidth", "number", "Optional, line. Pixels (default 4)."),
+            AgentParam("strokeColor", "string", "Optional. #RRGGBB outline, as an editable stroke style; needs strokeWidth."),
+            AgentParam("strokeWidth", "number", "Optional. Outline width in pixels, 1…200 (default none)."),
+            AgentParam("name", "string", "Optional. The layer's name."),
         ]),
         AgentOp("new_layer", "Add an empty pixel layer.", [AgentParam("name", "string", "Optional layer name.")]),
         AgentOp("transform_layer", "Move, scale, rotate, skew or distort a layer or a group, like Free Transform. To only move a layer, give moveX and/or moveY. The step's info gives the layer's bounds afterwards. Text stays editable for scale, rotation and skew; corners (distort or perspective) would turn text into pixels and are refused unless allowRasterize is true. One undo step.", [
