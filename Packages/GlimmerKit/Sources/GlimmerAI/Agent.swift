@@ -241,7 +241,7 @@ public enum AgentPlanner {
         AgentOp("add_text", "Add a one-line text layer above the active layer (it doesn't wrap: a long text at a big size runs past the canvas, so check the bounds in the step's info and lower size if needed). Place it with position, or exactly with x and y; move it later with transform_layer (moveX, moveY). The step's info gives the new layer's id and bounds.", [
             AgentParam("text", "string", "The text."),
             AgentParam("color", "string", "#RRGGBB color (optional, default the foreground color)."),
-            AgentParam("size", "number", "Font size in pixels (optional; default ~8% of the image height)."),
+            AgentParam("size", "number", "Font size in pixels, 1…2000 (optional; default ~8% of the image height).", range: 1...2000),
             AgentParam("bold", "boolean", "Optional. true for bold text."),
             AgentParam("fontName", "string", "Optional. PostScript font name, e.g. Georgia-Bold (default Helvetica Neue)."),
             AgentParam("position", "string", "Optional. Centered horizontally; top and bottom leave 8 % of the image height to the edge; center is the default.", options: ["top", "center", "bottom"]),
@@ -256,7 +256,7 @@ public enum AgentPlanner {
         ], aiJob: true),
         AgentOp("match_color", "Give the active pixel layer the colors and tones of another open document, like Match Color… in the AI panel (on-device, free). The result is a new layer above, named “… (matched)”; the original stays. Runs as a short job.", [
             AgentParam("reference", "string", "The other open document's id (GET /api/v1/documents) or name. Not this document."),
-            AgentParam("strength", "number", "Optional. 0…1, how far to go (default 1)."),
+            AgentParam("strength", "number", "Optional. 0…1, how far to go (default 1).", range: 0...1),
         ]),
         AgentOp("lens_blur", "Blur the image by depth, as a camera lens would (on-device, free), like Lens Blur in the AI panel: what is at the focus distance stays sharp, the rest blurs more the further it is from it. The result is a new layer above. Needs the Depth Anything model: without it the step is refused with reason model_missing and the model's id (see GET /api/v1/requirements). Runs as a short job.", [
             AgentParam("focus", "number", "Optional. What stays sharp: 0 far … 1 near (default 0.8, the near subject).", range: 0...1),
@@ -276,14 +276,14 @@ public enum AgentPlanner {
             AgentParam("mode", "string", "fill replaces with the prompt; remove erases an object.", options: ["fill", "remove"]),
         ], aiJob: true),
         AgentOp("upscale", "Upscale the whole image.", [
-            AgentParam("scale", "number", "2 or 4 (on-device Real-ESRGAN, free)."),
+            AgentParam("scale", "number", "2 or 4 (on-device Real-ESRGAN, free).", range: 2...4),
         ], ),
         AgentOp("fill", "Fill the selection (or the whole active layer) with a color.", [
             AgentParam("color", "string", "#RRGGBB or #RRGGBBAA."),
         ]),
         AgentOp("fill_pattern", "Fill the selection (or the whole active pixel layer) with a pattern, like Edit › Fill with Pattern. One undo step.", [
             AgentParam("pattern", "string", "Which pattern.", options: PatternKind.allCases.map(\.rawValue)),
-            AgentParam("scale", "number", "Optional. Size of one repeat in pixels, 4…512 (default 32)."),
+            AgentParam("scale", "number", "Optional. Size of one repeat in pixels, 4…512 (default 32).", range: 4...512),
             AgentParam("color", "string", "Optional. #RRGGBB for the pattern's marks; default the foreground color."),
             AgentParam("background", "string", "Optional. #RRGGBB between the marks; default the background color."),
         ]),
@@ -293,9 +293,9 @@ public enum AgentPlanner {
         AgentOp("select_all", "Select the whole canvas."),
         AgentOp("deselect", "Clear the selection."),
         AgentOp("invert_selection", "Invert the selection."),
-        AgentOp("feather_selection", "Soften the selection edge.", [AgentParam("radius", "number", "Pixels.")]),
-        AgentOp("expand_selection", "Grow the selection outward, like Select › Expand…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0.")]),
-        AgentOp("contract_selection", "Shrink the selection inward, like Select › Contract…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0.")]),
+        AgentOp("feather_selection", "Soften the selection edge.", [AgentParam("radius", "number", "Pixels, more than 0, at most 1000.", range: 0.01...1000)]),
+        AgentOp("expand_selection", "Grow the selection outward, like Select › Expand…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0, at most 1000.", range: 0.01...1000)]),
+        AgentOp("contract_selection", "Shrink the selection inward, like Select › Contract…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0, at most 1000.", range: 0.01...1000)]),
         AgentOp("load_channel", "Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.", [
             AgentParam("channel", "string", "Which channel.", options: ["rgb", "red", "green", "blue", "alpha"]),
         ]),
@@ -312,7 +312,7 @@ public enum AgentPlanner {
             AgentParam("x2", "number", "Optional, gradient. Where it ends (default: the right edge, middle height)."),
             AgentParam("y2", "number", "Optional, gradient."),
             AgentParam("pattern", "string", "Optional, pattern. Which pattern (default checkerboard).", options: PatternKind.allCases.map(\.rawValue)),
-            AgentParam("scale", "number", "Optional, pattern. Size of one repeat in pixels, 4…512 (default 32)."),
+            AgentParam("scale", "number", "Optional, pattern. Size of one repeat in pixels, 4…512 (default 32).", range: 4...512),
             AgentParam("name", "string", "Optional. The layer's name."),
         ]),
         AgentOp("add_shape", "Draw a shape as a new layer, like a drag of the Shape tool: a solid color layer with the shape as its vector mask, so it stays recolorable, scalable and editable with the pen. The box is from (x, y) with width and height; a line goes from (x, y) to (x + width, y + height). One undo step.", [
@@ -322,10 +322,10 @@ public enum AgentPlanner {
             AgentParam("width", "number", "Width (for a line: how far right it goes; may be negative)."),
             AgentParam("height", "number", "Height (for a line: how far down it goes; may be negative)."),
             AgentParam("color", "string", "Optional. #RRGGBB fill (default the foreground color)."),
-            AgentParam("cornerRadius", "number", "Optional, roundedRectangle. Pixels (default 16)."),
-            AgentParam("lineWidth", "number", "Optional, line. Pixels (default 4)."),
+            AgentParam("cornerRadius", "number", "Optional, roundedRectangle. Pixels, 0…10000 (default 16).", range: 0...10000),
+            AgentParam("lineWidth", "number", "Optional, line. Pixels, 1…1000 (default 4).", range: 1...1000),
             AgentParam("strokeColor", "string", "Optional. #RRGGBB outline, as an editable stroke style; needs strokeWidth."),
-            AgentParam("strokeWidth", "number", "Optional. Outline width in pixels, 1…200 (default none)."),
+            AgentParam("strokeWidth", "number", "Optional. Outline width in pixels, 1…200 (default none; 0 is none).", range: 0...200),
             AgentParam("name", "string", "Optional. The layer's name."),
         ]),
         AgentOp("add_path", "Make a vector path from points, as the Pen tool does with clicks (straight segments). It appears in the Paths panel and becomes the chosen path. One undo step. The step's info gives its id.", [
@@ -340,7 +340,7 @@ public enum AgentPlanner {
         AgentOp("stroke_path", "Paint along a path with the brush on the active pixel layer, like Stroke in the Paths panel. One undo step.", [
             AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one."),
             AgentParam("color", "string", "Optional. #RRGGBB (default the foreground color)."),
-            AgentParam("width", "number", "Optional. Brush size in pixels, 1…500 (default the brush's)."),
+            AgentParam("width", "number", "Optional. Brush size in pixels, 1…500 (default the brush's).", range: 1...500),
         ]),
         AgentOp("path_to_selection", "Load a path as the selection, like Selection in the Paths panel. Replaces the selection. One undo step.", [AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one.")]),
         AgentOp("rename_path", "Rename a path. One undo step.", [AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one."), AgentParam("name", "string", "The new name.")]),
@@ -348,7 +348,7 @@ public enum AgentPlanner {
         AgentOp("type_on_path", "Add a text layer whose words follow a path, like Type on Path in the Paths panel. It stays editable text. One undo step.", [
             AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one."),
             AgentParam("text", "string", "The words. Not empty."),
-            AgentParam("size", "number", "Optional. Font size in pixels (default the Type tool's)."),
+            AgentParam("size", "number", "Optional. Font size in pixels, 1…2000 (default the Type tool's).", range: 1...2000),
             AgentParam("color", "string", "Optional. #RRGGBB (default the foreground color)."),
             AgentParam("fontName", "string", "Optional. PostScript font name (default the Type tool's)."),
         ]),
@@ -412,17 +412,17 @@ public enum AgentPlanner {
         ]),
         AgentOp("set_layer", "Change a layer's opacity, blend mode, visibility or name. One undo step.", [
             AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
-            AgentParam("opacity", "number", "Optional. 0…1, as GET document reports it."),
+            AgentParam("opacity", "number", "Optional. 0…1, as GET document reports it.", range: 0...1),
             AgentParam("blendMode", "string", "Optional. The blend mode id, as GET document reports it (pass-through for groups only).", options: BlendMode.allCases.map(\.rawValue)),
             AgentParam("visible", "boolean", "Optional. Show or hide the layer."),
             AgentParam("name", "string", "Optional. The new name."),
         ]),
         AgentOp("add_waveform", "Draw the waveform of the sound open in Jämmer (the series' audio editor, a separate app) as a new shape layer, for a cover or poster. It stays a vector shape the user can recolor, move and style.", [
             AgentParam("style", "string", "Optional. bars (default) or wave (one outline).", options: SiblingWaveform.Style.allCases.map(\.rawValue)),
-            AgentParam("bars", "number", "Optional. How many bars, 16–400 (default 64)."),
+            AgentParam("bars", "number", "Optional. How many bars, 16–400 (default 64).", range: 16...400),
             AgentParam("color", "string", "Optional. #RRGGBB; default the foreground color."),
-            AgentParam("height", "number", "Optional. Share of the canvas height, 0.05–1 (default 0.3)."),
-            AgentParam("width", "number", "Optional. Share of the canvas width, 0.1–1 (default 0.8)."),
+            AgentParam("height", "number", "Optional. Share of the canvas height, 0.05–1 (default 0.3).", range: 0.05...1),
+            AgentParam("width", "number", "Optional. Share of the canvas width, 0.1–1 (default 0.8).", range: 0.1...1),
             AgentParam("position", "string", "Optional. center (default), top or bottom.", options: ["center", "top", "bottom"]),
             AgentParam("document", "string", "Optional. The Jämmer document id or name; default the one in front."),
         ]),
@@ -437,14 +437,14 @@ public enum AgentPlanner {
         #if GLIMMER_RAW
         list.append(AgentOp("develop_raw", "Develop a RAW layer again from its camera file with other settings (on-device, free): brighter or darker, warmer or cooler, lifted shadows. Only for a layer that was opened from a RAW file (its `raw` in the document's layers); for any other layer use add_adjustment. Only the values given change. One undo step. Refused with the allowed range when a value is outside it, and by name for a control the file doesn't have: `GET /documents/{id}/layers/{layer}/raw/info` says what the file allows and what the settings are now.", [
             AgentParam("target", "string", "Optional. The RAW layer's id or name (default: the active layer)."),
-            AgentParam("exposure", "number", "Optional. Stops added to the file's own exposure, -5…5; 1 is twice as bright."),
-            AgentParam("temperature", "number", "Optional. White balance in kelvin, 2000…50000. A higher number makes the picture warmer (more yellow), a lower one cooler (more blue)."),
-            AgentParam("tint", "number", "Optional. -150…150; negative is greener, positive more magenta."),
-            AgentParam("shadows", "number", "Optional. 0…2; 1 leaves the shadows as they are, more lifts them."),
-            AgentParam("contrast", "number", "Optional. 0…1, where the file has the control."),
-            AgentParam("sharpness", "number", "Optional. 0…1, where the file has the control."),
-            AgentParam("luminanceNoise", "number", "Optional. Noise reduction, 0…1, where the file has the control."),
-            AgentParam("colorNoise", "number", "Optional. Color noise reduction, 0…1, where the file has the control."),
+            AgentParam("exposure", "number", "Optional. Stops added to the file's own exposure, -5…5; 1 is twice as bright.", range: -5...5),
+            AgentParam("temperature", "number", "Optional. White balance in kelvin, 2000…50000. A higher number makes the picture warmer (more yellow), a lower one cooler (more blue).", range: 2000...50000),
+            AgentParam("tint", "number", "Optional. -150…150; negative is greener, positive more magenta.", range: -150...150),
+            AgentParam("shadows", "number", "Optional. 0…2; 1 leaves the shadows as they are, more lifts them.", range: 0...2),
+            AgentParam("contrast", "number", "Optional. 0…1, where the file has the control.", range: 0...1),
+            AgentParam("sharpness", "number", "Optional. 0…1, where the file has the control.", range: 0...1),
+            AgentParam("luminanceNoise", "number", "Optional. Noise reduction, 0…1, where the file has the control.", range: 0...1),
+            AgentParam("colorNoise", "number", "Optional. Color noise reduction, 0…1, where the file has the control.", range: 0...1),
             AgentParam("highlightRecovery", "boolean", "Optional. Recover detail in blown highlights (on by default), where the file has the switch."),
             AgentParam("lensCorrection", "boolean", "Optional. Use the lens correction stored in the file, where there is one. It reshapes the whole picture a little, not only the corners."),
             AgentParam("asShot", "boolean", "Optional. true first goes back to the camera's white balance and the standard values; other values given in the same step are then applied."),
@@ -454,7 +454,7 @@ public enum AgentPlanner {
         #if GLIMMER_HEAL
         list.append(AgentOp("heal_selection", "Fill the SELECTED area from what surrounds it, to take out a blemish, a wire or a small object (on-device, free, no model). Requires a selection. Copies existing image, so it suits areas up to about 120 px across on texture or even surfaces; larger areas are refused with reason area_too_large unless allowLarge is true. The step's info gives the method used, the pixels filled, the area's width at its thickest and the layer. One undo step; the selection stays.", [
             AgentParam("method", "string", "Optional. auto (default) picks; smooth suits thin lines and even areas; texture copies patches of the surroundings.", options: ["auto", "smooth", "texture"]),
-            AgentParam("expand", "number", "Optional. Pixels the selection is grown by first, 0–50 (default 3), so the object's edge and halo go with it."),
+            AgentParam("expand", "number", "Optional. Pixels the selection is grown by first, 0–50 (default 3), so the object's edge and halo go with it.", range: 0...50),
             AgentParam("sampleAllLayers", "boolean", "Optional. true (default): reads what is visible and puts the fill in a new layer named Heal above the active layer. false: reads and changes the active pixel layer itself."),
             AgentParam("allowLarge", "boolean", "Optional. true fills an area over about 120 px across anyway; the result may smear or repeat (info.quality is then may_repeat)."),
         ]))

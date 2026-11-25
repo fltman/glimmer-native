@@ -286,7 +286,7 @@ Add a one-line text layer above the active layer (it doesn't wrap: a long text a
 |---|---|---|
 | `text` | string | Required. The text. |
 | `color` | string | #RRGGBB color (optional, default the foreground color). |
-| `size` | number | Font size in pixels (optional; default ~8% of the image height). |
+| `size` | number | Font size in pixels, 1…2000 (optional; default ~8% of the image height). |
 | `bold` | boolean | Optional. true for bold text. |
 | `fontName` | string | Optional. PostScript font name, e.g. Georgia-Bold (default Helvetica Neue). |
 | `position` | string | Optional. Centered horizontally; top and bottom leave 8 % of the image height to the edge; center is the default. One of: `top`, `center`, `bottom` |
@@ -439,7 +439,7 @@ Soften the selection edge.
 
 | Param | Type | Description |
 |---|---|---|
-| `radius` | number | Required. Pixels. |
+| `radius` | number | Required. Pixels, more than 0, at most 1000. |
 
 ### `expand_selection`
 
@@ -447,7 +447,7 @@ Grow the selection outward, like Select › Expand…. One undo step.
 
 | Param | Type | Description |
 |---|---|---|
-| `radius` | number | Required. Pixels, more than 0. |
+| `radius` | number | Required. Pixels, more than 0, at most 1000. |
 
 ### `contract_selection`
 
@@ -455,7 +455,7 @@ Shrink the selection inward, like Select › Contract…. One undo step.
 
 | Param | Type | Description |
 |---|---|---|
-| `radius` | number | Required. Pixels, more than 0. |
+| `radius` | number | Required. Pixels, more than 0, at most 1000. |
 
 ### `load_channel`
 
@@ -503,10 +503,10 @@ Draw a shape as a new layer, like a drag of the Shape tool: a solid color layer 
 | `width` | number | Required. Width (for a line: how far right it goes; may be negative). |
 | `height` | number | Required. Height (for a line: how far down it goes; may be negative). |
 | `color` | string | Optional. #RRGGBB fill (default the foreground color). |
-| `cornerRadius` | number | Optional, roundedRectangle. Pixels (default 16). |
-| `lineWidth` | number | Optional, line. Pixels (default 4). |
+| `cornerRadius` | number | Optional, roundedRectangle. Pixels, 0…10000 (default 16). |
+| `lineWidth` | number | Optional, line. Pixels, 1…1000 (default 4). |
 | `strokeColor` | string | Optional. #RRGGBB outline, as an editable stroke style; needs strokeWidth. |
-| `strokeWidth` | number | Optional. Outline width in pixels, 1…200 (default none). |
+| `strokeWidth` | number | Optional. Outline width in pixels, 1…200 (default none; 0 is none). |
 | `name` | string | Optional. The layer's name. |
 
 ### `add_path`
@@ -571,7 +571,7 @@ Add a text layer whose words follow a path, like Type on Path in the Paths panel
 |---|---|---|
 | `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
 | `text` | string | Required. The words. Not empty. |
-| `size` | number | Optional. Font size in pixels (default the Type tool's). |
+| `size` | number | Optional. Font size in pixels, 1…2000 (default the Type tool's). |
 | `color` | string | Optional. #RRGGBB (default the foreground color). |
 | `fontName` | string | Optional. PostScript font name (default the Type tool's). |
 

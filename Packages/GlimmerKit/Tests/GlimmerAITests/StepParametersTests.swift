@@ -26,6 +26,39 @@ import GlimmerCore
         #expect(StepParameters.stray(in: AgentStep(op: "flimmer_add_clip", params: ["anything": .number(1)])) == nil)
     }
 
+    /// Numbers whose limits depend on the document (positions, sizes against the canvas, characters in a text) or
+    /// that any value suits (a rotation): their step checks them. Every other number declares its range, which is
+    /// published and checked before anything else about the step (series order, 2026-11-25).
+    static let boundedByTheirStep: Set<String> = [
+        "add_text.x", "add_text.y", "add_fill_layer.x1", "add_fill_layer.y1", "add_fill_layer.x2", "add_fill_layer.y2",
+        "add_shape.x", "add_shape.y", "add_shape.width", "add_shape.height",
+        "transform_layer.scaleX", "transform_layer.scaleY", "transform_layer.degrees", "transform_layer.moveX", "transform_layer.moveY",
+        "transform_layer.skewX", "transform_layer.skewY", "style_text.from", "style_text.length", "style_text.size",
+        "crop.x", "crop.y", "crop.width", "crop.height", "resize_image.width", "resize_image.height", "resize_image.scale",
+        "resize_canvas.width", "resize_canvas.height", "select_rect.x", "select_rect.y", "select_rect.width", "select_rect.height", "select_rect.feather",
+    ]
+
+    @Test func everyNumberHasARangeOrItsStepChecksIt() throws {
+        var ranged = 0
+        for op in AgentPlanner.ops {
+            for p in op.params where p.type == "number" {
+                let key = "\(op.name).\(p.name)"
+                if let range = p.range {
+                    ranged += 1
+                    #expect(!Self.boundedByTheirStep.contains(key), "\(key) has a range and is in the list too")
+                    #expect(StepParameters.outOfRange(in: AgentStep(op: op.name, params: [p.name: .number(range.upperBound + 1)])) != nil, "\(key)")
+                    // Published as minimum and maximum.
+                    let schema = AgentAPI.operations.first { $0["name"] as? String == op.name }
+                    let prop = ((schema?["params"] as? [String: Any])?["properties"] as? [String: Any])?[p.name] as? [String: Any]
+                    #expect(prop?["minimum"] as? Double == range.lowerBound && prop?["maximum"] as? Double == range.upperBound, "\(key) published")
+                } else {
+                    #expect(Self.boundedByTheirStep.contains(key), "\(key) has no range and isn't in boundedByTheirStep")
+                }
+            }
+        }
+        #expect(ranged >= 25)
+    }
+
     @Test func theNestedSettingsAreCheckedAgainstTheirKind() {
         var checked = 0
         func walk(_ op: String, _ types: [String]) {
