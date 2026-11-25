@@ -93,6 +93,8 @@ The active layer must be a pixel layer or a smart object. Remove Background does
 3. Turn on **Show depth map** to see what Glimmer estimated. White is near and black is far. Turn it off to see the blur again.
 4. Click **Apply** (Return) to keep the blur, or **Cancel** (Esc) to throw it away.
 
+Double-click a slider's name or value, or Option-click it, to put it back to its default.
+
 Apply adds the blurred image as a new layer named **Lens Blur**, in one undo step. The layers underneath stay as they were.
 
 Glimmer remembers the depth map for the image. As long as you don't change the image, the next preview starts right away.

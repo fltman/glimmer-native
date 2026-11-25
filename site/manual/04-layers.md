@@ -202,7 +202,7 @@ Each is one undo step, and the merged pixels look as the layers did.
 
 Layer styles add shadows, glows, outlines and color overlays around a layer's content. They follow the layer as you move or edit it. Styles show on pixel, text and smart object layers and around the outline of shape layers.
 
-Choose **Layer › Layer Style…**, or click **fx** in the Layers panel, to open the Layer Style sheet. Turn on an effect with its switch to see its settings. The canvas shows your changes as you make them. Click **OK** to keep them as one step in the history, or **Cancel** to put the layer back as it was.
+Choose **Layer › Layer Style…**, or click **fx** in the Layers panel, to open the Layer Style sheet. Turn on an effect with its switch to see its settings. The canvas shows your changes as you make them. Double-click a slider's name or value, or Option-click the slider, to put it back to the effect's default. Click **OK** to keep them as one step in the history, or **Cancel** to put the layer back as it was.
 
 ### Drop Shadow
 
