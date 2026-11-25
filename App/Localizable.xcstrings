@@ -14956,6 +14956,336 @@
           }
         }
       }
+    },
+    "I couldn't plan that: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag kunde inte planera det: %@"
+          }
+        }
+      }
+    },
+    "Stopped. Nothing was changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppat. Inget ändrades."
+          }
+        }
+      }
+    },
+    "Stop planning (Esc). Nothing has been changed yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppa planeringen (Esc). Inget har ändrats än."
+          }
+        }
+      }
+    },
+    "Select a layer first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett lager först."
+          }
+        }
+      }
+    },
+    "This works on a pixel layer. Rasterize the layer first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här fungerar på ett pixellager. Rastrera lagret först."
+          }
+        }
+      }
+    },
+    "Make a selection first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör en markering först."
+          }
+        }
+      }
+    },
+    "The layer is empty.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret är tomt."
+          }
+        }
+      }
+    },
+    "No filter has been applied yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inget filter har använts än."
+          }
+        }
+      }
+    },
+    "The layer is already at the top.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret ligger redan överst."
+          }
+        }
+      }
+    },
+    "The layer is already at the bottom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret ligger redan underst."
+          }
+        }
+      }
+    },
+    "Select a group to ungroup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj en grupp att dela upp."
+          }
+        }
+      }
+    },
+    "The bottom layer has nothing below it to clip to.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det understa lagret har inget under sig att klippas mot."
+          }
+        }
+      }
+    },
+    "The layer already has a mask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret har redan en mask."
+          }
+        }
+      }
+    },
+    "The layer has no mask.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret har ingen mask."
+          }
+        }
+      }
+    },
+    "Only a pixel layer with content or a text layer can become a smart object.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bara ett pixellager med innehåll eller ett textlager kan bli ett smart objekt."
+          }
+        }
+      }
+    },
+    "The layer is already pixels.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret består redan av pixlar."
+          }
+        }
+      }
+    },
+    "An adjustment layer can't be rasterized.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett justeringslager kan inte rastreras."
+          }
+        }
+      }
+    },
+    "An export is already running.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En export pågår redan."
+          }
+        }
+      }
+    },
+    "Open or make an image first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna eller skapa en bild först."
+          }
+        }
+      }
+    },
+    "The active layer wasn't opened from a RAW file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det aktiva lagret öppnades inte från en RAW-fil."
+          }
+        }
+      }
+    },
+    "This document didn't come from a Photoshop file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumentet kom inte från en Photoshop-fil."
+          }
+        }
+      }
+    },
+    "This kind of layer can't be transformed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här sortens lager kan inte omformas."
+          }
+        }
+      }
+    },
+    "There are no guides.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns inga stödlinjer."
+          }
+        }
+      }
+    },
+    "Fewer than two layers are visible.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Färre än två lager är synliga."
+          }
+        }
+      }
+    },
+    "The image is already one layer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilden består redan av ett lager."
+          }
+        }
+      }
+    },
+    "There is no layer below to merge with.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns inget lager under att sammanfoga med."
+          }
+        }
+      }
+    },
+    "Both layers must be visible.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Båda lagren måste vara synliga."
+          }
+        }
+      }
+    },
+    "The layer below is an adjustment layer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret under är ett justeringslager."
+          }
+        }
+      }
+    },
+    "The layer below is clipped.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret under är klippt."
+          }
+        }
+      }
+    },
+    "The layer below doesn't use the Normal blend mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret under använder inte blandningsläget Normal."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

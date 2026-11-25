@@ -1049,7 +1049,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             }
             item.representedObject = id.rawValue
             item.target = self
-            item.isEnabled = session.canPerform(id)
+            let available = session.availability(id)
+            item.isEnabled = available.enabled
+            item.toolTip = available.reason   // why it is dimmed
             menu.addItem(item)
         }
         return menu

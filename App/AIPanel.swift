@@ -229,8 +229,13 @@ private struct AssistantView: View {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text("Planning…").font(.callout).foregroundStyle(.secondary)
+                    Spacer()
+                    // A slow or stuck request can always be stopped (SIBLINGS.md, "Komfort"); Esc does the same.
+                    Button("Stop") { ai.stopPlanning() }
+                        .controlSize(.small)
+                        .keyboardShortcut(.cancelAction)
+                        .help("Stop planning (Esc). Nothing has been changed yet.")
                 }
-                .accessibilityElement(children: .combine)
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("e.g. make the sky a warm sunset — or: add a red bird", text: $text, axis: .vertical)

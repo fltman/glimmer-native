@@ -39,6 +39,10 @@ The search is fuzzy. The letters you type must appear in order, but not next to 
 
 When Glimmer runs in Swedish, the Swedish titles are searchable too, alongside the English ones. Typing "webben" finds Export for Web….
 
+### Commands that can't run now
+
+A command that can't run now is dimmed, with a line under it that says why ("Make a selection first.", "The layer below is an adjustment layer."). Choosing it shows the same reason and leaves the palette open. The menu bar and the context menus give the same reason as the dimmed item's tooltip.
+
 ### Recents and frequently used items
 
 With nothing typed, the palette lists the six items you used most recently.
@@ -63,6 +67,10 @@ Type what you want in the field and press Enter, or click **Send** (⌘↩). You
 The assistant uses the text model you chose in **Settings › AI**. It needs a key for the text service (OpenRouter unless you chose another; none for a model in Ollama on your Mac), and each request to a service costs money. See [AI with OpenRouter](11-ai-with-openrouter.md). Simple one-command requests can run on your Mac for free first, with Apple Intelligence. See [Simple requests with Apple Intelligence](10-on-device-intelligence.md#simple-requests-with-apple-intelligence).
 
 The assistant remembers the last few turns of the conversation, so you can follow up with "a bit less" or "now add a title".
+
+### Stopping
+
+While the assistant is planning, **Stop** (or Esc) stops the request; nothing has been changed yet. Text you type while it plans stays in the field. **Stop** on a running plan stops that plan and the AI jobs it started; a job you started yourself meanwhile goes on.
 
 ### Plans and steps
 

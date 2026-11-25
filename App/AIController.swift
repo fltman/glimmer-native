@@ -27,6 +27,8 @@ final class AIController {
         var mayHaveBeenCharged = false
         /// Why it failed, in the words an agent is told (English); `status` carries them in the person's language.
         var failureForAgent: String?
+        /// The assistant plan that started it, so Stop on that plan stops it and nothing else.
+        var planID: UUID?
         @ObservationIgnored var task: Task<Void, Never>?
     }
 
@@ -261,6 +263,7 @@ final class AIController {
         }
         var job = Job(title: title)
         job.paid = paid
+        job.planID = Self.currentPlanID
         let id = job.id
         job.task = Task { [weak self] in
             do {

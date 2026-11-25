@@ -100,9 +100,20 @@ enum Palette {
         case .ask(let q):
             ask(q, session: session)
         case .item(let item):
-            guard session.runPaletteItem(item) else { AppSound.beep(); return }
+            guard session.runPaletteItem(item) else {
+                // A command that can't run says why instead of beeping.
+                if let why = reason(row, session: session) { session.showToast(why) } else { AppSound.beep() }
+                return
+            }
             recordUse(item.id)
         }
+    }
+
+    /// Why a palette row's command can't run now, or nil.
+    @MainActor
+    static func reason(_ row: PaletteRow, session: EditorSession) -> String? {
+        guard case .item(let item) = row, case .command(let id) = item.action else { return nil }
+        return session.availability(id).reason
     }
 
     static let usageKey = "palette.usage"
@@ -138,11 +149,14 @@ enum Palette {
 struct PaletteRowView: View {
     let row: PaletteRow
     let selected: Bool
+    /// Why the command can't run now; the row is dimmed and says so (SIBLINGS.md, "Komfort").
+    var reason: String? = nil
 
     private var accessibilityText: Text {
         switch row {
         case .item(let item):
             var parts = [String(localized: String.LocalizationValue(item.title)), String(localized: String.LocalizationValue(item.subtitle))]
+            if let reason { parts.append(reason) }
             if case .command(let id) = item.action, let s = CommandRegistry.standard.descriptor(for: id)?.shortcut {
                 parts.append(s.display)
             }
@@ -163,7 +177,13 @@ struct PaletteRowView: View {
                     .lineLimit(1)
                     .frame(width: 92, alignment: .leading)
                 Image(systemName: Palette.symbol(item)).frame(width: 16).foregroundStyle(Theme.muted)
-                Text(LocalizedStringKey(item.title)).lineLimit(1)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(LocalizedStringKey(item.title)).lineLimit(1)
+                        .foregroundStyle(reason == nil ? .primary : .secondary)
+                    if let reason {
+                        Text(verbatim: reason).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
                 Spacer()
                 if case .command(let id) = item.action, let s = CommandRegistry.standard.descriptor(for: id)?.shortcut {
                     Text(s.display).font(.caption.monospaced()).foregroundStyle(Theme.muted)
@@ -220,7 +240,7 @@ struct CommandPalette: View {
                 ScrollView {
                     VStack(spacing: 2) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                            PaletteRowView(row: row, selected: index == selection)
+                            PaletteRowView(row: row, selected: index == selection, reason: Palette.reason(row, session: session))
                                 .onTapGesture { run(rows, index: index) }
                         }
                     }
@@ -248,6 +268,8 @@ struct CommandPalette: View {
     private func run(_ rows: [PaletteRow], index: Int) {
         guard rows.indices.contains(index) else { return }
         if case .ask = rows[index], !Palette.canAsk(session) { return }   // the palette stays open with the text
+        // A dimmed command says why, and the palette stays open for another choice.
+        if let why = Palette.reason(rows[index], session: session) { session.showToast(why); return }
         session.isPaletteOpen = false
         Palette.run(rows[index], session: session)
     }
@@ -332,7 +354,7 @@ struct Omnibar: View {
             if !rows.isEmpty {
                 VStack(spacing: 2) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        PaletteRowView(row: row, selected: index == selection)
+                        PaletteRowView(row: row, selected: index == selection, reason: Palette.reason(row, session: session))
                             .onTapGesture { run(row) }
                     }
                 }
@@ -388,6 +410,7 @@ struct Omnibar: View {
 
     private func run(_ row: PaletteRow) {
         if case .ask = row, !Palette.canAsk(session) { return }   // keeps the text in the bar
+        if let why = Palette.reason(row, session: session) { session.showToast(why); return }
         finish()
         Palette.run(row, session: session)
     }

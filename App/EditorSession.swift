@@ -533,86 +533,121 @@ final class EditorSession {
         return canPerform(id, in: probe)
     }
 
-    func canPerform(_ id: CommandID, in s: DocumentState) -> Bool {
+    func canPerform(_ id: CommandID, in s: DocumentState) -> Bool { availability(id, in: s).enabled }
+
+    /// Whether `id` can run, and if not, why, in the window's language (SIBLINGS.md, "Komfort": a disabled
+    /// command says why; after Jämmer ce38c13). The menus show the reason as the item's tooltip, ⌘K shows
+    /// it under a dimmed row, and a command that has become unavailable says it instead of beeping.
+    func availability(_ id: CommandID, onLayer layerID: UUID? = nil) -> (enabled: Bool, reason: String?) {
+        var probe = state
+        probe.activeLayerID = layerID ?? probe.activeLayerID
+        return availability(id, in: probe)
+    }
+
+    func availability(_ id: CommandID, in s: DocumentState) -> (enabled: Bool, reason: String?) {
         let path = s.path(of: s.activeLayerID)
         let layer = s.activeLayer
-        if id.adjustmentKind != nil { return true }
-        if id.filterKind != nil {
-            if case .smart? = layer?.content { return true }
-            return layer?.isRaster == true && !(layer?.tiles.isEmpty ?? true)
+        func no(_ reason: String) -> (Bool, String?) { (false, reason) }
+        let ok: (Bool, String?) = (true, nil)
+        let noLayer = String(localized: "Select a layer first.")
+        let pixelsOnly = String(localized: "This works on a pixel layer. Rasterize the layer first.")
+        let needsSelection = String(localized: "Make a selection first.")
+        func pixelLayerWithContent() -> (Bool, String?) {
+            guard let layer else { return no(noLayer) }
+            guard layer.isRaster else { return no(pixelsOnly) }
+            return layer.tiles.isEmpty ? no(String(localized: "The layer is empty.")) : ok
         }
-        if id == .liquify { return layer?.isRaster == true && !(layer?.tiles.isEmpty ?? true) }
+        if id.adjustmentKind != nil { return ok }
+        if id.filterKind != nil {
+            if case .smart? = layer?.content { return ok }
+            return pixelLayerWithContent()
+        }
+        if id == .liquify { return pixelLayerWithContent() }
         switch id {
         case .repeatFilter:
-            if case .smart? = layer?.content { return lastFilter != nil }
-            return lastFilter != nil && layer?.isRaster == true
+            guard lastFilter != nil else { return no(String(localized: "No filter has been applied yet.")) }
+            if case .smart? = layer?.content { return ok }
+            return layer?.isRaster == true ? ok : no(pixelsOnly)
         case .duplicateLayer, .deleteLayer, .groupLayers, .layerStyle:
-            return layer != nil
+            return layer != nil ? ok : no(noLayer)
         case .bringLayerForward, .bringLayerToFront:
-            guard let path else { return false }
-            return path.last! < s.children(of: Array(path.dropLast())).count - 1
+            guard let path else { return no(noLayer) }
+            return path.last! < s.children(of: Array(path.dropLast())).count - 1 ? ok : no(String(localized: "The layer is already at the top."))
         case .sendLayerBackward, .sendLayerToBack:
-            return (path?.last ?? 0) > 0
+            guard let path else { return no(noLayer) }
+            return path.last! > 0 ? ok : no(String(localized: "The layer is already at the bottom."))
         case .ungroupLayers:
-            return layer?.isGroup == true
+            return layer?.isGroup == true ? ok : no(String(localized: "Select a group to ungroup."))
         case .toggleClipping:
-            guard let path else { return false }
-            return layer?.isClipped == true || path.last! > 0
+            guard let path else { return no(noLayer) }
+            return layer?.isClipped == true || path.last! > 0 ? ok : no(String(localized: "The bottom layer has nothing below it to clip to."))
         case .addMaskRevealAll, .addMaskHideAll:
-            return layer != nil && layer?.mask == nil
+            guard let layer else { return no(noLayer) }
+            return layer.mask == nil ? ok : no(String(localized: "The layer already has a mask."))
         case .toggleMask, .deleteMask, .editMask:
-            return layer?.mask != nil
+            return layer?.mask != nil ? ok : no(String(localized: "The layer has no mask."))
         case .convertToSmartObject:
-            return (layer?.isRaster == true && !(layer?.tiles.isEmpty ?? true)) || layer?.isText == true
+            guard let layer else { return no(noLayer) }
+            return (layer.isRaster && !layer.tiles.isEmpty) || layer.isText ? ok : no(String(localized: "Only a pixel layer with content or a text layer can become a smart object."))
         case .rasterizeLayer:
-            guard let layer else { return false }
-            return !layer.isRaster && !layer.isAdjustment
-        case .export, .exportPNG:
-            return !isExporting
+            guard let layer else { return no(noLayer) }
+            if layer.isRaster { return no(String(localized: "The layer is already pixels.")) }
+            return layer.isAdjustment ? no(String(localized: "An adjustment layer can't be rasterized.")) : ok
+        case .export, .exportPNG, .exportForWeb:
+            return isExporting ? no(String(localized: "An export is already running.")) : ok
         case .autoEnhance, .autoStraighten, .suggestCrop, .autoColor, .selectPeople, .copyImageText, .textToLayers,
              .selectSky, .straightenDocument:
-            return !isUntouchedBlank
-        case .exportForWeb:
-            return !isExporting
+            return isUntouchedBlank ? no(String(localized: "Open or make an image first.")) : ok
         case .developRaw:
             #if GLIMMER_RAW
-            return s.activeLayer?.raw != nil
+            return s.activeLayer?.raw != nil ? ok : no(String(localized: "The active layer wasn't opened from a RAW file."))
             #else
-            return false
+            return no(String(localized: "The active layer wasn't opened from a RAW file."))
             #endif
         case .importReport:
             #if GLIMMER_PSD
-            return importReport != nil
+            return importReport != nil ? ok : no(String(localized: "This document didn't come from a Photoshop file."))
             #else
-            return false
+            return no(String(localized: "This document didn't come from a Photoshop file."))
             #endif
         case .deselect, .invertSelection, .aiRemoveObject, .featherSelection, .growSelection, .shrinkSelection, .healSelection:
-            return s.selection != nil
-        case .copy, .cut:
-            // Without a selection they take the whole layer.
-            return s.activeLayer?.isRaster ?? false
+            return s.selection != nil ? ok : no(needsSelection)
+        case .copy, .cut, .fillForeground, .fillBackground, .fillPattern, .layerViaCopy:
+            // Without a selection, Copy and Cut take the whole layer.
+            guard layer != nil else { return no(noLayer) }
+            return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
         case .clearPixels:
-            return s.selection != nil && (s.activeLayer?.isRaster ?? false)
-        case .fillForeground, .fillBackground, .fillPattern:
-            return s.activeLayer?.isRaster ?? false
-        case .layerViaCopy:
-            return s.activeLayer?.isRaster ?? false
+            guard s.selection != nil else { return no(needsSelection) }
+            return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
         case .freeTransform:
-            return s.activeLayer.map { $0.isRaster || $0.isText || $0.isGroup || $0.vectorMask != nil || { if case .smart = $0.content { true } else { false } }($0) } ?? false
+            let transformable = s.activeLayer.map { $0.isRaster || $0.isText || $0.isGroup || $0.vectorMask != nil || { if case .smart = $0.content { true } else { false } }($0) } ?? false
+            return transformable ? ok : no(layer == nil ? noLayer : String(localized: "This kind of layer can't be transformed."))
         case .zoomIn, .zoomOut, .fitToWindow, .actualSize, .rotateViewLeft, .rotateViewRight, .resetViewRotation:
-            return canvas.canPerform(id)
+            return canvas.canPerform(id) ? ok : (false, nil)
         case .clearGuides:
-            return !s.aids.guides.isEmpty
+            return s.aids.guides.isEmpty ? no(String(localized: "There are no guides.")) : ok
         case .mergeDown:
-            return s.mergeDownGroup() != nil
+            return s.mergeDownGroup() != nil ? ok : no(Self.mergeDownReason(s))
         case .mergeVisible:
-            return s.visibleLayersGroup() != nil
+            return s.visibleLayersGroup() != nil ? ok : no(String(localized: "Fewer than two layers are visible."))
         case .flattenImage:
-            return s.flattenGroup() != nil
+            return s.flattenGroup() != nil ? ok : no(String(localized: "The image is already one layer."))
         default:
-            return true
+            return ok
         }
     }
+
+    /// Why Merge Down can't merge (the conditions of DocumentState.mergeDownGroup).
+    static func mergeDownReason(_ s: DocumentState) -> String {
+        guard let path = s.path(of: s.activeLayerID), let active = s.layer(at: path) else { return String(localized: "Select a layer first.") }
+        guard let i = path.last, i > 0 else { return String(localized: "There is no layer below to merge with.") }
+        let below = s.children(of: Array(path.dropLast()))[i - 1]
+        if !active.isVisible || !below.isVisible { return String(localized: "Both layers must be visible.") }
+        if below.isAdjustment { return String(localized: "The layer below is an adjustment layer.") }
+        if below.isClipped { return String(localized: "The layer below is clipped.") }
+        return String(localized: "The layer below doesn't use the Normal blend mode.")
+    }
+
 
     func isChecked(_ id: CommandID) -> Bool {
         switch id {
@@ -631,7 +666,12 @@ final class EditorSession {
     }
 
     func perform(_ id: CommandID) {
-        guard canPerform(id) else { return }
+        // Asked again when it runs: a command that became unavailable since its menu was drawn says why.
+        let available = availability(id)
+        guard available.enabled else {
+            if let reason = available.reason, !ai.runningAPISteps { showToast(reason) }
+            return
+        }
         if let kind = id.adjustmentKind {
             addLayer(Layer(name: layerName(kind.title), content: .adjustment(Adjustment(kind))), actionName: stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)"))
             return

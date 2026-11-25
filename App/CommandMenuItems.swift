@@ -18,6 +18,7 @@ struct CommandMenuButton: View {
         }
         .keyboardShortcut(descriptor?.shortcut?.swiftUI)
         .disabled(!session.canPerform(id, onLayer: layerID))
+        .help(Text(verbatim: session.availability(id, onLayer: layerID).reason ?? ""))
     }
 }
 

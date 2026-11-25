@@ -101,7 +101,7 @@ import Testing
         }
         let canvas = try Self.source("CanvasView.swift")
         #expect(canvas.contains("override func menu(for event: NSEvent) -> NSMenu?") && canvas.contains("session.canvasMenu(onGuide:"), "the canvas has no context menu")
-        #expect(canvas.contains("item.isEnabled = session.canPerform(id)"))
+        #expect(canvas.contains("item.isEnabled = available.enabled"))
         #expect(canvas.contains("if event.modifierFlags.contains(.control), let menu = menu(for: event)"), "Control-click doesn't open the canvas menu")
         for panel in ["HistoryPanel.swift", "PathsPanel.swift", "ChannelsPanel.swift"] {
             #expect(try Self.source(panel).contains(".contextMenu"), "\(panel) rows have no context menu")
@@ -127,5 +127,23 @@ import Testing
         let view = try Self.source("DocumentView.swift")
         #expect(!view.contains("Button(\"Send\") { notice.proceed?() }"), "the first-use question for a paid text service is an alert, where Return sends")
         #expect(view.contains("TextNoticeSheet(notice: notice)"))
+    }
+
+    /// Block 4: a disabled command says why (menus, context menus, the canvas menu, ⌘K, and at run time),
+    /// and planning can be stopped, with Stop on a plan stopping only its own jobs.
+    @Test func aDisabledCommandSaysWhyAndPlanningCanBeStopped() throws {
+        let session = try Self.source("EditorSession.swift")
+        #expect(session.contains("func availability(_ id: CommandID, in s: DocumentState) -> (enabled: Bool, reason: String?)"))
+        #expect(session.contains("func canPerform(_ id: CommandID, in s: DocumentState) -> Bool { availability(id, in: s).enabled }"), "canPerform and the reason can disagree")
+        let perform = try #require(session.range(of: "    func perform(_ id: CommandID) {"))
+        #expect(session[perform.upperBound...].prefix(400).contains("showToast(reason)"), "a command that became unavailable stays silent")
+        #expect(try Self.source("AppCommands.swift").contains(".help(Text(verbatim: session?.availability(command.id).reason ?? \"\"))"), "menu items don't say why they are dimmed")
+        #expect(try Self.source("CommandMenuItems.swift").contains("availability(id, onLayer: layerID).reason"))
+        #expect(try Self.source("CanvasView.swift").contains("item.toolTip = available.reason"))
+        let palette = try Self.source("CommandPalette.swift")
+        #expect(palette.contains("reason: Palette.reason(row, session: session)") && palette.contains("if let why = reason(row, session: session) { session.showToast(why) }"), "⌘K beeps instead of saying why")
+        let agent = try Self.source("AIController+Agent.swift")
+        #expect(agent.contains("func stopPlanning()") && agent.contains("job.planID == messageID"), "Stop on a plan stops jobs it didn't start")
+        #expect(try Self.source("AIPanel.swift").contains("Button(\"Stop\") { ai.stopPlanning() }"), "planning can't be stopped")
     }
 }

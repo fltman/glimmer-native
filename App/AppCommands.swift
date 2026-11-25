@@ -175,6 +175,8 @@ struct GlimmerCommands: Commands {
             // ⌘A stays with Edit › Select All so text fields keep it; the canvas answers selectAll:.
             .keyboardShortcut(command.id == .selectAll ? nil : command.shortcut?.swiftUI)
             .disabled(!(session?.canPerform(command.id) ?? false))
+            // Why it is dimmed, as the item's tooltip (SIBLINGS.md, "Komfort").
+            .help(Text(verbatim: session?.availability(command.id).reason ?? ""))
         }
     }
 
@@ -187,6 +189,7 @@ struct GlimmerCommands: Commands {
         ))
         .keyboardShortcut(command.shortcut?.swiftUI)
         .disabled(!(session?.canPerform(id) ?? false))
+        .help(Text(verbatim: session?.availability(id).reason ?? ""))
     }
 }
 

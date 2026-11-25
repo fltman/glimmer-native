@@ -185,10 +185,19 @@ extension AIController {
             } catch {
                 self?.messages.removeAll { $0.id == messageID }
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                self?.messages.append(Message(fromUser: false, text: "I couldn't plan that: \(message)"))
+                self?.messages.append(Message(fromUser: false, text: String(localized: "I couldn't plan that: \(message)")))
             }
             self?.isPlanning = false
         }
+    }
+
+    /// Stops a request that is still being planned (by the cloud service or the Mac's model). Nothing was changed.
+    func stopPlanning() {
+        guard isPlanning else { return }
+        planTask?.cancel()
+        planTask = nil
+        isPlanning = false
+        messages.append(Message(fromUser: false, text: String(localized: "Stopped. Nothing was changed.")))
     }
 
     /// Whether the request names this palette entry (its title, a search word of its command).
@@ -312,7 +321,9 @@ extension AIController {
             // Corrections from the quality check land in the same undo step.
             defer { self.session.document.endTransaction(undoManager: self.session.undoManager) }
             // The paid steps of a plan the person said yes to run without asking again, and only inside this task.
-            let failed = await Self.$paidJobAgreed.withValue(agreed) { await self.run(plan.steps) }
+            let failed = await Self.$paidJobAgreed.withValue(agreed) {
+                await Self.$currentPlanID.withValue(messageID) { await self.run(plan.steps) }
+            }
             self.planStatus[messageID] = Task.isCancelled ? .cancelled : (failed ? .failed : .finished)
             // A plan that stopped part-way: the app's own list of what was done and what was not takes the sentence's place.
             if failed || Task.isCancelled, let i = self.messages.firstIndex(where: { $0.id == messageID }) {
@@ -516,10 +527,14 @@ extension AIController {
         return short.isEmpty ? String(localized: "Assistant") : String(localized: "Assistant: \(short)")
     }
 
+    /// The plan whose steps are running in this task (jobs started by it carry its id).
+    @TaskLocal static var currentPlanID: UUID?
+
+    /// Stop on a running plan stops that plan and its own jobs; a job started by hand meanwhile goes on.
     func cancelPlan(_ messageID: UUID) {
         if planStatus[messageID] == .running {
             planTask?.cancel()
-            for job in jobs where job.status == .running { cancel(job.id) }
+            for job in jobs where job.status == .running && job.planID == messageID { cancel(job.id) }
         }
         if planStatus[messageID] == .proposed { planStatus[messageID] = .cancelled }
     }
