@@ -64,6 +64,10 @@ public enum LinearColor {
 
 /// Draws the pasteboard, the transparency checkerboard and the composited tiles.
 public final class CanvasRenderer: @unchecked Sendable {
+    /// How many times a second a pixel of the marching ants changes between white and black: 4, two flashes a
+    /// second. The series' limit is three flashes a second (WCAG 2.3.1, SIBLINGS.md 9d56b54); it was 6 (three).
+    public static let antStepsPerSecond = 4.0
+
     public static let pixelFormat = MTLPixelFormat.rgba16Float
 
     public let context: MetalContext
@@ -187,7 +191,8 @@ public final class CanvasRenderer: @unchecked Sendable {
             // Marching ants on stored selection tiles (uniform areas have no edges).
             if let selection, !selection.tiles.isEmpty {
                 encoder.setRenderPipelineState(ants)
-                var t = Float(time.truncatingRemainder(dividingBy: 1000))
+                // In dash steps: each step turns a pixel of the outline from white to black or back.
+                var t = Float((time * Self.antStepsPerSecond).truncatingRemainder(dividingBy: 1000))
                 encoder.setFragmentBytes(&t, length: 4, index: 0)
                 for coord in coords {
                     guard case .texture(let tex)? = selection.tiles[coord] else { continue }

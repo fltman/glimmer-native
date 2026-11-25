@@ -615,7 +615,8 @@ fragment float4 ants_fragment(QuadOut in [[stage_in]],
              || (selection.sample(s, in.uv + dy).a >= 0.5) != inside;
     if (!inside || !edge) discard_fragment();
     float2 p = in.position.xy;
-    float dash = fmod(floor((p.x + p.y) / 5.0 + time * 6.0), 2.0);
+    // `time` is in dash steps (CanvasRenderer.antStepsPerSecond a second), so no pixel flashes faster than that allows.
+    float dash = fmod(floor((p.x + p.y) / 5.0 + time), 2.0);
     return dash > 0.5 ? float4(1.0) : float4(0.0, 0.0, 0.0, 1.0);
 }
 
