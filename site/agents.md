@@ -380,6 +380,46 @@ Regenerate or erase the SELECTED region. Requires a selection.
 | `prompt` | string | Required. What to fill the selection with (may be empty for remove). |
 | `mode` | string | Required. fill replaces with the prompt; remove erases an object. One of: `fill`, `remove` |
 
+### `expand_canvas` (paid)
+
+Make the canvas larger and let the picture service paint what lies beyond the edges, like Expand in the AI panel (paid). Every layer moves with the canvas; the painted picture lands as a new layer on top. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `top` | number | Optional. Pixels added above, 0…4096 (default 0). |
+| `right` | number | Optional. Pixels added on the right, 0…4096. |
+| `bottom` | number | Optional. Pixels added below, 0…4096. |
+| `left` | number | Optional. Pixels added on the left, 0…4096. |
+| `prompt` | string | Optional. What the new room should show; empty continues the picture. |
+
+### `relight` (paid)
+
+Light the picture again from another direction, like Relight in the AI panel (paid). The result is a new layer above.
+
+| Param | Type | Description |
+|---|---|---|
+| `direction` | string | Required. Where the light comes from. One of: `left`, `right`, `top`, `bottom`, `front`, `behind` |
+| `color` | string | Optional. #RRGGBB of the light (default a warm white, #FFE6BF). |
+| `intensity` | number | Optional. 0…1 (default 0.6). |
+| `environment` | string | Optional. The surroundings to light it as, e.g. a neon-lit street. |
+
+### `remove_reflections` (paid)
+
+Take reflections and glare off glass and water, like Remove Reflections in the AI panel (paid); inside the selection if there is one. The result is a new layer above.
+
+| Param | Type | Description |
+|---|---|---|
+| `strength` | number | Optional. 0…1 (default 0.7). |
+
+### `harmonize` (paid)
+
+Re-grade a layer that was pasted in so its light and color match what is below it, like Harmonize Layer in the AI panel (paid). The original layer is hidden and the harmonized one added above it. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `target` | string | Optional. The layer's id or name; default the active layer. Not an adjustment layer. |
+| `strength` | number | Optional. 0…1 (default 0.6). |
+
 ### `upscale`
 
 Upscale the whole image.

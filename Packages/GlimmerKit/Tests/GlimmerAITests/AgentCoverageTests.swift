@@ -42,6 +42,10 @@ import Testing
         "ai.cutout": "remove_background",
         "ai.upscale": "upscale",
         "ai.presets": "apply_preset",
+        "ai.expand": "expand_canvas",
+        "ai.relight": "relight",
+        "ai.reflections": "remove_reflections",
+        "ai.harmonize": "harmonize",
         "ai.colorMatch": "match_color",
         "ai.lensBlur": "lens_blur",
         "edit.copyImageText": "read_text (the words in the step's info, not on the clipboard)",
@@ -66,8 +70,6 @@ import Testing
 
     /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
     static let knownGaps: Set<String> = [
-        // Paid: the series wants them as operations with allowPaid, not left out (SIBLINGS.md, 370e0ea).
-        "ai.expand", "ai.relight", "ai.reflections", "ai.harmonize",
     ]
 
     /// Controls in the panels that are not commands of the registry, and the operation that does each.

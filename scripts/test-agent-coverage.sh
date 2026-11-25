@@ -147,6 +147,17 @@ check "set_background and clear_selection run" '[[ $CODE == 200 ]]'
 steps '{"op":"deselect"},{"op":"clear_selection"}'
 check "clear_selection with no selection is refused" '[[ $CODE == 422 && "$(reason)" == *no_selection* ]]'
 
+# The paid looks: never sent. This copy has no key and no keychain, so each stops at 402 before anything leaves the Mac;
+# a value outside its range is refused before the price (series order). No request here carries a key.
+for op in '"expand_canvas","params":{"right":100}' '"relight","params":{"direction":"left"}' '"remove_reflections","params":{}' '"harmonize","params":{}'; do
+  steps "{\"op\":$op}"
+  check "${op%%\",*} without allowPaid is refused as paid ($CODE)" '[[ $CODE == 402 ]]'
+done
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$DOC/steps" -d '{"steps":[{"op":"relight","params":{"direction":"left"}}],"allowPaid":true}')
+check "with allowPaid but no key it is refused, nothing sent ($CODE)" '[[ $CODE == 402 && "$(py "d[\"error\"][\"message\"]")" == *"needs a key"* ]]'
+steps '{"op":"relight","params":{"direction":"left","intensity":3}}'
+check "a value outside its range is refused before the price" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

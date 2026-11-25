@@ -180,6 +180,40 @@ extension AIController {
         lensBlur(p)
     }
 
+    /// Expand, Relight, Remove Reflections and Harmonize for an agent: the panel's own paid jobs. The API has already
+    /// refused the request without allowPaid, a key or a known price (or its consent); a plan in the window asks first.
+    func performPaidLook(_ step: AgentStep) throws {
+        let s = session
+        switch step.op {
+        case "expand_canvas":
+            let side = { (k: String) in Int((step.number(k) ?? 0).rounded()) }
+            let margins = AIPipelines.Margins(top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left"))
+            guard !margins.isEmpty else { throw StepError("Give at least one side to add pixels to (top, right, bottom or left).", reason: "missing_parameter") }
+            expand(margins: margins, prompt: step.string("prompt") ?? "")
+        case "relight":
+            guard let direction = AIPipelines.LightDirection(rawValue: step.string("direction") ?? "") else {
+                throw StepError("direction must be one of \(AIPipelines.LightDirection.allCases.map(\.rawValue).joined(separator: ", ")).", reason: "out_of_range")
+            }
+            var color = SRGBColor(1, 0.9, 0.75)
+            if let text = step.string("color") {
+                guard let c = parseHexColor(text) else { throw StepError("color must be #RRGGBB.", reason: "invalid_color") }
+                color = c
+            }
+            relight(direction: direction, color: color, intensity: step.number("intensity") ?? 0.6, environment: step.string("environment") ?? "")
+        case "remove_reflections":
+            removeReflections(strength: step.number("strength") ?? 0.7)
+        default:  // harmonize
+            if step.string("target") != nil { s.setActiveLayer(try targetLayer(step).id) }
+            guard let layer = s.activeLayer, !layer.isAdjustment, !layer.isGroup else {
+                throw StepError("Harmonize needs a pixel layer to fit in: name it with target or select it first.", reason: "not_pixels")
+            }
+            guard s.state.path(of: layer.id).map({ $0[0] > 0 }) ?? false else {
+                throw StepError("“\(layer.name)” has nothing below it to match.", reason: "nothing_below")
+            }
+            harmonize(strength: step.number("strength") ?? 0.6)
+        }
+    }
+
     /// Copy Text in Image for an agent: the words in the step's info, not on the person's clipboard.
     func performReadText() async throws {
         let snapshot = session.state

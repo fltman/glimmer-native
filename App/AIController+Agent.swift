@@ -631,6 +631,8 @@ extension AIController {
         case "inpaint_selection":
             guard s.state.selection != nil else { throw StepError("This step needs a selection.") }
             fill(mode: step.string("mode") == "remove" ? .remove : .fill, prompt: step.string("prompt") ?? "", reference: nil)
+        case "expand_canvas", "relight", "remove_reflections", "harmonize":
+            try performPaidLook(step)
         case "upscale":
             let scale = (step.number("scale") ?? 2) >= 3 ? 4 : 2
             upscale(scale: scale, neural: max(s.state.width, s.state.height) * scale <= 16_384, enhance: false, creativity: 0)

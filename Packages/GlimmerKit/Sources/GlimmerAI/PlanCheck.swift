@@ -13,7 +13,7 @@ public enum PlanCheck {
                                         "expand_selection", "contract_selection", "load_channel", "read_text", "path_to_selection", "set_background"]
 
     /// Paid steps wait for Run whatever the request says (`AgentPlan.usesAI`); this check adds nothing for them.
-    static let paid: Set<String> = ["generate_layer", "image_edit_composite", "inpaint_selection"]
+    static let paid: Set<String> = ["generate_layer", "image_edit_composite", "inpaint_selection", "expand_canvas", "relight", "remove_reflections", "harmonize"]
 
     /// Word stems, English and Swedish, by which a request names an operation.
     public static let words: [String: [String]] = {
@@ -33,6 +33,10 @@ public enum PlanCheck {
         "remove_background": ["background", "bakgrund", "cut out", "cutout", "frilägg"],
         "upscale": ["upscale", "enlarge", "bigger", "larger", "resolution", "förstora", "större", "upplösning"],
         "fill": ["fill", "fyll"],
+        "expand_canvas": ["expand", "extend", "wider", "taller", "outpaint", "beyond", "utöka", "bredare", "högre", "utanför"],
+        "relight": ["relight", "light", "lighting", "lit", "ljus", "belysning", "belys", "ljussätt"],
+        "remove_reflections": ["reflection", "glare", "glass", "reflex", "spegling", "bländ", "glas"],
+        "harmonize": ["harmonize", "blend in", "match", "fit in", "harmonisera", "smält in", "passa in"],
         "clear_selection": ["clear", "erase", "delete", "remove", "cut out", "transparent", "radera", "sudda", "ta bort", "töm", "genomskinlig"],
         "add_path": ["path", "line", "curve", "outline", "pen", "bana", "linje", "kurva", "kontur", "penna"],
         "fill_path": ["path", "fill", "bana", "fyll"],

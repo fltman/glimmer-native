@@ -275,6 +275,26 @@ public enum AgentPlanner {
             AgentParam("prompt", "string", "What to fill the selection with (may be empty for remove)."),
             AgentParam("mode", "string", "fill replaces with the prompt; remove erases an object.", options: ["fill", "remove"]),
         ], aiJob: true),
+        AgentOp("expand_canvas", "Make the canvas larger and let the picture service paint what lies beyond the edges, like Expand in the AI panel (paid). Every layer moves with the canvas; the painted picture lands as a new layer on top. One undo step.", [
+            AgentParam("top", "number", "Optional. Pixels added above, 0…4096 (default 0).", range: 0...4096),
+            AgentParam("right", "number", "Optional. Pixels added on the right, 0…4096.", range: 0...4096),
+            AgentParam("bottom", "number", "Optional. Pixels added below, 0…4096.", range: 0...4096),
+            AgentParam("left", "number", "Optional. Pixels added on the left, 0…4096.", range: 0...4096),
+            AgentParam("prompt", "string", "Optional. What the new room should show; empty continues the picture."),
+        ], aiJob: true),
+        AgentOp("relight", "Light the picture again from another direction, like Relight in the AI panel (paid). The result is a new layer above.", [
+            AgentParam("direction", "string", "Where the light comes from.", options: ["left", "right", "top", "bottom", "front", "behind"]),
+            AgentParam("color", "string", "Optional. #RRGGBB of the light (default a warm white, #FFE6BF)."),
+            AgentParam("intensity", "number", "Optional. 0…1 (default 0.6).", range: 0...1),
+            AgentParam("environment", "string", "Optional. The surroundings to light it as, e.g. a neon-lit street."),
+        ], aiJob: true),
+        AgentOp("remove_reflections", "Take reflections and glare off glass and water, like Remove Reflections in the AI panel (paid); inside the selection if there is one. The result is a new layer above.", [
+            AgentParam("strength", "number", "Optional. 0…1 (default 0.7).", range: 0...1),
+        ], aiJob: true),
+        AgentOp("harmonize", "Re-grade a layer that was pasted in so its light and color match what is below it, like Harmonize Layer in the AI panel (paid). The original layer is hidden and the harmonized one added above it. One undo step.", [
+            AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. Not an adjustment layer."),
+            AgentParam("strength", "number", "Optional. 0…1 (default 0.6).", range: 0...1),
+        ], aiJob: true),
         AgentOp("upscale", "Upscale the whole image.", [
             AgentParam("scale", "number", "2 or 4 (on-device Real-ESRGAN, free).", range: 2...4),
         ], ),

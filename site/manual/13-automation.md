@@ -155,7 +155,7 @@ The `style_text` step gives words in a text layer their own font, boldness, size
 
 ### Everything the window does
 
-The aim is that an agent can do whatever the menus and panels do. Painting with brushes is left out, and so are four paid AI tools: Expand, Relight, Remove Reflections and Harmonize. Besides the steps above:
+The aim is that an agent can do whatever the menus and panels do. Painting with brushes is left out. Besides the steps above:
 
 - `expand_selection` and `contract_selection` grow or shrink the selection, the same as **Select › Expand…** and **Contract…**.
 - `load_channel` selects by the red, green, blue or alpha channel, or by brightness, the same as **Load as Selection** in the Channels panel.
@@ -169,6 +169,7 @@ The aim is that an agent can do whatever the menus and panels do. Painting with 
 - `lens_blur` blurs the image by depth, the same as **Lens Blur** in the AI panel, on your Mac. It needs the Depth Anything model; if that isn't downloaded, the agent is told so and nothing is downloaded for it.
 - `read_text` reads the text in the image, the same as **Edit › Copy Text in Image**, but gives the words to the agent instead of putting them on your clipboard.
 - The Paths panel's buttons are steps too: `add_path` makes a path from points as the Pen tool does, and `fill_path`, `stroke_path`, `path_to_selection`, `rename_path`, `delete_path` and `type_on_path` do what the panel does with it.
+- `expand_canvas`, `relight`, `remove_reflections` and `harmonize` do what **Expand**, **Relight**, **Remove Reflections** and **Harmonize Layer** do in the AI panel. They are paid, so they run only when the agent's request says it may spend money (`allowPaid`), the picture service has a key saved in Glimmer, and either the price is known or the request accepts that it isn't. Otherwise nothing is sent.
 - An agent can also export a web project (.aips) for Glimmer for the web, the same as **File › Export Web Project (.aips)…**.
 
 Each is one undo step, and a step that can't be done is refused with the reason, leaving the document as it was.
