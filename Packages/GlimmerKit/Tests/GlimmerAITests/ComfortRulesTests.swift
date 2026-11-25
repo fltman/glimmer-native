@@ -411,4 +411,11 @@ import Testing
         #expect(try Self.source("../project.yml").contains("com.brattoo.glimmer.path"))
         #expect(try Self.source("../Config/menus-en.txt").contains("View › History Panel"))
     }
+
+    /// A number field has a name for VoiceOver of its own, not only a placeholder: the Layers panel's Opacity stands
+    /// with no label beside it (test-accessibility.sh found it, 2026-11-25).
+    @Test func numberFieldsHaveAnAccessibilityName() throws {
+        let source = try Self.source("NumberField.swift")
+        #expect(source.components(separatedBy: ".accessibilityLabel(Text(title))").count - 1 == 2, "NumberField and DecimalField both name themselves")
+    }
 }

@@ -27,6 +27,9 @@ struct NumberField: View {
             }
             .onSubmit { typed = nil }
             .onChange(of: value) { _, v in if Int(typed ?? "") != v { typed = nil } }
+            // Its name for VoiceOver also where no label stands beside it (the Layers panel's Opacity): a
+            // placeholder alone is not a name (test-accessibility.sh, 2026-11-25).
+            .accessibilityLabel(Text(title))
     }
 }
 
@@ -49,6 +52,7 @@ struct DecimalField: View {
             .onSubmit(apply)
             .onExitCommand { typed = nil }
             .onChange(of: focused) { _, now in if !now { apply() } }
+            .accessibilityLabel(Text(title))   // labels hidden: the name for VoiceOver all the same
     }
 
     private func apply() {
