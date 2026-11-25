@@ -1073,3 +1073,7 @@ collected GUI check after the list, under the GUI lock, with a budget set first.
   many files (Stop is a named button in the sheet), or a new debug fixture that runs a slow, cancellable job.
   Until then the mechanism rests on DetachedWorkTests (a busy loop stops on cancel; a plain detached task
   doesn't see it).
+
+  The longer job now exists (Debug only): `POST /api/v1/debug/fixture {"name":"slowJob"}` starts "Slow Test Job",
+  a real job through `AIController.run` that keeps one core busy for 60 s and checks for cancellation between
+  short chunks. Its Activity row has the same stop button as Heal's. The GUI run with it is still to do.

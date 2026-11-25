@@ -16182,6 +16182,17 @@
           }
         }
       }
+    },
+    "Slow Test Job": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Långsamt testjobb"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

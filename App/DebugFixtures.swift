@@ -86,6 +86,19 @@ extension AIController {
         case "jobs":
             s.showLayersPanel = true; s.inspectorTab = .ai
             showFixtureJobs()
+        case "slowJob":
+            // A real local job that keeps a core busy for a minute unless stopped: Stop in its Activity row must bring
+            // the CPU back down within a second or two (DetachedWork, COMFORT.md; Heal is over too fast to stop).
+            s.showLayersPanel = true; s.inspectorTab = .ai
+            run(String(localized: "Slow Test Job"), {
+                let end = Date().addingTimeInterval(60)
+                var sum = 0.0
+                while Date() < end {
+                    try Task.checkCancellation()
+                    for i in 0..<200_000 { sum += sin(Double(i)) }
+                }
+                return (sum.isNaN ? () : (), nil)
+            }, apply: { _ in })
         case "firstUse":
             let provider = AIProvider.named("berget")!
             s.textNotice = TextNotice(kind: .firstUse, title: String(localized: "Send this to \(provider.name)?"),
