@@ -1076,4 +1076,11 @@ collected GUI check after the list, under the GUI lock, with a budget set first.
 
   The longer job now exists (Debug only): `POST /api/v1/debug/fixture {"name":"slowJob"}` starts "Slow Test Job",
   a real job through `AIController.run` that keeps one core busy for 60 s and checks for cancellation between
-  short chunks. Its Activity row has the same stop button as Heal's. The GUI run with it is still to do.
+  short chunks. Its Activity row has the same stop button as Heal's.
+
+  **Proven 2026-11-25 (14:21–14:29, guest copy, under the build and GUI locks).** CPU by `top`, one sample a
+  second, % of one core: before the job 0.0, 0.1, 0.0, 0.0; running 70, 100.2, 100.5, 100.1. The button was first
+  read without pressing (`build/axread <pid> --frame AXButton "Cancel"`; the role must be the AX role, "button" is
+  not found), then pressed through AXPress. The row read Canceled 0.07 s after the press. CPU: 99.2 % in the
+  second before, 48.2 % in the second that held the press, then 0.0 % in every sample for 9 s. The run before it
+  pressed nothing (wrong role) and stayed at 99–101 % for six more seconds, which shows that the drop comes from Stop.
