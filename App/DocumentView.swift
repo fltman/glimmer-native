@@ -111,7 +111,16 @@ struct DocumentView: View {
                 }
             }
             .overlay {
-                if showsStartCard { StartCard(session: session) }
+                // Between the chips and the omnibar, smaller when the window is low (it overlapped the omnibar at 640 × 452).
+                if showsStartCard {
+                    ViewThatFits(in: .vertical) {
+                        StartCard(session: session, logoSide: 180)
+                        StartCard(session: session, logoSide: 96)
+                        StartCard(session: session, logoSide: 0)
+                    }
+                    .padding(.top, 56)
+                    .padding(.bottom, showOmnibar ? 84 : 16)
+                }
             }
             .overlay(alignment: .top) {
                 // Brief, non-blocking feedback ("nothing to straighten" and the like).
@@ -233,6 +242,7 @@ struct DocumentView: View {
             .focusedSceneValue(\.editorSession, session)
             .onAppear {
                 session.undoManager = undoManager
+                session.watchCloseButton()   // paid results outside the image are said before the window closes
                 // Only a session that has a window is offered to agents.
                 AgentRegistry.shared.register(session)
                 DocumentOpener.shared.claimLink(for: session)
@@ -257,16 +267,20 @@ extension DocumentView {
 /// Logo, a line of guidance and the two ways in.
 private struct StartCard: View {
     let session: EditorSession
+    /// 180 normally; smaller, or none (0), in a low window.
+    var logoSide: CGFloat = 180
 
     var body: some View {
-        VStack(spacing: 20) {
-            Image("GlimmerLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 180, height: 180)
-                .clipShape(.rect(cornerRadius: 40, style: .continuous))
-                .background(GlowPulse(color: NSColor(red: 0.77, green: 0.36, blue: 1, alpha: 1), strength: 0.35, radius: 24, cornerRadius: 40))
-                .accessibilityLabel("Glimmer")
+        VStack(spacing: logoSide >= 180 ? 20 : 14) {
+            if logoSide > 0 {
+                Image("GlimmerLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: logoSide, height: logoSide)
+                    .clipShape(.rect(cornerRadius: logoSide * 0.22, style: .continuous))
+                    .background(GlowPulse(color: NSColor(red: 0.77, green: 0.36, blue: 1, alpha: 1), strength: 0.35, radius: logoSide * 0.13, cornerRadius: logoSide * 0.22))
+                    .accessibilityLabel("Glimmer")
+            }
             Text("Drop a file anywhere, paste from your clipboard, or open one — or just describe an image in the bar below and AI generates it.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.muted)
@@ -279,7 +293,8 @@ private struct StartCard: View {
             }
             .controlSize(.large)
         }
-        .padding(36)
+        .padding(logoSide >= 180 ? 36 : 24)
+        .fixedSize(horizontal: false, vertical: true)
         .panelSurface(cornerRadius: 16)
     }
 }

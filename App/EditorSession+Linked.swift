@@ -333,7 +333,7 @@ extension EditorSession {
         document.updateChangeCount(.changeCleared)
     }
 
-    /// The window's close button goes through `prepareToCloseLinkedWindow` first.
+    /// The window's close button goes through `askAboutPaidResults` and, for a linked window, `closeLinkedWindow` first.
     func watchCloseButton(attempt: Int = 0) {
         guard let window = canvasWindow, let button = window.standardWindowButton(.closeButton) else {
             if attempt < 50 {
@@ -443,6 +443,7 @@ final class LinkedWindowCloser: NSObject {
     @objc func close(_ sender: Any?) {
         let action = action, target = target
         let proceed: @MainActor () -> Void = { if let action { NSApp.sendAction(action, to: target, from: sender) } }
-        if let session { session.closeLinkedWindow(proceed) } else { proceed() }
+        // Paid results outside the image are said first (any window), then a linked window's own question.
+        if let session { session.askAboutPaidResults { session.closeLinkedWindow(proceed) } } else { proceed() }
     }
 }

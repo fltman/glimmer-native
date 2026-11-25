@@ -263,6 +263,8 @@ final class EditorSession {
     @ObservationIgnored var stateGeneration = 0
     @ObservationIgnored var savedBackGeneration: Int?
     @ObservationIgnored var linkedCloser: LinkedWindowCloser?
+    /// When the paid-results question was last answered, so the same close doesn't ask it twice.
+    @ObservationIgnored var paidQuestionAnsweredAt: Date?
     /// This document's entry in the link journal (`LinkJournal`) while it is linked, and when it was linked.
     @ObservationIgnored var journalID: String?
     @ObservationIgnored var linkedAt: Date?

@@ -32,6 +32,9 @@ final class AIController {
         /// What a paid job made, kept while the window is open: Add Again puts it back as a new layer
         /// without paying again, also after it was undone and the redo is gone (COMFORT.md 59).
         var result: Layer?
+        /// The layers this result was put in as (the first time and each Add Again), to tell whether it is still in
+        /// the image when the window closes.
+        var resultLayerIDs: Set<UUID> = []
         /// Runs the job again with the same choices (Try Again on a failed row; a paid job asks again).
         var retry: (@MainActor () -> Void)?
         @ObservationIgnored var task: Task<Void, Never>?
@@ -40,12 +43,18 @@ final class AIController {
     /// The job whose result is being applied now (set by `run` around `apply`).
     @TaskLocal static var applyingJobID: UUID?
 
+    /// A paid job's result was put in the image as this layer (Add Again, or kept as a hidden layer at closing).
+    func noteResult(of jobID: UUID, placedAs layerID: UUID) {
+        if let i = jobs.firstIndex(where: { $0.id == jobID }) { jobs[i].resultLayerIDs.insert(layerID) }
+    }
+
     /// Adds a paid job's kept result again, as a new layer above the active one (one step, nothing sent).
     func addAgain(_ jobID: UUID) {
         guard let layer = jobs.first(where: { $0.id == jobID })?.result else { return }
         var copy = layer
         copy.id = UUID()
         session.edit(stepName("Add “\(layer.name)” Again", english: "Add “\(layer.name)” Again")) { $0.insertLayerAboveActive(copy) }
+        if let i = jobs.firstIndex(where: { $0.id == jobID }) { jobs[i].resultLayerIDs.insert(copy.id) }
     }
 
     struct Message: Identifiable {
@@ -356,8 +365,10 @@ final class AIController {
         jobs.first { $0.id == id }?.task?.cancel()
     }
 
+    /// Clear in Activity: a paid result that is no longer in the image stays, so it is never lost without a word.
     func clearFinished() {
-        jobs.removeAll { $0.status != .running }
+        let outside = Set(paidResultsOutsideDocument.map(\.id))
+        jobs.removeAll { $0.status != .running && !outside.contains($0.id) }
     }
 
     // MARK: Inputs
@@ -373,7 +384,10 @@ final class AIController {
         session.document.edit(action, undoManager: session.undoManager, separateStep: true) {
             $0.insertLayerAboveActive(layer)
         }
-        if let id = Self.applyingJobID, let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].paid { jobs[i].result = layer }
+        if let id = Self.applyingJobID, let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].paid {
+            jobs[i].result = layer
+            jobs[i].resultLayerIDs.insert(layer.id)
+        }
     }
 
     // MARK: Capabilities

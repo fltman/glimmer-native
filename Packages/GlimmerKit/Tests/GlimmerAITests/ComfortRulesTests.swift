@@ -121,7 +121,10 @@ import Testing
             }
             // Every NSAlert with a Cancel button wires Esc to it explicitly.
             if text.contains("NSAlert()"), text.contains("withTitle: String(localized: \"Cancel\")") {
-                #expect(text.contains("alert.escapeCancels(alert.addButton(withTitle: String(localized: \"Cancel\")))"), "\(name): Esc doesn't reach Cancel in Swedish")
+                // Either the helper, or (where Cancel also takes Return, as Esc's NSAlert default would remove it) an Esc monitor.
+                let helper = text.contains("alert.escapeCancels(alert.addButton(withTitle: String(localized: \"Cancel\")))")
+                let monitor = text.contains("event.keyCode == 53") && text.contains("cancel.performClick(nil)")
+                #expect(helper || monitor, "\(name): Esc doesn't reach Cancel in Swedish")
             }
         }
         let view = try Self.source("DocumentView.swift")
@@ -282,7 +285,7 @@ import Testing
         #expect(try Self.source("DocumentView.swift").contains("UserDefaults.standard.set(before, forKey: \"swatches.saved\")"), "a removed swatch can't be brought back")
         #expect(try Self.source("DocumentView.swift").contains("Button(LocalizedStringKey(session.toastActionTitle)) { session.undoToast() }"))
         let ai = try Self.source("AIController.swift")
-        #expect(ai.contains("jobs[i].paid { jobs[i].result = layer }") && ai.contains("func addAgain(_ jobID: UUID)"), "a paid result is lost after undo and one more edit")
+        #expect(ai.contains("jobs[i].result = layer") && ai.contains("func addAgain(_ jobID: UUID)"), "a paid result is lost after undo and one more edit")
         #expect(try Self.source("AIPanel.swift").contains("ai.addAgain(job.id)"))
     }
 
@@ -433,5 +436,29 @@ import Testing
     @Test func aPaidResultStaysInTheJobList() throws {
         let ai = try Self.source("AIController.swift")
         #expect(ai.contains("!($0.paid && $0.result != nil)") && !ai.contains("if jobs.count > 30 { jobs.removeLast() }"))
+    }
+
+    /// The start card shrinks in a low window instead of lying over the omnibar (seen at 640 × 452).
+    @Test func theStartCardFitsALowWindow() throws {
+        let view = try Self.source("DocumentView.swift")
+        #expect(view.contains("StartCard(session: session, logoSide: 96)") && view.contains("StartCard(session: session, logoSide: 0)"))
+    }
+
+    /// Closing a window (close button, File › Close) or quitting says which paid results are no longer in the image,
+    /// and offers to keep them as hidden layers or PNG files (COMFORT.md 59). Cancel takes Return and Esc; letting
+    /// them go takes no key.
+    @Test func paidResultsOutsideTheImageAreSaidBeforeClosing() throws {
+        let ask = try Self.source("EditorSession+PaidAtClose.swift")
+        #expect(ask.contains("$0.paid && $0.result != nil && $0.resultLayerIDs.isDisjoint(with: ids)"))
+        #expect(ask.range(of: "let cancel = alert.addButton")!.lowerBound < ask.range(of: "\"Add as Hidden Layers\"")!.lowerBound, "Cancel is the first button: Return answers it")
+        #expect(ask.contains("letGo.keyEquivalent = \"\"") && ask.contains("letGo.hasDestructiveAction = true"))
+        #expect(ask.contains("event.keyCode == 53") && ask.contains("cancel.performClick(nil)"), "Esc answers Cancel")
+        #expect(ask.contains("cancel.keyEquivalent = \"\\r\""), "Return answers Cancel (NSAlert gives a \"Cancel\" button Esc instead)")
+        #expect(ask.contains("DispatchQueue.main.async { MainActor.assumeIsolated { proceed() } }"), "the close goes on after the sheet is gone, so the system can ask about saving")
+        #expect(try Self.source("EditorSession+Linked.swift").contains("session.askAboutPaidResults { session.closeLinkedWindow(proceed) }"), "the close button asks")
+        #expect(try Self.source("AppCommands.swift").contains("closer.close(nil)"), "File › Close goes the same way")
+        #expect(try Self.source("DocumentView.swift").contains("session.watchCloseButton()"), "every window's close button is watched")
+        #expect(try Self.source("DocumentOpener.swift").contains("!$0.ai.paidResultsOutsideDocument.isEmpty"), "quitting asks too")
+        #expect(try Self.source("AIController.swift").contains("jobs[i].resultLayerIDs.insert(copy.id)"), "Add Again counts as in the image")
     }
 }

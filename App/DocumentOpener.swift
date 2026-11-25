@@ -542,6 +542,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// a linked document is kept from counting as changed all along (`EditorSession.leaveSystemSaving`, after every
     /// step); here the journal only gets the time to finish what it is writing.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Paid results that are no longer in an image are said first, window by window (COMFORT.md 59); Cancel in
+        // any of them keeps Glimmer running.
+        let asking = MainActor.assumeIsolated { AgentRegistry.shared.sessions.filter { !$0.ai.paidResultsOutsideDocument.isEmpty } }
+        if !asking.isEmpty {
+            func ask(_ rest: ArraySlice<EditorSession>) {
+                guard let session = rest.first else {
+                    let reply = self.terminationReplyAfterJournal()
+                    if reply != .terminateLater { NSApp.reply(toApplicationShouldTerminate: reply == .terminateNow) }
+                    return
+                }
+                session.canvasWindow?.makeKeyAndOrderFront(nil)
+                session.askAboutPaidResults(cancelled: { NSApp.reply(toApplicationShouldTerminate: false) }) { ask(rest.dropFirst()) }
+            }
+            MainActor.assumeIsolated { ask(asking[...]) }
+            return .terminateLater
+        }
+        return terminationReplyAfterJournal()
+    }
+
+    /// The link journal's part of quitting: waits (up to 10 s) for its writes, replying itself when it has to wait.
+    private func terminationReplyAfterJournal() -> NSApplication.TerminateReply {
         let idle = MainActor.assumeIsolated {
             // Left knowingly: the next launch says "Kept from last time", not "Brought back after Glimmer stopped".
             for session in AgentRegistry.shared.sessions where session.journalID != nil && session.hasUnreturnedEdits {

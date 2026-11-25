@@ -16215,6 +16215,105 @@
           }
         }
       }
+    },
+    "1 paid result isn't in the image and will disappear when it closes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 betalt resultat finns inte i bilden och försvinner när den stängs."
+          }
+        }
+      }
+    },
+    "%lld paid results aren't in the image and will disappear when it closes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld betalda resultat finns inte i bilden och försvinner när den stängs."
+          }
+        }
+      }
+    },
+    "They were paid for, then undone or deleted. Add them as hidden layers to keep them in the document, or save them as PNG files.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De betalades och ångrades eller raderades sedan. Lägg till dem som dolda lager för att behålla dem i dokumentet, eller spara dem som PNG-filer."
+          }
+        }
+      }
+    },
+    "Add as Hidden Layers": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till som dolda lager"
+          }
+        }
+      }
+    },
+    "Save as PNG Files…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spara som PNG-filer…"
+          }
+        }
+      }
+    },
+    "Close Without Them": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stäng utan dem"
+          }
+        }
+      }
+    },
+    "Add Paid Results as Hidden Layers": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till betalda resultat som dolda lager"
+          }
+        }
+      }
+    },
+    "Choose where to save the paid results as PNG files.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj var de betalda resultaten ska sparas som PNG-filer."
+          }
+        }
+      }
+    },
+    "Paid result": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalt resultat"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -26,9 +26,14 @@ struct GlimmerCommands: Commands {
             // Close lives in this group too.
             Button("Close") {
                 // A linked window with edits that are not saved back asks its own question first (`closeLinkedWindow`).
+                // So do paid results that are no longer in the image (`askAboutPaidResults`).
                 let window = NSApp.keyWindow
-                if let session, session.journalID != nil, window === session.canvasWindow {
-                    session.closeLinkedWindow { window?.performClose(nil) }
+                // Through the close button's own handler (every document window has one), not performClose, which would
+                // press the button and ask again.
+                if let session, window === session.canvasWindow, let closer = session.linkedCloser {
+                    closer.close(nil)
+                } else if let session, window === session.canvasWindow {
+                    session.askAboutPaidResults { session.closeLinkedWindow { window?.performClose(nil) } }
                 } else {
                     window?.performClose(nil)
                 }
