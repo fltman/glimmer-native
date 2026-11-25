@@ -621,6 +621,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             editorLayerID = nil
             let string = editor.string
             let runs = Self.styleRuns(of: editor, scale: editorScale)
+            // The editor's typing steps leave with it: they were in the window's UndoManager, and the next
+            // ⌘Z named the step before them but undid typing in a view that was gone (COMFORT.md 31).
+            window?.undoManager?.removeAllActions(withTarget: editor)
+            if let storage = editor.textStorage { window?.undoManager?.removeAllActions(withTarget: storage) }
             editor.removeFromSuperview()
             session.overrides = .none
             session.textStyler = nil
@@ -1344,7 +1348,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             return
         }
         if mods == .command, let key = event.charactersIgnoringModifiers {
-            if key == "y" { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil); return }  // second Redo, as in the web app
+            if key == "y" { session.redo(); return }  // second Redo, as in the web app
             if key == "=" { session.perform(.zoomIn); return }  // ⌘= without Shift
         }
         if event.keyCode == 51, mods.contains(.option) || mods.contains(.command) {  // ⌥⌫ / ⌘⌫ fill

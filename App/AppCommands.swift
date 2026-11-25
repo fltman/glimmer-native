@@ -70,12 +70,14 @@ struct GlimmerCommands: Commands {
             let index = document?.historyIndex ?? 0, history = document?.history ?? []
             Button(editingText || index == 0 ? String(localized: "Undo")
                    : String(localized: "Undo \(String(localized: String.LocalizationValue(history[index - 1])))")) {
+                if !editingText { session?.commitLiveEdit() }
                 NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
             }
             .keyboardShortcut("z", modifiers: .command)
             .disabled(!editingText && index == 0)
             Button(editingText || index >= history.count ? String(localized: "Redo")
                    : String(localized: "Redo \(String(localized: String.LocalizationValue(history[index])))")) {
+                if !editingText { session?.commitLiveEdit() }
                 NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])

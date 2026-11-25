@@ -102,6 +102,10 @@ final class GlimmerDocument: Document {
     @ObservationIgnored var onLinkRead: (@MainActor () -> Void)?
     /// Called on the main actor after every step (an edit, an undo, a redo): a linked document writes its journal entry then.
     @ObservationIgnored var onStep: (@MainActor () -> Void)?
+    /// Called before any change the document records (an edit from anywhere, a jump in History): the window
+    /// first records a slider's or a nudge's pending step, so a step that lands now (an AI result, an agent's
+    /// edit) can't be swept into it, and Undo undoes what it names (COMFORT.md 31 and 77).
+    @ObservationIgnored var willChange: (@MainActor () -> Void)?
 
     @MainActor
     func apply(snapshot: sending DocumentState, previous: sending DocumentState?) async throws {
@@ -180,6 +184,7 @@ final class GlimmerDocument: Document {
     @MainActor
     func edit(_ actionName: String, undoManager: UndoManager?, separateStep: Bool = false,
               _ change: (inout DocumentState) throws -> Void) rethrows {
+        willChange?()
         let before = state
         var after = state
         try change(&after)
@@ -347,6 +352,7 @@ final class GlimmerDocument: Document {
     @MainActor
     func jumpToHistory(_ index: Int, undoManager: UndoManager?) {
         guard let undoManager else { return }
+        willChange?()
         while historyIndex > index, undoManager.canUndo { undoManager.undo() }
         while historyIndex < index, undoManager.canRedo { undoManager.redo() }
     }

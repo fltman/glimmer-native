@@ -248,4 +248,19 @@ import Testing
         let transform = try Self.source("EditorSession+Transform.swift")
         #expect(transform.contains("let left = max(inset + ruler, chrome && showTools ? 104 : 0)"), "handles hide under the floating tools")
     }
+
+    /// COMFORT.md 31 and 77: a pending live step (slider, nudge) is recorded before any other change and
+    /// before Undo/Redo, a live gesture keeps its layer when another becomes active, and the canvas text
+    /// editor's typing steps leave the window's UndoManager with it.
+    @Test func undoNamesWhatItUndoes() throws {
+        let document = try Self.source("GlimmerDocument.swift")
+        #expect(document.contains("willChange?()\n        let before = state"), "an edit from an AI job can be swept into a pending slider step")
+        let session = try Self.source("EditorSession.swift")
+        #expect(session.contains("document.willChange = {") && session.contains("liveLayerTarget = id"))
+        #expect(session.contains("func undo() { commitLiveEdit(); undoManager?.undo() }"))
+        let commands = try Self.source("AppCommands.swift")
+        #expect(commands.contains("if !editingText { session?.commitLiveEdit() }\n                NSApp.sendAction(Selector((\"undo:\"))"), "⌘Z undoes the step before a pending nudge")
+        #expect(try Self.source("CanvasView.swift").contains("removeAllActions(withTarget: editor)"))
+        #expect(!(try Self.source("HistoryPanel.swift")).contains("undoManager?.undo()"))
+    }
 }

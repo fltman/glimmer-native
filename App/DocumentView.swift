@@ -765,7 +765,7 @@ private struct AliasShortcuts: ViewModifier {
         content.background {
             Group {
                 Button("Zoom In") { session.perform(.zoomIn) }.keyboardShortcut("=", modifiers: .command)
-                Button("Redo") { if !Self.textIsEditing { session.undoManager?.redo() } }.keyboardShortcut("y", modifiers: .command)
+                Button("Redo") { if !Self.textIsEditing { session.redo() } }.keyboardShortcut("y", modifiers: .command)
                 Button("Deselect") { if !Self.textIsEditing { session.perform(.deselect) } }.keyboardShortcut("a", modifiers: [.command, .shift])
             }
             .opacity(0)

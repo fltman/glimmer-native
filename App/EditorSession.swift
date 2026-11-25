@@ -323,6 +323,10 @@ final class EditorSession {
         // After every step: a linked document writes its journal entry, an untitled one of the person's own is autosaved soon.
         // (Through the registry, not through this instance: SwiftUI may make more than one session for a document
         // before one of them gets the window, and the step must reach the one that has it.)
+        document.willChange = { [weak document] in
+            guard let document else { return }
+            AgentRegistry.shared.sessions.first { $0.document === document }?.commitLiveEdit()
+        }
         document.onStep = { [weak document] in
             guard let document else { return }
             AgentRegistry.shared.sessions.first { $0.document === document }?.afterStep()
@@ -473,6 +477,8 @@ final class EditorSession {
     // MARK: Live edits (sliders, colour wells)
 
     @ObservationIgnored private var liveEdit: (name: String, before: DocumentState)?
+    /// The layer a live gesture on "the active layer" changes, fixed while the gesture lasts.
+    @ObservationIgnored private var liveLayerTarget: UUID?
     @ObservationIgnored private var liveEditCommit: Task<Void, Never>?
     /// While above zero, a live edit is not committed when the control goes quiet: a slider is
     /// still held (a pause mid-drag must not split it), or a dialog is open whose OK makes the
@@ -511,6 +517,7 @@ final class EditorSession {
     func commitLiveEdit() {
         liveEditCommit?.cancel()
         liveEditCommit = nil
+        if liveHolds == 0 { liveLayerTarget = nil }
         guard let edit = liveEdit else { return }
         liveEdit = nil
         document.commitInteractiveEdit(edit.name, undoManager: undoManager, before: edit.before)
@@ -524,11 +531,19 @@ final class EditorSession {
         document.state = snapshot
     }
 
-    /// Live change to the active layer.
+    /// Live change to the active layer: the layer active when the gesture began, for the whole gesture,
+    /// even if another layer becomes active meanwhile (an AI result landing mid-drag, COMFORT.md 77).
     func liveLayer(_ name: String, _ change: @escaping (inout Layer) -> Void) {
-        guard let id = state.activeLayerID else { return }
+        let pinned = liveLayerTarget.flatMap { state.layer(id: $0) != nil ? $0 : nil }
+        guard let id = pinned ?? state.activeLayerID else { return }
+        liveLayerTarget = id
         live(name) { $0.updateLayer(id, change) }
     }
+
+    /// Records a pending live step, then undoes or redoes (Edit menu, ⌘Y, History's menu): without
+    /// this, ⌘Z right after a nudge undid the step before it and the nudge was recorded afterwards.
+    func undo() { commitLiveEdit(); undoManager?.undo() }
+    func redo() { commitLiveEdit(); undoManager?.redo() }
 
     // MARK: Commands
 

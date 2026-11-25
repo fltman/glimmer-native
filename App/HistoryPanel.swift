@@ -55,10 +55,10 @@ struct HistoryPanel: View {
             }
             .disabled(current)
             Divider()
-            Button("Undo") { session.undoManager?.undo() }
+            Button("Undo") { session.undo() }
                 .keyboardShortcut("z", modifiers: .command)
                 .disabled(session.undoManager?.canUndo != true)
-            Button("Redo") { session.undoManager?.redo() }
+            Button("Redo") { session.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(session.undoManager?.canRedo != true)
         }
