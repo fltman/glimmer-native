@@ -10,7 +10,7 @@ public enum PlanCheck {
     /// Steps that leave the document's content as it is (selections, the active layer, the colour to paint with).
     static let harmless: Set<String> = ["select_sky", "select_people", "select_subject", "select_all", "deselect", "invert_selection",
                                         "feather_selection", "select_layer", "select_rect", "set_foreground",
-                                        "expand_selection", "contract_selection", "load_channel"]
+                                        "expand_selection", "contract_selection", "load_channel", "read_text", "path_to_selection"]
 
     /// Paid steps wait for Run whatever the request says (`AgentPlan.usesAI`); this check adds nothing for them.
     static let paid: Set<String> = ["generate_layer", "image_edit_composite", "inpaint_selection"]
@@ -33,6 +33,14 @@ public enum PlanCheck {
         "remove_background": ["background", "bakgrund", "cut out", "cutout", "frilägg"],
         "upscale": ["upscale", "enlarge", "bigger", "larger", "resolution", "förstora", "större", "upplösning"],
         "fill": ["fill", "fyll"],
+        "add_path": ["path", "line", "curve", "outline", "pen", "bana", "linje", "kurva", "kontur", "penna"],
+        "fill_path": ["path", "fill", "bana", "fyll"],
+        "stroke_path": ["path", "stroke", "trace", "outline", "draw", "bana", "streck", "rita", "kontur"],
+        "rename_path": ["path", "rename", "name", "bana", "byt namn", "namn"],
+        "delete_path": ["path", "delete", "remove", "bana", "radera", "ta bort"],
+        "type_on_path": ["path", "text", "along", "curve", "circle", "bana", "text", "längs", "kurva", "cirkel"],
+        "lens_blur": ["blur", "bokeh", "depth", "background soft", "blurry background", "portrait", "focus",
+                      "oskarp", "suddig", "bokeh", "djup", "porträtt", "fokus", "skärpedjup"],
         "add_shape": ["shape", "rectangle", "box", "square", "circle", "ellipse", "oval", "line", "banner", "bar", "frame",
                       "form", "rektangel", "ruta", "kvadrat", "cirkel", "ellips", "oval", "linje", "streck", "banderoll", "ram"],
         "add_fill_layer": ["fill", "gradient", "solid", "color layer", "colour layer", "pattern", "background", "fade",

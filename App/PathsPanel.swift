@@ -83,9 +83,9 @@ struct PathsPanel: View {
             Divider()
             HStack(spacing: 12) {
                 let id = session.activePathID
-                Button("Fill", systemImage: "paintbrush.fill") { id.map(session.fillPath) }
+                Button("Fill", systemImage: "paintbrush.fill") { if let id { session.fillPath(id) } }
                     .help("Fill the path with the foreground color on the active layer")
-                Button("Stroke", systemImage: "paintbrush.pointed") { id.map(session.strokePath) }
+                Button("Stroke", systemImage: "paintbrush.pointed") { if let id { session.strokePath(id) } }
                     .help("Stroke the path with the current brush")
                 Button("Selection", systemImage: "lasso") { id.map(session.makeSelection(fromPath:)) }
                     .help("Load the path as a selection")

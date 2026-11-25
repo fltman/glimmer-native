@@ -110,7 +110,7 @@ public extension Requirement {
 
     static let depthAnything = Requirement(
         id: "depth-anything-v2-small", name: "Depth Anything V2 Small (Core ML)", kind: .model,
-        neededBy: ["select_sky", "run_command select.sky", "Select Sky", "Lens Blur (AI panel)"], required: false,
+        neededBy: ["select_sky", "lens_blur", "run_command select.sky", "Select Sky", "Lens Blur (AI panel)"], required: false,
         license: License(spdx: "Apache-2.0", url: "https://huggingface.co/apple/coreml-depth-anything-v2-small/blob/cfef6f6f2a70783dedc0bfae40cecbc2052285d3/README.md"),
         source: Source(publisher: "Apple", url: "https://huggingface.co/apple/coreml-depth-anything-v2-small",
                        version: "DepthAnythingV2SmallF16", commit: "cfef6f6f2a70783dedc0bfae40cecbc2052285d3",
@@ -211,7 +211,7 @@ public extension Requirement {
     static func named(_ id: String) -> Requirement? { all.first { $0.id == id } }
 
     /// The `steps` operations that can answer `model_missing`, and the entries each needs.
-    static let modelsForOps: [String: [String]] = ["select_sky": [depthAnything.id, segmentAnything.id]]
+    static let modelsForOps: [String: [String]] = ["select_sky": [depthAnything.id, segmentAnything.id], "lens_blur": [depthAnything.id]]
 
     /// The same for `run_command` ids.
     static let modelsForCommands: [String: [String]] = ["select.sky": [depthAnything.id, segmentAnything.id]]

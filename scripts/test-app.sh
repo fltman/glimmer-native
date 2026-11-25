@@ -36,12 +36,14 @@ if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   # can't leave the app running on screen. The trap below then stops the test copy by its pid.
   SUPERVISOR="$TOOLS/run-supervised.sh"
   [[ -x "$SUPERVISOR" ]] || { echo "Can't find run-supervised.sh in $TOOLS."; exit 1; }
-  exec "$LOCKER" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$SUPERVISOR" --timeout "${GLIMMER_TEST_LIMIT:-1800}" --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
+  # The supervisor's limit covers the wait for an idle Mac too; the copy's own life is limited below (GLIMMER_TEST_LIMIT).
+  exec "$LOCKER" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$SUPERVISOR" --timeout $(( ${GLIMMER_TEST_LIMIT:-1800} + ${GLIMMER_IDLE_WAIT:-600} + 30 )) --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
 fi
 [[ "$(cat /tmp/gui-test.lock/owner 2>/dev/null)" == glimmer ]] || { echo "Not holding the GUI lock; not starting."; exit 75; }
 
 PID=""
 cleanup() {  # stops only this test copy; with-gui-lock.sh releases the lock
+  [[ -n "${COPY_WATCH:-}" ]] && kill "$COPY_WATCH" 2>/dev/null
   if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
     kill -TERM "$PID"
     for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done
@@ -63,6 +65,17 @@ fi
 [[ "${GLIMMER_ARGS:-}" == *"-AppleLanguages"* ]] || GLIMMER_ARGS="-AppleLanguages (en) ${GLIMMER_ARGS:-}"
 # No link journal: a test copy must not open what another run left waiting (the journal has its own test, test-linked-restart.sh).
 [[ "${GLIMMER_ARGS:-}" == *"-linkJournal"* ]] || GLIMMER_ARGS="-linkJournal NONE ${GLIMMER_ARGS:-}"
+# Nobody at the Mac for 90 s before the copy starts (it comes to the front): waited for here, under the GUI lock and
+# before the copy runs, so the wait never eats into the copy's time. Given up after GLIMMER_IDLE_WAIT seconds.
+IDLE="$TOOLS/user-idle.sh"
+if [[ -x "$IDLE" ]]; then
+  waited=0
+  until "$IDLE" --atleast 90 >/dev/null 2>&1; do
+    (( waited >= ${GLIMMER_IDLE_WAIT:-600} )) && { echo "The Mac was in use for ${GLIMMER_IDLE_WAIT:-600} s; the test copy was not started."; exit 75; }
+    sleep 5; waited=$(( waited + 5 ))
+  done
+  (( waited > 0 )) && echo "▸ waited ${waited} s for an idle Mac"
+fi
 env $KEYENV open -n "$APP" --args -skipWelcome -skipAgentSplash -quiet YES -ai.noKeychain YES -ApplePersistenceIgnoreState YES ${=GLIMMER_ARGS:-}
 PORT=""
 for _ in {1..80}; do
@@ -78,6 +91,9 @@ for _ in {1..80}; do
   sleep 0.25
 done
 [[ -n "$PID" && -n "$PORT" ]] || { echo "The test copy didn't start its agent server."; exit 1; }
+# The copy lives at most GLIMMER_TEST_LIMIT seconds (the budget), counted from its start.
+( sleep ${GLIMMER_TEST_LIMIT:-1800}; kill -0 $PID 2>/dev/null && { echo "▸ the test copy reached its limit of ${GLIMMER_TEST_LIMIT:-1800} s; stopped"; kill -TERM $PID; } ) &
+COPY_WATCH=$!
 # A key in the environment is allowed in one case only: the one that is no key, in a copy pointed at the stand-in on this Mac.
 ENVKEYS=$( (ps eww -p "$PID" | grep -o "OPENROUTER_API_KEY=[^ ]*" || true) | sort -u)
 if [[ -n "$ENVKEYS" ]]; then

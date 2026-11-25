@@ -192,7 +192,8 @@ extension EditorSession {
         edit("Make Selection") { $0.selection = s }
     }
 
-    func fillPath(_ id: UUID) {
+    /// `color`: the foreground colour unless given (an agent's `fill_path`); the colour wells stay as they are.
+    func fillPath(_ id: UUID, color: SRGBColor? = nil) {
         guard let metal, let layer = activeLayer, layer.isRaster,
               let path = state.paths.first(where: { $0.id == id }) else {
             errorMessage = "Select a pixel layer to fill the path on."
@@ -202,14 +203,15 @@ extension EditorSession {
         guard let bounds = s.bounds(in: RegionOps_public.expand(state.bounds, by: 4096)) else { return }
         do {
             let filled = try PixelOps(context: metal).run(.paint, on: layer.tiles, selection: s, coords: bounds.tileCoords,
-                                                         color: SIMD4(foreground.linear, 1))
+                                                         color: SIMD4((color ?? foreground).linear, 1))
             edit("Fill Path") { $0.updateLayer(layer.id) { $0.tiles = filled } }
         } catch {
             report(error)
         }
     }
 
-    func strokePath(_ id: UUID) {
+    /// With the brush and the foreground colour unless `color` or `size` is given (an agent's `stroke_path`).
+    func strokePath(_ id: UUID, color: SRGBColor? = nil, size: Double? = nil) {
         guard let metal, let layer = activeLayer, layer.isRaster,
               let path = state.paths.first(where: { $0.id == id }) else {
             errorMessage = "Select a pixel layer to stroke the path on."
@@ -218,8 +220,9 @@ extension EditorSession {
         do {
             var settings = brush
             settings.pressureSize = false
+            if let size { settings.size = size }
             let engine = try StrokeEngine(context: metal, tiles: layer.tiles, target: .pixels, erase: false,
-                                          color: SIMD4(foreground.linear, 1), opacity: Float(brush.opacity), selection: nil)
+                                          color: SIMD4((color ?? foreground).linear, 1), opacity: Float(brush.opacity), selection: nil)
             for (i, poly) in path.polygons().enumerated() where !poly.isEmpty {
                 var sampler = StrokeSampler(settings: settings)
                 var dabs = sampler.begin(.init(poly[0]))

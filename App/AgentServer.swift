@@ -406,6 +406,11 @@ enum AgentRouter {
         d["layers"] = st.layers.reversed().map(describe)
         d["activeLayer"] = st.activeLayer.map { ["id": $0.id.uuidString, "name": $0.name] } ?? NSNull()
         if let sel = st.selection?.bounds(in: st.bounds) { d["selectionBounds"] = ["x": sel.x, "y": sel.y, "width": sel.width, "height": sel.height] }
+        // The vector paths (the Paths panel), for the path steps: each with its anchor points.
+        d["paths"] = st.paths.map { p -> [String: Any] in
+            ["id": p.id.uuidString, "name": p.name,
+             "subpaths": p.subpaths.map { ["closed": $0.isClosed, "points": $0.anchors.map { [$0.point.x, $0.point.y] }] }]
+        }
         // A document made from a Photoshop file says what came through and what did not.
         #if GLIMMER_PSD
         if let report = session.importReport {   // in English here; the window says it in the person's language

@@ -596,6 +596,10 @@ extension AIController {
             editImage(instruction: step.string("instruction") ?? "")
         case "generate_layer":
             generate(prompt: step.string("prompt") ?? "", negative: "", width: s.state.width, height: s.state.height)
+        case "lens_blur":
+            try performLensBlur(step)
+        case "read_text":
+            try await performReadText()
         case "match_color":
             try performMatchColor(step)
         case "auto_enhance":
@@ -655,6 +659,8 @@ extension AIController {
                 $0.id.uuidString.caseInsensitiveCompare(key) == .orderedSame || $0.name.caseInsensitiveCompare(key) == .orderedSame
             }) else { throw StepError("No layer named “\(key)”.") }
             s.setActiveLayer(layer.id)
+        case "add_path", "fill_path", "stroke_path", "path_to_selection", "rename_path", "delete_path", "type_on_path":
+            try performPathStep(step)
         case "add_shape":
             try performAddShape(step)
         case "add_fill_layer":

@@ -158,6 +158,116 @@ extension AIController {
         s.edit(stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)")) { $0.insertLayerAboveActive(layer) }
     }
 
+    func performLensBlur(_ step: AgentStep) throws {
+        var p = DocumentEffects.LensBlurParameters()
+        func value(_ key: String, _ range: ClosedRange<Double>) throws -> Double? {
+            guard let v = step.number(key) else { return nil }
+            guard range.contains(v) else { throw StepError("\(key) must be \(range.lowerBound.formatted())…\(range.upperBound.formatted()).", reason: "out_of_range") }
+            return v
+        }
+        p.focus = try value("focus", 0...1) ?? p.focus
+        p.focusRange = try value("focusRange", 0...0.6) ?? p.focusRange
+        p.amount = try value("blur", 0.2...6).map { $0 / 100 } ?? p.amount
+        p.bokeh = try value("bokeh", 0...1) ?? p.bokeh
+        if depthCache?.key != documentKey(session.state) {
+            let missing = ModelStore.shared.missing([.depth])
+            if !missing.isEmpty {
+                // Never downloaded here. In the window the Assistant's step asks the person; from the API it is only reported.
+                if !runningAPISteps { modelRequest = ModelDownloadRequest(models: missing, retry: nil) }
+                throw ModelMissingError(missing)
+            }
+        }
+        lensBlur(p)
+    }
+
+    /// Copy Text in Image for an agent: the words in the step's info, not on the person's clipboard.
+    func performReadText() async throws {
+        let snapshot = session.state
+        let metal = try metal
+        let lines = try await detachedWork { try ImageText.lines(in: try ImageExporter.flattenedSRGB(snapshot, context: metal)) }
+        stepInfo = ["text": ImageText.plainText(lines),
+                    "lines": lines.map { ["text": $0.string, "x": Int($0.box.minX.rounded()), "y": Int($0.box.minY.rounded()),
+                                          "width": Int($0.box.width.rounded()), "height": Int($0.box.height.rounded()),
+                                          "confidence": ($0.confidence * 100).rounded() / 100] as [String: Any] }]
+    }
+
+    // MARK: Paths (the Paths panel and the Pen tool)
+
+    /// The step's `path` (id or name), or the chosen path, or the only one.
+    private func targetPath(_ step: AgentStep) throws -> VectorPath {
+        let paths = session.state.paths
+        if let key = step.string("path")?.trimmingCharacters(in: .whitespaces), !key.isEmpty {
+            if let p = paths.first(where: { $0.id.uuidString.caseInsensitiveCompare(key) == .orderedSame }) { return p }
+            let named = paths.filter { $0.name.caseInsensitiveCompare(key) == .orderedSame }
+            if named.count == 1 { return named[0] }
+            throw StepError(named.isEmpty ? "No path is called “\(key)”." : "Two paths are called “\(key)”: use the id.", reason: "unknown_path")
+        }
+        if let id = session.activePathID, let p = paths.first(where: { $0.id == id }) { return p }
+        if paths.count == 1 { return paths[0] }
+        throw StepError(paths.isEmpty ? "The document has no paths." : "Name the path: the document has \(paths.count).", reason: "unknown_path")
+    }
+
+    private func pixelLayerForPath() throws {
+        guard session.activeLayer?.isRaster == true else {
+            throw StepError("The active layer has no pixels to paint on: select a pixel layer or add one with new_layer.", reason: "not_pixels")
+        }
+    }
+
+    func performPathStep(_ step: AgentStep) throws {
+        let s = session
+        func color(_ key: String) throws -> SRGBColor? {
+            guard let text = step.string(key) else { return nil }
+            guard let c = parseHexColor(text) else { throw StepError("\(key) must be #RRGGBB.", reason: "invalid_color") }
+            return c
+        }
+        switch step.op {
+        case "add_path":
+            guard case .array(let list)? = step.params["points"] else { throw StepError("points must be a list of [x, y].", reason: "missing_parameter") }
+            let points = list.compactMap { v -> SIMD2<Double>? in
+                guard case .array(let xy) = v, xy.count == 2, let x = xy[0].number, let y = xy[1].number, x.isFinite, y.isFinite, abs(x) <= 100_000, abs(y) <= 100_000 else { return nil }
+                return SIMD2(x, y)
+            }
+            guard points.count == list.count, points.count >= 2 else { throw StepError("points needs two or more [x, y] pairs.", reason: "out_of_range") }
+            let name = step.string("name").flatMap { $0.isEmpty ? nil : $0 } ?? "Path \(s.state.paths.count + 1)"
+            let path = VectorPath(name: name, subpaths: [Subpath(anchors: points.map { PathAnchor($0) }, isClosed: step.params["closed"]?.bool ?? false)])
+            s.edit(stepName("New Path")) { $0.paths.append(path) }
+            s.activePathID = path.id
+            stepInfo = ["path": path.id.uuidString, "name": name]
+        case "fill_path":
+            let path = try targetPath(step)
+            try pixelLayerForPath()
+            s.fillPath(path.id, color: try color("color"))
+        case "stroke_path":
+            let path = try targetPath(step)
+            try pixelLayerForPath()
+            let width = step.number("width")
+            if let width, !(1...500).contains(width) { throw StepError("width must be 1…500 pixels.", reason: "out_of_range") }
+            s.strokePath(path.id, color: try color("color"), size: width)
+        case "path_to_selection":
+            s.makeSelection(fromPath: try targetPath(step).id)
+        case "rename_path":
+            let path = try targetPath(step)
+            guard let name = step.string("name")?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { throw StepError("name must not be empty.", reason: "missing_parameter") }
+            s.renamePath(path.id, to: name)
+        case "delete_path":
+            s.deletePath(try targetPath(step).id)
+        default:  // type_on_path
+            let path = try targetPath(step)
+            guard let words = step.string("text"), !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw StepError("text must not be empty.", reason: "empty_text")
+            }
+            guard let line = path.polygons().first, line.count > 1 else { throw StepError("The path is too short to set text on.", reason: "out_of_range") }
+            let size = step.number("size") ?? s.textDefaults.size
+            guard (1...2000).contains(size) else { throw StepError("size must be 1…2000 pixels.", reason: "out_of_range") }
+            var text = TextLayer(string: words, fontName: step.string("fontName") ?? s.textDefaults.fontName, size: size, color: try color("color") ?? s.foreground,
+                                 alignment: s.textDefaults.alignment, origin: line[0] - SIMD2(0, size * 0.9))
+            text.onPath = line
+            text.onPathID = path.id
+            let name = String(String(words.split(separator: "\n").first ?? "Text").prefix(32))
+            s.edit(stepName("New Text Layer")) { $0.insertLayerAboveActive(Layer(name: name, content: .text(text))) }
+        }
+    }
+
     func performSetText(_ step: AgentStep) throws {
         let layer = try targetLayer(step)
         guard case .text(var text) = layer.content else { throw StepError("“\(layer.name)” isn't a text layer.", reason: "not_text") }

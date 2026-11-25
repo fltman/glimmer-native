@@ -165,6 +165,9 @@ The aim is that an agent can do whatever the menus and panels do. Painting with 
 - `add_fill_layer` adds a solid color, gradient or pattern fill layer, the same as **Layer › New Fill Layer**. A gradient can run between two points, as a drag of the Gradient tool does.
 - `add_shape` draws a rectangle, rounded rectangle, ellipse or line, the same as the Shape tool: a color layer with the shape as its mask, with an outline if asked for.
 - `match_color` gives the active layer the colors of another open document, the same as **Match Color…** in the AI panel. It runs on your Mac and costs nothing.
+- `lens_blur` blurs the image by depth, the same as **Lens Blur** in the AI panel, on your Mac. It needs the Depth Anything model; if that isn't downloaded, the agent is told so and nothing is downloaded for it.
+- `read_text` reads the text in the image, the same as **Edit › Copy Text in Image**, but gives the words to the agent instead of putting them on your clipboard.
+- The Paths panel's buttons are steps too: `add_path` makes a path from points as the Pen tool does, and `fill_path`, `stroke_path`, `path_to_selection`, `rename_path`, `delete_path` and `type_on_path` do what the panel does with it.
 - An agent can also export a web project (.aips) for Glimmer for the web, the same as **File › Export Web Project (.aips)…**.
 
 Each is one undo step, and a step that can't be done is refused with the reason, leaving the document as it was.

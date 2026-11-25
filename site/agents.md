@@ -173,7 +173,7 @@ A step that needs a model that isn't downloaded is refused before any step of th
 
 ### Depth Anything V2 Small (Core ML) (`depth-anything-v2-small`)
 
-- Kind: model, optional. Needed by: select_sky, run_command select.sky, Select Sky, Lens Blur (AI panel).
+- Kind: model, optional. Needed by: select_sky, lens_blur, run_command select.sky, Select Sky, Lens Blur (AI panel).
 - Publisher: Apple. Source: https://huggingface.co/apple/coreml-depth-anything-v2-small, version DepthAnythingV2SmallF16, commit `cfef6f6f2a70783dedc0bfae40cecbc2052285d3`.
 - License: Apache-2.0 (https://huggingface.co/apple/coreml-depth-anything-v2-small/blob/cfef6f6f2a70783dedc0bfae40cecbc2052285d3/README.md).
 - Size: 49,819,122 bytes.
@@ -315,6 +315,23 @@ Give the active pixel layer the colors and tones of another open document, like 
 |---|---|---|
 | `reference` | string | Required. The other open document's id (GET /api/v1/documents) or name. Not this document. |
 | `strength` | number | Optional. 0…1, how far to go (default 1). |
+
+### `lens_blur`
+
+Blur the image by depth, as a camera lens would (on-device, free), like Lens Blur in the AI panel: what is at the focus distance stays sharp, the rest blurs more the further it is from it. The result is a new layer above. Needs the Depth Anything model: without it the step is refused with reason model_missing and the model's id (see GET /api/v1/requirements). Runs as a short job.
+
+| Param | Type | Description |
+|---|---|---|
+| `focus` | number | Optional. What stays sharp: 0 far … 1 near (default 0.8, the near subject). |
+| `focusRange` | number | Optional. How deep the sharp zone is, 0…0.6 (default 0.1). |
+| `blur` | number | Optional. The strongest blur, in percent of the longer side, 0.2…6 (default 2). |
+| `bokeh` | number | Optional. How much bright spots bloom into discs, 0…1 (default 0.4). |
+
+### `read_text`
+
+Read the text in the visible image (Live Text, on-device, free), like Edit › Copy Text in Image, but the words come back in the step's info instead of on the clipboard: {text, lines: [{text, x, y, width, height, confidence}]}, top to bottom, boxes in document pixels. Changes nothing.
+
+No params: `{"op": "read_text"}`
 
 ### `auto_enhance`
 
@@ -489,6 +506,72 @@ Draw a shape as a new layer, like a drag of the Shape tool: a solid color layer 
 | `strokeColor` | string | Optional. #RRGGBB outline, as an editable stroke style; needs strokeWidth. |
 | `strokeWidth` | number | Optional. Outline width in pixels, 1…200 (default none). |
 | `name` | string | Optional. The layer's name. |
+
+### `add_path`
+
+Make a vector path from points, as the Pen tool does with clicks (straight segments). It appears in the Paths panel and becomes the chosen path. One undo step. The step's info gives its id.
+
+| Param | Type | Description |
+|---|---|---|
+| `points` | points | Required. Two or more [x, y] points in document pixels, in order. |
+| `closed` | boolean | Optional. Join the last point to the first (default false). |
+| `name` | string | Optional. The path's name (default Path 1, Path 2 …). |
+
+### `fill_path`
+
+Fill the inside of a path with a color on the active pixel layer, like Fill in the Paths panel. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+| `color` | string | Optional. #RRGGBB (default the foreground color). |
+
+### `stroke_path`
+
+Paint along a path with the brush on the active pixel layer, like Stroke in the Paths panel. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+| `color` | string | Optional. #RRGGBB (default the foreground color). |
+| `width` | number | Optional. Brush size in pixels, 1…500 (default the brush's). |
+
+### `path_to_selection`
+
+Load a path as the selection, like Selection in the Paths panel. Replaces the selection. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+
+### `rename_path`
+
+Rename a path. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+| `name` | string | Required. The new name. |
+
+### `delete_path`
+
+Delete a path. Text set on it keeps its shape. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+
+### `type_on_path`
+
+Add a text layer whose words follow a path, like Type on Path in the Paths panel. It stays editable text. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `path` | string | Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one. |
+| `text` | string | Required. The words. Not empty. |
+| `size` | number | Optional. Font size in pixels (default the Type tool's). |
+| `color` | string | Optional. #RRGGBB (default the foreground color). |
+| `fontName` | string | Optional. PostScript font name (default the Type tool's). |
 
 ### `new_layer`
 

@@ -39,6 +39,8 @@ import Testing
         "ai.upscale": "upscale",
         "ai.presets": "apply_preset",
         "ai.colorMatch": "match_color",
+        "ai.lensBlur": "lens_blur",
+        "edit.copyImageText": "read_text (the words in the step's info, not on the clipboard)",
         "layer.fill.solid": "add_fill_layer",
         "layer.fill.gradient": "add_fill_layer",
         "layer.fill.pattern": "add_fill_layer",
@@ -62,8 +64,6 @@ import Testing
 
     /// Commands with no way in yet and no reason: the gaps the audit found. This list only shrinks.
     static let knownGaps: Set<String> = [
-        "ai.lensBlur",
-        "edit.copyImageText",   // (the last: read_text, returning the words)
     ]
 
     /// Controls in the panels that are not commands of the registry, and the operation that does each.
@@ -75,11 +75,18 @@ import Testing
         "Layers panel: choosing a layer": "select_layer",
         "Gradient tool: a gradient across the canvas": "add_fill_layer",
         "Shape tool: a shape layer": "add_shape",
+        "Pen tool: a path": "add_path",
+        "Paths panel: Fill": "fill_path",
+        "Paths panel: Stroke": "stroke_path",
+        "Paths panel: Selection": "path_to_selection",
+        "Paths panel: rename": "rename_path",
+        "Paths panel: Delete": "delete_path",
+        "Paths panel: Type on Path": "type_on_path",
+        "Edit › Copy Text in Image's words": "read_text",
     ]
 
     /// Panel controls and tools with no operation yet: the audit's gaps outside the registry. This list only shrinks.
     static let knownPanelGaps: Set<String> = [
-        "Paths panel: make a path, Fill, Stroke, Make Selection, rename, delete, Type on Path",
     ]
 
     @Test func panelControlsHaveTheirOperations() {

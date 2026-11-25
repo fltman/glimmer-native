@@ -10,8 +10,6 @@ if [[ -z "${GLIMMER_PORT:-}" ]]; then
   GLIMMER_TEST_LIMIT=240 GLIMMER_TEST_APP="$COPY" exec scripts/test-app.sh "$0"
 fi
 echo "under the GUI lock from $(date +%H:%M:%S), test copy pid ${GLIMMER_PID:-?}"
-IDLE="${THE_APPS_TOOLS:-$HOME/Projekt/the-apps/tools}/user-idle.sh"
-[[ -x "$IDLE" ]] && until "$IDLE" --atleast 90 >/dev/null; do sleep 5; done   # nobody at the Mac before the steps start
 B=http://127.0.0.1:$GLIMMER_PORT/api/v1
 H=(-H 'X-Glimmer-Agent: 1')
 OUT=$(mktemp -d); fails=0
@@ -115,6 +113,32 @@ CODE=$(curl -s --max-time 60 -o $OUT/p.aips -w '%{http_code}' $H -H 'Content-Typ
 check "export format aips gives a JSON project" '[[ $CODE == 200 ]] && python3 -I -c "import json,sys; json.load(open(sys.argv[1]))" $OUT/p.aips'
 CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$DOC/export" -d '{"format":"aips","quality":0.5}')
 check "aips with a quality is refused" '[[ $CODE == 400 ]]'
+
+# Paths: the Pen tool's path from points, and the Paths panel's buttons.
+steps '{"op":"add_path","params":{"points":[[50,50],[350,50],[350,250],[50,250]],"closed":true,"name":"Box"}}'
+PID_=$(py '[r["info"]["path"] for r in d["results"]][0]')
+doc; P=$(dpy '[str(len(p["subpaths"][0]["points"]))+" "+str(p["subpaths"][0]["closed"]) for p in d["paths"] if p["name"]=="Box"][0]')
+check "add_path makes a closed path of four points ($P)" '[[ -n "$PID_" && "$P" == "4 True" ]]'
+steps '{"op":"rename_path","params":{"path":"Box","name":"Frame"}}'
+doc; check "rename_path" '[[ "$(dpy "[p[\"name\"] for p in d[\"paths\"]]")" == "[\x27Frame\x27]" || "$(dpy "d[\"paths\"][0][\"name\"]")" == Frame ]]'
+steps '{"op":"path_to_selection","params":{"path":"'$PID_'"}}'
+doc; W=$(dpy 'd["selectionBounds"]["width"]'); check "path_to_selection selects its inside ($W)" 'num "$W" && (( W >= 298 && W <= 302 ))'
+steps '{"op":"deselect"},{"op":"new_layer","params":{"name":"Ink"}},{"op":"fill_path","params":{"color":"#0000ff"}},{"op":"stroke_path","params":{"color":"#000000","width":6}}'
+check "fill_path and stroke_path paint on a pixel layer" '[[ $CODE == 200 ]]'
+steps '{"op":"stroke_path","params":{"width":0}}'
+check "a stroke of width 0 is refused" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+steps '{"op":"type_on_path","params":{"text":"Around the box","size":20}}'
+doc; check "type_on_path adds text along the path" '[[ "$(dpy "[l[\"name\"] for l in d[\"layers\"] if l.get(\"kind\")==\"text\" and l[\"text\"]==\"Around the box\"][0]")" == "Around the box" ]]'
+steps '{"op":"delete_path","params":{"path":"Frame"}},{"op":"fill_path"}'
+check "with the path deleted, fill_path has none to fill" '[[ $CODE == 422 && "$(reason)" == *unknown_path* ]]'
+
+# Copy Text in Image as words for the agent, and Lens Blur (needs the depth model; this copy may not have it).
+steps '{"op":"read_text"}'
+check "read_text answers with text and lines" '[[ $CODE == 200 && "$(py "sorted(d[\"results\"][0][\"info\"].keys())")" == "[\x27lines\x27, \x27text\x27]" || ( $CODE == 200 && "$(py "\"lines\" in d[\"results\"][0][\"info\"]")" == True ) ]]'
+steps '{"op":"lens_blur","params":{"focus":0.5,"blur":3}}'
+check "lens_blur runs, or says the model is missing ($CODE $(reason))" '[[ $CODE == 200 || ( $CODE == 422 && "$(reason)" == *model_missing* ) ]]'
+steps '{"op":"lens_blur","params":{"blur":9}}'
+check "a blur outside 0.2…6 is refused" '[[ ( $CODE == 422 && "$(reason)" == *out_of_range* ) || ( $CODE == 422 && "$(reason)" == *model_missing* ) ]]'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
