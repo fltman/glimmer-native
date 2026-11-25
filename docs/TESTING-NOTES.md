@@ -1064,7 +1064,12 @@ collected GUI check after the list, under the GUI lock, with a budget set first.
   from a finish). Read the job's state from the window (the Activity row: Running / Canceled / Done), and press the
   row's stop button by its actual AX name (read it first; "Cancel" was not found on 2026-11-25). Expect CPU back near
   idle within a second or two of Stop, and the row Canceled.
-- **⌫ in the Layers list (bb9890b).** Don't click a row that may not be on screen (its frame came back 0,0). Select
-  the row through AX (set AXSelected on the list's row), then send Delete to the list, and compare the layer names
-  through the API before and after.
+- **⌫ in the Layers list (bb9890b): proven 2026-11-25.** `build/axread <pid> --select any "<layer name>"` selects the row
+  and prints its frame; a click there through safepointer gives the list the keyboard (setting AXFocused alone did
+  not), and Delete then removed the layer (names compared through the API).
 
+  Result 2026-11-25: Heal on the largest strip it accepts without the hard refusal (240 px across) was done in
+  under half a second, before a stop could be pressed, so this needs a longer local job: a Batch Process over
+  many files (Stop is a named button in the sheet), or a new debug fixture that runs a slow, cancellable job.
+  Until then the mechanism rests on DetachedWorkTests (a busy loop stops on cancel; a plain detached task
+  doesn't see it).

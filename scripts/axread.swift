@@ -13,9 +13,11 @@ import Foundation
 //   axread <pid> --titles                → prints "menu<TAB>title" for every item of every menu and "button<TAB>title" for every button in the windows (scripts/check-title-case.py)
 //   axread <pid> --menus                 → prints "Menu › Submenu › Item<TAB>shortcut" for every item of every menu (scripts/check-manual.py)
 //   axread <pid> --frame <role> <name>   → prints that element's place on screen as "x y width height" (points), for the-apps/tools/safepointer
+//   axread <pid> --select <role> <text>  → selects the list row that element is in (AXSelected) and gives its list the focus,
+//                                          without a click (a row may be off screen); a text that contains <text> is enough
 let arguments = CommandLine.arguments
-guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu"].contains(arguments[2])), let pid = pid_t(arguments[1]) else {
-    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name>]"); exit(2)
+guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu", "--select"].contains(arguments[2])), let pid = pid_t(arguments[1]) else {
+    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name> | --select <role> <text>]"); exit(2)
 }
 func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
     var value: AnyObject?
@@ -97,6 +99,7 @@ if arguments.count == 5 {
             if names.contains(arguments[4]) { return element }
             // To bring something into view, a text that contains the words is enough.
             if arguments[2] == "--show", let value = attribute(element, kAXValueAttribute as String) as? String, value.contains(arguments[4]) { return element }
+            if arguments[2] == "--select", names.contains(where: { $0?.contains(arguments[4]) == true }) { return element }
         }
         guard depth < 60 else { return nil }
         for child in attribute(element, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] {
@@ -128,6 +131,28 @@ if arguments.count == 5 {
                     if inView() { print("shown"); exit(0) }
                 }
                 print("found, but it could not be scrolled into view"); exit(1)
+            }
+            if arguments[2] == "--select" {
+                var row: AXUIElement? = hit
+                while let r = row, attribute(r, kAXRoleAttribute as String) as? String != "AXRow" {
+                    row = attribute(r, kAXParentAttribute as String).map { $0 as! AXUIElement }
+                }
+                guard let row else { print("not in a list row"); exit(1) }
+                var list: AXUIElement? = attribute(row, kAXParentAttribute as String).map { $0 as! AXUIElement }
+                while let l = list, !["AXOutline", "AXTable", "AXList"].contains(attribute(l, kAXRoleAttribute as String) as? String ?? "") {
+                    list = attribute(l, kAXParentAttribute as String).map { $0 as! AXUIElement }
+                }
+                if let list { AXUIElementSetAttributeValue(list, kAXFocusedAttribute as CFString, kCFBooleanTrue) }
+                let result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
+                // The row's place on screen too, for a real click when the list must have the keyboard.
+                var point = CGPoint.zero, size = CGSize.zero
+                if let p = attribute(row, kAXPositionAttribute as String), let z = attribute(row, kAXSizeAttribute as String),
+                   AXValueGetValue(p as! AXValue, .cgPoint, &point), AXValueGetValue(z as! AXValue, .cgSize, &size) {
+                    print(result == .success ? "selected \(Int(point.x)) \(Int(point.y)) \(Int(size.width)) \(Int(size.height))" : "could not select (\(result.rawValue))")
+                } else {
+                    print(result == .success ? "selected" : "could not select (\(result.rawValue))")
+                }
+                exit(result == .success ? 0 : 1)
             }
             if arguments[2] == "--enabled" {
                 print((attribute(hit, kAXEnabledAttribute as String) as? Bool) == false ? "disabled" : "enabled"); exit(0)
