@@ -66,6 +66,10 @@ View › Rotate View Right 15°
 View › Reset View Rotation	
 View › Clear Guides	
 View › Command Palette…	⌘K
+View › Layers Panel	
+View › Paths Panel	
+View › Channels Panel	
+View › History Panel	
 View › Hide Layers	⌥⌘L
 View › Hide Interface	
 View › Classic Layout	

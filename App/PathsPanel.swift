@@ -1,5 +1,6 @@
 import GlimmerCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The document's vector paths (pen tool output), with fill / stroke / selection actions.
 struct PathsPanel: View {
@@ -59,6 +60,25 @@ struct PathsPanel: View {
                 .onDeleteCommand {
                     if renaming == nil, let id = session.activePathID { session.deletePath(id) }
                 }
+                // ⌘C copies the chosen path, ⌘V pastes it as a new path (also into another document) (COMFORT.md 33).
+                .onCopyCommand {
+                    guard let id = session.activePathID, let path = session.state.paths.first(where: { $0.id == id }),
+                          let data = try? JSONEncoder().encode(path) else { return [] }
+                    return [NSItemProvider(item: data as NSData, typeIdentifier: UTType.glimmerPath.identifier)]
+                }
+                .onPasteCommand(of: [.glimmerPath]) { providers in
+                    for provider in providers {
+                        _ = provider.loadDataRepresentation(for: .glimmerPath) { data, _ in
+                            guard let data, var path = try? JSONDecoder().decode(VectorPath.self, from: data) else { return }
+                            Task { @MainActor in
+                                path.id = UUID()
+                                path.name = String(localized: "\(path.name) copy")
+                                session.edit(stepName("Paste Path")) { $0.paths.append(path) }
+                                session.activePathID = path.id
+                            }
+                        }
+                    }
+                }
             }
             Divider()
             HStack(spacing: 12) {
@@ -110,3 +130,9 @@ struct PathsPanel: View {
         }
     }
 }
+
+extension UTType {
+    /// A vector path copied from the Paths list (declared in the app's exported types).
+    static let glimmerPath = UTType(exportedAs: "com.brattoo.glimmer.path")
+}
+

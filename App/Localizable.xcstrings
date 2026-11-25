@@ -16162,6 +16162,26 @@
           }
         }
       }
+    },
+    "%@ copy": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kopia"
+          }
+        }
+      }
+    },
+    "Paste Path": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klistra in bana"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

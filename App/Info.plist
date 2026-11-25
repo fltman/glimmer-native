@@ -81,6 +81,16 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
+			<string>Glimmer Path</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.brattoo.glimmer.path</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
 			<string>Glimmer Layer</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.brattoo.glimmer.layer-reference</string>

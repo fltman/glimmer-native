@@ -129,6 +129,10 @@ targets:
               public.filename-extension:
                 - aips
         UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.brattoo.glimmer.path
+            UTTypeDescription: Glimmer Path
+            UTTypeConformsTo:
+              - public.data
           - UTTypeIdentifier: com.brattoo.glimmer.layer-reference
             UTTypeDescription: Glimmer Layer
             UTTypeConformsTo:

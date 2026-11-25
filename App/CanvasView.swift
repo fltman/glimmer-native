@@ -204,6 +204,18 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         return text
     }
     override var acceptsFirstResponder: Bool { true }
+
+    // A focus ring around the canvas when the keyboard moves the focus (Full Keyboard Access), so it is
+    // clear where keys go (COMFORT.md 23). Without Full Keyboard Access the canvas has the keys whenever
+    // nothing else asks, and a ring around the whole picture would only be in the way.
+    override var focusRingType: NSFocusRingType {
+        get { NSApp.isFullKeyboardAccessEnabled ? .exterior : .none }
+        set {}
+    }
+    override var focusRingMaskBounds: NSRect { bounds.insetBy(dx: 2, dy: 2) }
+    override func drawFocusRingMask() { NSBezierPath(rect: bounds.insetBy(dx: 2, dy: 2)).fill() }
+    override func becomeFirstResponder() -> Bool { noteFocusRingMaskChanged(); return super.becomeFirstResponder() }
+    override func resignFirstResponder() -> Bool { noteFocusRingMaskChanged(); return super.resignFirstResponder() }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private var metalLayer: CAMetalLayer? { layer as? CAMetalLayer }
@@ -1806,6 +1818,18 @@ final class RulerView: NSView {
         }
         NSColor.windowBackgroundColor.setFill()
         NSRect(x: 0, y: 0, width: th, height: th).fill()
+    }
+}
+
+extension NSWindow {
+    /// Gives the canvas the keyboard (after Esc in a field), so single-key shortcuts work at once (COMFORT.md 23).
+    func focusCanvas() {
+        func find(_ view: NSView) -> CanvasNSView? {
+            if let c = view as? CanvasNSView { return c }
+            for sub in view.subviews { if let c = find(sub) { return c } }
+            return nil
+        }
+        if let content = contentView, let canvas = find(content) { makeFirstResponder(canvas) }
     }
 }
 

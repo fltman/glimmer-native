@@ -83,8 +83,9 @@ struct LayersPanel: View {
         }
         // ⌘C, ⌘X and ⌘V with the list in front do what they do on the canvas (COMFORT.md 33): Copy and Cut take
         // the selected layer's pixels (all of them without a selection), Paste adds what is on the pasteboard as a layer.
-        .onCopyCommand { session.perform(.copy); return [] }
-        .onCutCommand { session.perform(.cut); return [] }
+        // SwiftUI puts what these return on the pasteboard, so they hand back what Copy and Cut wrote there.
+        .onCopyCommand { session.perform(.copy); return NSPasteboard.general.asItemProviders() }
+        .onCutCommand { session.perform(.cut); return NSPasteboard.general.asItemProviders() }
         .onPasteCommand(of: [.image, .fileURL]) { _ in if !session.paste() { AppSound.beep() } }
         // Return renames the selected layer, as in the Finder.
         .onKeyPress(.return) {
@@ -540,5 +541,22 @@ struct LayerReference: Codable, Transferable {
 
 extension UTType {
     static let glimmerLayerReference = UTType(exportedAs: "com.brattoo.glimmer.layer-reference")
+}
+
+extension NSPasteboard {
+    /// The pasteboard's first item as item providers, every type it carries, for `onCopyCommand`/`onCutCommand`
+    /// (which put what they return on the pasteboard in place of what was there).
+    func asItemProviders() -> [NSItemProvider] {
+        guard let item = pasteboardItems?.first else { return [] }
+        let provider = NSItemProvider()
+        for type in item.types {
+            guard let data = item.data(forType: type) else { continue }
+            provider.registerDataRepresentation(forTypeIdentifier: type.rawValue, visibility: .all) { completion in
+                completion(data, nil)
+                return nil
+            }
+        }
+        return [provider]
+    }
 }
 

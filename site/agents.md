@@ -540,6 +540,10 @@ Run an editor menu command.
 | `view.clearGuides` | Clear Guides |
 | `view.palette` | Command Palette |
 | `view.classicLayout` | Classic Layout |
+| `view.showLayers` | Layers Panel |
+| `view.showPaths` | Paths Panel |
+| `view.showChannels` | Channels Panel |
+| `view.showHistory` | History Panel |
 | `view.hideInterface` | Hide Interface |
 | `view.navigator` | Navigator |
 | `view.toggleLayers` | Show/Hide Layers |

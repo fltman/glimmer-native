@@ -394,7 +394,9 @@ struct Omnibar: View {
                     }
                     .onKeyPress(.downArrow) { selection = min(selection + 1, max(rows.count - 1, 0)); return .handled }
                     .onKeyPress(.upArrow) { selection = max(selection - 1, 0); return .handled }
-                    .onKeyPress(.escape) { finish(); return .handled }
+                    // Esc leaves the bar and gives the canvas the keyboard; what was typed stays (a long request
+                    // isn't lost to one key, COMFORT.md 23). A second Esc in an empty bar does nothing more.
+                    .onKeyPress(.escape) { focused = false; NSApp.keyWindow?.focusCanvas(); return .handled }
                     .onChange(of: query) { selection = 0 }
                     .accessibilityLabel("Describe an edit, or type a command")
                 Text("↩ run · ⌘↩ ask AI · ⌘K palette")
@@ -434,7 +436,7 @@ struct Omnibar: View {
     private func finish() {
         query = ""
         focused = false
-        NSApp.keyWindow?.makeFirstResponder(NSApp.keyWindow?.contentView)
+        NSApp.keyWindow?.focusCanvas()
     }
 }
 

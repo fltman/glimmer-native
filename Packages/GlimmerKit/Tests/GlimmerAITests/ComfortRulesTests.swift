@@ -352,7 +352,7 @@ import Testing
     /// History answer the keyboard (Return renames a path, ⌫ deletes it, ↑↓ step through History).
     @Test func listsTakeTheKeyboardAndThePasteboard() throws {
         let layers = try Self.source("LayersPanel.swift")
-        #expect(layers.contains(".onCopyCommand { session.perform(.copy); return [] }") && layers.contains(".onPasteCommand(of:"))
+        #expect(layers.contains(".onCopyCommand { session.perform(.copy); return NSPasteboard.general.asItemProviders() }") && layers.contains(".onPasteCommand(of:"))
         #expect(try Self.source("CommandMenuItems.swift").contains(".mergeDown, nil, .paste, nil]"))
         let paths = try Self.source("PathsPanel.swift")
         #expect(paths.contains(".onDeleteCommand {") && paths.contains(".onKeyPress(.return) {"))
@@ -398,5 +398,17 @@ import Testing
         #expect(canvas.contains("if handle != hoverZone { hoverZone = handle; updateToolChrome() }"))
         #expect(canvas.contains("if !session.paste(centredAt: point) { AppSound.beep() }"))
         #expect(try Self.source("CommandMenuItems.swift").contains("case .paste: return \"Paste Here\""))
+    }
+
+    /// COMFORT.md 23, 25, 33: the canvas shows focus with Full Keyboard Access and Esc hands it the keyboard
+    /// without losing what was typed; the side panel's tabs are in the View menu; paths copy and paste.
+    @Test func focusPanelsAndPaths() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("NSApp.isFullKeyboardAccessEnabled ? .exterior : .none") && canvas.contains("func focusCanvas()"))
+        #expect(try Self.source("CommandPalette.swift").contains(".onKeyPress(.escape) { focused = false; NSApp.keyWindow?.focusCanvas(); return .handled }"))
+        let paths = try Self.source("PathsPanel.swift")
+        #expect(paths.contains(".onCopyCommand {") && paths.contains(".onPasteCommand(of: [.glimmerPath])"))
+        #expect(try Self.source("../project.yml").contains("com.brattoo.glimmer.path"))
+        #expect(try Self.source("../Config/menus-en.txt").contains("View › History Panel"))
     }
 }

@@ -132,7 +132,7 @@ Open the side panel (⌥⌘L) and click **Paths**. The panel lists the paths in 
 
 - Click a path to make it the active path.
 - Double-click a row, or press Return with the list in front, to rename the path. Press Return to keep the new name or Esc to keep the old one.
-- ↑ and ↓ choose a path, and ⌫ deletes the chosen one. With the Pen tool and the canvas active, the arrow keys move the active path (⇧ for 10 pixels).
+- ↑ and ↓ choose a path, and ⌫ deletes the chosen one. ⌘C copies the chosen path and ⌘V pastes it as a new path, also in another document. With the Pen tool and the canvas active, the arrow keys move the active path (⇧ for 10 pixels).
 - With the Pen tool, the pointer shows a hand over an anchor or a handle you can drag, and a pointing hand over the first anchor of an open path, where a click closes it.
 
 The buttons at the bottom work on the active path:
