@@ -48,3 +48,14 @@ import Testing
         #expect(state([raster("Only")], active: 0).flattenGroup() == nil)   // already flat
     }
 }
+
+/// What is under the pointer, for the canvas's context menu (COMFORT.md 37).
+@Suite struct PixelUnderPointerTests {
+    @Test func alphaReadsOnePixel() {
+        let grid = TileGrid.solid(SIMD4(1, 0, 0, 1), covering: PixelRect(x: 0, y: 0, width: 300, height: 300))
+        #expect(grid.alpha(at: SIMD2(10, 10)) == 1)
+        #expect(grid.alpha(at: SIMD2(5000, 10)) == 0)
+        #expect(TileGrid().alpha(at: SIMD2(0, 0)) == 0)
+        #expect(grid.alpha(at: SIMD2(-1, -1)) == 0)
+    }
+}

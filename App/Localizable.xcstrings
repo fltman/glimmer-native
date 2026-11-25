@@ -16120,6 +16120,38 @@
           }
         }
       }
+    },
+    "Place %lld Images": {
+      "localizations": {
+        "sv": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Placera %lld bild"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Placera %lld bilder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Layer “%@”": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret ”%@”"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

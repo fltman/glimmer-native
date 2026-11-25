@@ -240,6 +240,22 @@ public struct TileGrid: Sendable {
     public var isEmpty: Bool { tiles.isEmpty }
     public var count: Int { tiles.count }
 
+    /// The coverage (alpha) of one pixel, reading only that pixel: what is under the pointer.
+    public func alpha(at p: SIMD2<Int>) -> Float {
+        let s = TileGeometry.size
+        let coord = TileCoord(PixelRect.floorDiv(p.x, s), PixelRect.floorDiv(p.y, s))
+        guard let tile = tiles[coord] else { return 0 }
+        switch tile {
+        case .solid(let c): return c.w
+        case .texture(let t):
+            var px = [Float16](repeating: 0, count: 4)
+            let x = p.x - coord.x * s, y = p.y - coord.y * s
+            px.withUnsafeMutableBytes { t.texture.getBytes($0.baseAddress!, bytesPerRow: TileGeometry.bytesPerPixel,
+                                                             from: MTLRegionMake2D(x, y, 1, 1), mipmapLevel: 0) }
+            return Float(px[3])
+        }
+    }
+
     /// A grid filled with one colour over every tile touching `rect`.
     public static func solid(_ color: SIMD4<Float>, covering rect: PixelRect) -> TileGrid {
         var grid = TileGrid()

@@ -30,6 +30,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private var displayLink: CADisplayLink?
     private var titleObservation: NSKeyValueObservation?
     private var needsRender = true
+    /// The layer the open context menu is about.
+    private var contextLayerID: UUID?
+    /// The canvas menu's commands that act on a layer (they take the one under the pointer).
+    static let layerCommands: Set<CommandID> = [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, .layerViaCopy, .copy, .cut]
     /// The first of two digits typed quickly ("4" then "5" is 45 %).
     private var lastOpacityDigit: (value: Int, time: TimeInterval)?
 
@@ -1110,6 +1114,19 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         let p = location(of: event)
         let menu = NSMenu()
         menu.autoenablesItems = false
+        // The menu is about the layer under the pointer (COMFORT.md 37): the topmost visible pixel layer with
+        // something there, named at the top; its commands make it the active layer first.
+        let d = controller.documentPoint(p)
+        let under = session.state.allLayers.reversed().first { layer in
+            layer.isVisible && layer.isRaster && layer.tiles.alpha(at: SIMD2(Int(d.x.rounded(.down)), Int(d.y.rounded(.down)))) > 0.05
+        }
+        contextLayerID = under?.id
+        if let under, under.id != session.state.activeLayerID {
+            let header = NSMenuItem(title: String(localized: "Layer “\(under.name)”"), action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+            menu.addItem(.separator())
+        }
         for id in session.canvasMenu(onGuide: hitGuide(at: p) != nil) {
             guard let id else { menu.addItem(.separator()); continue }
             let descriptor = CommandRegistry.standard.descriptor(for: id)
@@ -1126,7 +1143,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             }
             item.representedObject = id.rawValue
             item.target = self
-            let available = session.availability(id)
+            let available = session.availability(id, onLayer: Self.layerCommands.contains(id) ? under?.id : nil)
             item.isEnabled = available.enabled
             item.toolTip = available.reason   // why it is dimmed
             menu.addItem(item)
@@ -1147,7 +1164,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
 
     @objc private func runContextCommand(_ item: NSMenuItem) {
         guard let raw = item.representedObject as? String else { return }
-        session.perform(CommandID(rawValue: raw))
+        let id = CommandID(rawValue: raw)
+        if Self.layerCommands.contains(id), let layer = contextLayerID { session.setActiveLayer(layer) }
+        session.perform(id)
     }
 
     override func otherMouseDown(with event: NSEvent) { beginPan(at: location(of: event)) }

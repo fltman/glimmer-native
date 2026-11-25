@@ -1229,6 +1229,30 @@ final class EditorSession {
 
     /// `centredAt`: where it was dropped (document pixels); the middle of the canvas when nil.
     func place(urls: [URL], centredAt point: SIMD2<Double>? = nil) {
+        // Several images dropped at once are one step and one History row (COMFORT.md 32): clicking a
+        // middle "Place Image" row used to give all of them or none, whatever it said.
+        if urls.count > 1, !isUntouchedBlank {
+            var placed: [(Layer, CGImage)] = []
+            for url in urls {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    let image = try ImageImporter.image(contentsOf: url)
+                    let name = url.deletingPathExtension().lastPathComponent
+                    let centre = point ?? SIMD2(Double(state.width) / 2, Double(state.height) / 2)
+                    let origin = SIMD2(Int((centre.x - Double(image.width) / 2).rounded()), Int((centre.y - Double(image.height) / 2).rounded()))
+                    placed.append((Layer(name: name, content: .raster(try ImageImporter.tiles(from: image, origin: origin))), image))
+                } catch {
+                    report(error)
+                }
+            }
+            guard !placed.isEmpty else { return }
+            edit(placed.count == 1 ? "Place Image" : stepName("Place \(placed.count) Images", english: "Place \(placed.count) Images")) { state in
+                for (layer, _) in placed { state.insertLayerAboveActive(layer) }
+            }
+            for (layer, image) in placed { nameByContent(layer.id, image: image, currentName: layer.name) }
+            return
+        }
         for url in urls {
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }

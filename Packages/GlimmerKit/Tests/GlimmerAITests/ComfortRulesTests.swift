@@ -358,4 +358,11 @@ import Testing
         #expect(paths.contains(".onDeleteCommand {") && paths.contains(".onKeyPress(.return) {"))
         #expect(try Self.source("HistoryPanel.swift").contains("List(selection: Binding(get: { document.historyIndex }"))
     }
+
+    /// COMFORT.md 37 and 32: the canvas menu is about the layer under the pointer; several dropped images are one step.
+    @Test func underThePointerAndOneDrop() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("layer.tiles.alpha(at:") && canvas.contains("session.setActiveLayer(layer)"))
+        #expect(try Self.source("EditorSession.swift").contains("stepName(\"Place \\(placed.count) Images\""))
+    }
 }
