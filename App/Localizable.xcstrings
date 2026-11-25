@@ -14803,6 +14803,76 @@
           }
         }
       }
+    },
+    "Run “%@” with %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kör ”%1$@” med %2$@?"
+          }
+        }
+      }
+    },
+    "Paid steps in this plan:": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betalda steg i planen:"
+          }
+        }
+      }
+    },
+    "%@ states no price for a picture job before it runs, so Glimmer can't say what this costs. It is billed to your own key with %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ anger inget pris för ett bildjobb innan det körs, så Glimmer kan inte säga vad det kostar. Det debiteras din egen nyckel hos %2$@."
+          }
+        }
+      }
+    },
+    "Glimmer asks before every paid job.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glimmer frågar före varje betalt jobb."
+          }
+        }
+      }
+    },
+    "%@'s prices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priser hos %@"
+          }
+        }
+      }
+    },
+    "the plan": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "planen"
+          }
+        }
+      }
+    },
+    "Plans that only use the editor's own tools run straight away. A plan with a paid AI step always asks before it runs.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planer som bara använder redigerarens egna verktyg körs direkt. En plan med ett betalt AI-steg frågar alltid innan den körs."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

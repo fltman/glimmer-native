@@ -98,6 +98,8 @@ Glimmer cannot tell you what a picture will cost before it is made. No picture s
 
 So every panel that makes a picture, and every assistant plan with a paid step, shows the line **Price not known in advance**. The first time you use a service, a tick box stands under that line: **<service> does not state a price in advance; I know**. Until you tick it, the button that starts the job is gray. You tick it once per service. It is kept in **Glimmer › Settings › AI**, under **Pictures**, where you can untick it to be asked again.
 
+Even then, every paid picture job asks before it starts, wherever you start it: a panel's button, the selection bar's **Fill** and **Remove**, **Remove Object** in a menu, the omnibar or the command palette, or **Run** on an assistant plan. The question names the job and the service, says that the price is not known in advance and why, and links to the service's prices; the job runs only when you click **Run** there. Requests to the text model (the assistant's messages, suggestions, Find Distractions and the quality check) don't ask each time; they keep the once-per-service question above.
+
 The Generate and Remove buttons in the bar under a selection have no room for the line: they stay gray until the tick is made, and their tooltips say why.
 
 The assistant's own requests (planning, Suggest Edits, the quality check, Find Distractions) cost money too when the text service is not on your Mac. For those, Glimmer goes by the service's own model list:

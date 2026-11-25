@@ -147,6 +147,12 @@ struct DocumentView: View {
             .sheet(isPresented: $session.isBatchSheetPresented) {
                 BatchSheet(session: session)
             }
+            .sheet(item: Binding(get: { session.ai.paidQuestion }, set: { session.ai.paidQuestion = $0 })) { question in
+                PaidQuestionSheet(question: question) { yes in
+                    session.ai.paidQuestion = nil
+                    if yes { question.start() }
+                }
+            }
             .sheet(item: Binding(get: { session.ai.modelRequest }, set: { session.ai.modelRequest = $0 })) { request in
                 ModelDownloadSheet(models: request.models) { downloaded in
                     session.ai.modelRequest = nil

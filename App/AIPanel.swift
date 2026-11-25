@@ -130,7 +130,6 @@ private struct KeyBanner: View {
 private struct AssistantView: View {
     let ai: AIController
     @State private var text = ""
-    @State private var autoRun = UserDefaults.standard.bool(forKey: AIController.autoRunKey)
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -139,22 +138,6 @@ private struct AssistantView: View {
                 Text("Chat to edit the whole image, or say “add a …” to generate a layer.")
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
-                Spacer(minLength: 8)
-                Button(autoRun ? "AUTO-EDIT ON" : "AUTO-EDIT OFF") { autoRun.toggle() }
-                    .buttonStyle(.plain)
-                    .font(.caption2.weight(.semibold))
-                    .kerning(0.6)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 22)
-                    .foregroundStyle(autoRun ? Theme.ink : Theme.muted)
-                    .background(autoRun ? Theme.accent.opacity(0.35) : Theme.raised, in: .rect(cornerRadius: 6))
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(autoRun ? Theme.accent : Theme.edge))
-                    .help("Plans that only use the editor's own tools always run straight away. Plans with AI jobs (which cost credits) wait for Run unless this is on.")
-                    .accessibilityLabel("Auto-edit")
-                    .accessibilityValue(autoRun ? Text("On") : Text("Off"))
-                    .accessibilityAddTraits(.isToggle)
-                    .accessibilityHint("Runs plans with paid AI steps without asking first.")
-                    .onChange(of: autoRun) { _, on in ai.autoRunAIPlans = on }
             }
             if ai.messages.isEmpty {
                 Text("Hi — I'm your editing assistant. Tell me what you want: I'll adjust the photo (“make it warmer”), edit its content (“make the sky pink”), generate a new layer (“add a red bird”), or plan several steps and check the result.")

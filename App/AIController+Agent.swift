@@ -6,7 +6,6 @@ import ImageIO
 
 /// The assistant: plans with the text model, shows the plan, runs it step by step.
 extension AIController {
-    static let autoRunKey = "ai.autoRunPlans"
     static let onDeviceRoutingKey = "ai.routeOnDevice"
     static let showImageKey = "ai.assistantSeesImage"
     static let reviewKey = "ai.reviewResults"
@@ -33,12 +32,6 @@ extension AIController {
         OnDeviceRouter.isAvailable && (UserDefaults.standard.object(forKey: Self.onDeviceRoutingKey) as? Bool ?? true)
     }
 
-    /// Runs plans without asking first. Plans that only use the editor's own
-    /// tools always run straight away; this setting covers plans with AI jobs.
-    var autoRunAIPlans: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.autoRunKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.autoRunKey) }
-    }
 
     private var agentContext: AgentContext {
         let state = session.state
@@ -276,7 +269,8 @@ extension AIController {
         for step in plan.steps { stepStatus[step.id] = .pending }
         planStatus[message.id] = .proposed
         // "Run at once" still waits for the once-per-service tick that the price is not known.
-        if named, !plan.usesAI || (autoRunAIPlans && Self.unknownPriceAgreed) { runPlan(message.id) }
+        // A plan with a paid step always waits for Run, and Run asks (SIBLINGS.md, "Betalt kräver alltid en fråga").
+        if named, !plan.usesAI { runPlan(message.id) }
         // Each held extra is a plan of its own that waits: it is run only if the person says so,
         // and then on the picture as it is by then.
         for step in offered {
@@ -291,6 +285,18 @@ extension AIController {
 
     func runPlan(_ messageID: UUID) {
         guard let plan = messages.first(where: { $0.id == messageID })?.plan, planStatus[messageID] == .proposed else { return }
+        if plan.usesAI, mustAskBeforePaid {
+            let index = messages.firstIndex { $0.id == messageID } ?? messages.endIndex
+            let goal = messages[..<index].last(where: \.fromUser)?.text ?? String(localized: "the plan")
+            let paidSteps = plan.steps.filter { AgentPlanner.op(named: $0.op)?.isAIJob == true }.map(PlanView.describe)
+            paidQuestion = PaidQuestion(what: goal, steps: paidSteps) { [weak self] in self?.startPlan(messageID, plan: plan, agreed: true) }
+            return
+        }
+        startPlan(messageID, plan: plan, agreed: false)
+    }
+
+    private func startPlan(_ messageID: UUID, plan: AgentPlan, agreed: Bool) {
+        guard planStatus[messageID] == .proposed else { return }
         planStatus[messageID] = .running
         // The whole plan is one undo step, named after the request.
         let index = messages.firstIndex { $0.id == messageID } ?? messages.endIndex
@@ -301,7 +307,8 @@ extension AIController {
             guard let self else { return }
             // Corrections from the quality check land in the same undo step.
             defer { self.session.document.endTransaction(undoManager: self.session.undoManager) }
-            let failed = await self.run(plan.steps)
+            // The paid steps of a plan the person said yes to run without asking again, and only inside this task.
+            let failed = await Self.$paidJobAgreed.withValue(agreed) { await self.run(plan.steps) }
             self.planStatus[messageID] = Task.isCancelled ? .cancelled : (failed ? .failed : .finished)
             // A plan that stopped part-way: the app's own list of what was done and what was not takes the sentence's place.
             if failed || Task.isCancelled, let i = self.messages.firstIndex(where: { $0.id == messageID }) {

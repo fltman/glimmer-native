@@ -16,7 +16,7 @@ extension AIController {
         let s = session
         switch name {
         case "clear":
-            s.textNotice = nil; s.healWarning = nil; s.errorMessage = nil
+            s.textNotice = nil; s.healWarning = nil; s.errorMessage = nil; paidQuestion = nil
             s.isImageSizePresented = false; s.isCanvasSizePresented = false; s.isPSDExportPresented = false; s.isImportReportPresented = false
             s.linkedImage = nil; s.brokenLink = nil
             clearFixtureJobs()   // a running job left from the job-list state put its spinner in every later picture
@@ -102,6 +102,11 @@ extension AIController {
             // A panel that makes a picture: the line that the price is not known, the tick, and its button grey.
             s.showLayersPanel = true; s.inspectorTab = .ai
             s.aiSection = EditorSession.AISection(rawValue: String(name.dropFirst("paidPanel:".count))) ?? .harmonize
+        case "paidQuestion":
+            // The question every paid picture job asks (PaidQuestion.swift); Run here starts nothing.
+            paidQuestion = PaidQuestion(what: String(localized: "Generate “a red balloon”")) {}
+        case "paidPlanQuestion":
+            paidQuestion = PaidQuestion(what: "Make the sky pink and add a red bird", steps: ["Edit with Prompt", "Generate"]) {}
         case "cantSee":
             s.textNotice = TextNotice(kind: .cantSee, title: String(localized: "This model can't look at pictures"),
                                       message: String(localized: "\("Berget") lists \("mistralai/Mistral-Small-3.2-24B-Instruct-2506") as a model without picture input, and this needs to see your document. Nothing was sent. Choose a model that takes pictures in Settings › AI."))

@@ -83,9 +83,9 @@ If the model proposes a step the editor can't do, the assistant drops it and nam
 
 If your request is unclear, the assistant may ask a question instead of making a plan.
 
-### Auto-edit
+### Plans with paid steps
 
-The **AUTO-EDIT** button in the Assistant section's header switches between **AUTO-EDIT OFF** and **AUTO-EDIT ON**. When it is on, plans with AI jobs also run straight away without waiting for **Run**. The same setting is **Run AI steps without asking** in **Glimmer › Settings › General**. It is off by default. With it on, a plan with AI jobs still waits until you have made the once-per-service tick that the price is not known in advance.
+A plan that only uses the editor's own tools runs straight away when your request named every step. A plan with a paid AI step always waits for **Run**, and **Run** asks first: Glimmer lists the plan's paid steps, says that the price is not known in advance and why, and links to the service's prices. The plan runs only when you click **Run** in that question. (Until version 0.3.1, an **AUTO-EDIT** button could run such plans without asking; it is gone.)
 
 ### The quality check
 

@@ -202,6 +202,8 @@ final class AIController {
     @ObservationIgnored var runningAPISteps = false
     /// Models a feature needs, waiting for the person's answer in the window (ModelDownloadSheet).
     var modelRequest: ModelDownloadRequest?
+    /// A paid job or plan waiting for the person's yes (PaidQuestionSheet).
+    var paidQuestion: PaidQuestion?
 
     private func imageModel() throws -> ImageModel {
         // The last stop before a paid picture job; the buttons that lead here are grey until the tick is made.
@@ -246,9 +248,17 @@ final class AIController {
     // MARK: Jobs
 
     /// Runs `work` off the main actor; `apply` lands the result on the main actor.
-    func run<T: Sendable>(paid: Bool = false, _ title: String,
+    /// A paid picture job asks the person first, every time (PaidQuestion.swift); `asks: false` only
+    /// for a paid text request, which Anders left out of that rule (2026-11-25).
+    func run<T: Sendable>(paid: Bool = false, asks: Bool? = nil, _ title: String,
                                   _ work: @escaping @Sendable () async throws -> (T, Double?),
                                   apply: @escaping @MainActor (T) throws -> Void) {
+        if paid, asks ?? true, mustAskBeforePaid {
+            paidQuestion = PaidQuestion(what: title) { [weak self] in
+                Self.$paidJobAgreed.withValue(true) { self?.run(paid: paid, asks: asks, title, work, apply: apply) }
+            }
+            return
+        }
         var job = Job(title: title)
         job.paid = paid
         let id = job.id
@@ -612,7 +622,8 @@ final class AIController {
             let source = try composite(session.state)
             distractions = []
             distractionMessage = nil
-            run(paid: Self.textProvider.slug != "ollama", "Find distractions", {
+            // A text request: left out of "paid always asks" by Anders (2026-11-25); the text gate asked what it asks.
+            run(paid: Self.textProvider.slug != "ollama", asks: false, "Find distractions", {
                 let r = try await AIPipelines.findDistractions(source, model: model)
                 return ((r.items, r.message), r.cost)
             }, apply: { [weak self] result in

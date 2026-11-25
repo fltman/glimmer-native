@@ -439,7 +439,6 @@ private struct GeneralSettingsView: View {
     @AppStorage(Preferences.checkerSizeKey) private var checker = 8.0
     @AppStorage(Preferences.showOmnibarKey) private var showOmnibar = true
     @AppStorage(SelectionBar.showKey) private var showSelectionBar = true
-    @AppStorage(AIController.autoRunKey) private var autoRun = false
     @AppStorage(AIController.onDeviceRoutingKey) private var routeOnDevice = true
     @AppStorage(AIController.showImageKey) private var showImage = true
     @AppStorage(AIController.reviewKey) private var review = true
@@ -459,8 +458,7 @@ private struct GeneralSettingsView: View {
                 Toggle("Show the action bar at the selection", isOn: $showSelectionBar)
             }
             Section("Assistant") {
-                Toggle("Run AI steps without asking", isOn: $autoRun)
-                Text("Plans that only use the editor's own tools always run straight away.")
+                Text("Plans that only use the editor's own tools run straight away. A plan with a paid AI step always asks before it runs.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Let the assistant see the image", isOn: $showImage)
