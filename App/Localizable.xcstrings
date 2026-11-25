@@ -15800,6 +15800,56 @@
           }
         }
       }
+    },
+    "Brush opacity %lld %%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Penselns opacitet %lld %%"
+          }
+        }
+      }
+    },
+    "Layer opacity %lld %%": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagrets opacitet %lld %%"
+          }
+        }
+      }
+    },
+    "Hide layer (⌥-click: show only this layer)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göm lagret (⌥-klick: visa bara det här lagret)"
+          }
+        }
+      }
+    },
+    "Show layer (⌥-click: show only this layer)": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa lagret (⌥-klick: visa bara det här lagret)"
+          }
+        }
+      }
+    },
+    "Show Only This Layer": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa bara det här lagret"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -65,7 +65,7 @@ From top to bottom the Layers tab shows:
 
 Each row shows, from left to right:
 
-- **The eye.** Click it to hide or show the layer. A hidden layer's name is dimmed.
+- **The eye.** Click it to hide or show the layer. A hidden layer's name is dimmed. Option-click it to show only that layer (and the groups it is in); Option-click it again to bring back the other layers as they were.
 - **The thumbnail.** Pixel layers and smart objects show a small picture of their pixels. Smart objects have a small badge. Groups show a folder, adjustment layers a symbol for their kind, solid and gradient fills a swatch of their color, pattern fills a grid and text layers a type symbol.
 - **The mask thumbnail**, if the layer has a mask. It is dimmed and crossed out in red while the mask is disabled.
 - **The name.** Below it, Glimmer shows the blend mode and opacity when they aren't Normal and 100 %.
@@ -125,7 +125,9 @@ By default Glimmer blends layers in linear light, the same as Glimmer for the we
 
 ## Opacity
 
-Drag the **Opacity** slider (0 to 100 %) to make the active layer more transparent. Opacity also fades the layer's styles. Each drag is one step in the history.
+Drag the **Opacity** slider (0 to 100 %) to make the active layer more transparent, or type a value in the field beside it (↑ and ↓ step it). Opacity also fades the layer's styles. Each drag is one step in the history.
+
+With the canvas active, the digit keys set opacity too: **1** is 10 %, **5** is 50 %, **0** is 100 %, and two digits typed quickly give the exact value (**4** **5** is 45 %, **0** **5** is 5 %). With the Brush, Eraser, Paint Bucket or Pattern Stamp, the digits set the tool's opacity instead of the layer's.
 
 ## Layer masks
 

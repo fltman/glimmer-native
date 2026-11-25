@@ -54,6 +54,8 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | Esc | Deselect |
 | Arrow keys | With the Move tool: nudge the layer 1 pixel |
 | ⇧ Arrow keys | Nudge 10 pixels. A run of nudges, or a held arrow key, is one undo step. |
+| 0–9 | Set the active layer's opacity (1 is 10 %, 0 is 100 %, two quick digits give the exact value); with a painting tool, the tool's opacity |
+| ⌥-click an eye | Show only that layer; again to show the others as they were |
 | Tab | Hide or show the interface. With Full Keyboard Access on, Tab moves the focus to the next control instead (View › Hide Interface still hides it) |
 | / | Jump to the search bar at the bottom (the command palette when the bar is hidden) |
 | ↩ | Apply: Free Transform, Crop, Liquify, finish a lasso or a path segment, keep a Magic Select result |

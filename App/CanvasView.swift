@@ -30,6 +30,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private var displayLink: CADisplayLink?
     private var titleObservation: NSKeyValueObservation?
     private var needsRender = true
+    /// The first of two digits typed quickly ("4" then "5" is 45 %).
+    private var lastOpacityDigit: (value: Int, time: TimeInterval)?
 
     private enum Drag {
         case pan(last: SIMD2<Double>)
@@ -1285,6 +1287,29 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
 
     // MARK: Keyboard
 
+    /// Digit keys set opacity, as in Photoshop: 1 is 10 %, 5 is 50 %, 0 is 100 %, and two digits typed
+    /// quickly give the exact value (4 5 is 45 %, 0 5 is 5 %). With a painting tool it is the brush's
+    /// opacity, otherwise the active layer's (one undo step, however many digits).
+    private func setOpacity(digit: Int) {
+        let now = ProcessInfo.processInfo.systemUptime
+        let percent: Int
+        if let last = lastOpacityDigit, now - last.time < 0.6 {
+            percent = last.value * 10 + digit
+            lastOpacityDigit = nil
+        } else {
+            percent = digit == 0 ? 100 : digit * 10
+            lastOpacityDigit = (digit, now)
+        }
+        let value = Double(max(percent, 1)) / 100
+        if [.brush, .eraser, .paintBucket, .patternStamp].contains(session.effectiveTool) {
+            session.brush.opacity = value
+            session.showToast(String(localized: "Brush opacity \(Int(value * 100)) %"))
+        } else if session.activeLayer != nil {
+            session.setOpacity(value)
+            session.showToast(String(localized: "Layer opacity \(Int(value * 100)) %"))
+        }
+    }
+
     override func keyDown(with event: NSEvent) {
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if event.keyCode == 48, mods.isDisjoint(with: [.command, .control, .option]) {  // Tab
@@ -1327,6 +1352,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             }
             if key == "l" {
                 session.tool = session.tool == .lasso ? .polygonLasso : .lasso
+                return
+            }
+            if let digit = key.wholeNumberValue, !mods.contains(.shift) {
+                setOpacity(digit: digit)
                 return
             }
             switch key {

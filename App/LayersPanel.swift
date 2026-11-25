@@ -219,9 +219,15 @@ private struct LayerPropertiesBar: View {
                 )
                 .accessibilityLabel("Opacity")
                 .accessibilityValue("\(Int(((layer?.opacity ?? 1) * 100).rounded())) %")
-                Text("\(Int(((layer?.opacity ?? 1) * 100).rounded())) %")
+                // Typed as a number too (↑↓ step it); the slider follows.
+                NumberField(title: "Opacity", value: Binding(
+                    get: { Int(((layer?.opacity ?? 1) * 100).rounded()) },
+                    set: { session.setOpacity(Double(min(max($0, 0), 100)) / 100) }), range: 0...100)
+                    .labelsHidden()
                     .monospacedDigit()
-                    .frame(width: 44, alignment: .trailing)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 40)
+                Text(verbatim: "%").foregroundStyle(.secondary)
             }
             .font(.callout)
         }
@@ -285,14 +291,17 @@ private struct LayerRow: View {
     private var mainRow: some View {
         HStack(spacing: 6) {
             Button {
-                session.setVisibility(layer.id, !layer.isVisible)
+                // ⌥-click shows only this layer, and ⌥-click again shows the others as they were (as in Photoshop).
+                if NSEvent.modifierFlags.contains(.option) { session.toggleSoloVisibility(layer.id) } else {
+                    session.setVisibility(layer.id, !layer.isVisible)
+                }
             } label: {
                 Image(systemName: layer.isVisible ? "eye" : "eye.slash")
                     .foregroundStyle(layer.isVisible ? .primary : .tertiary)
                     .frame(width: 18)
             }
             .buttonStyle(.plain)
-            .help(layer.isVisible ? "Hide layer" : "Show layer")
+            .help(layer.isVisible ? "Hide layer (⌥-click: show only this layer)" : "Show layer (⌥-click: show only this layer)")
             .accessibilityLabel(layer.isVisible ? "Hide \(layer.name)" : "Show \(layer.name)")
 
             Color.clear.frame(width: CGFloat(item.depth) * 14, height: 1)

@@ -231,4 +231,13 @@ import Testing
         #expect(try Self.source("AIController.swift").contains("self?.isPreparingLensBlur = false"), "a cancelled Lens Blur stays stuck")
         #expect(!(try Self.source("AIPanel.swift")).contains("ForEach(ai.messages.suffix(10))"), "the chat hides older messages for good")
     }
+
+    /// Opacity can be typed and set with the digit keys; ⌥-click on an eye shows only that layer.
+    @Test func opacityAndSolo() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("if let digit = key.wholeNumberValue, !mods.contains(.shift)") && canvas.contains("percent = last.value * 10 + digit"))
+        let layers = try Self.source("LayersPanel.swift")
+        #expect(layers.contains("NumberField(title: \"Opacity\"") && layers.contains("session.toggleSoloVisibility(layer.id)"))
+        #expect(try Self.source("EditorSession.swift").contains("edit(\"Show Only This Layer\")"))
+    }
 }

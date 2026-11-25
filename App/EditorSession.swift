@@ -136,6 +136,8 @@ final class EditorSession {
     var lastFilter: FilterSettings?
     /// The selection Deselect took away, for Select › Reselect (⇧⌘D).
     var lastSelection: Selection?
+    /// The layer shown alone by ⌥-click on its eye, and every layer's visibility before.
+    @ObservationIgnored var soloVisibility: (layerID: UUID, before: [UUID: Bool])?
     var isPreviewingFilter = false
     @ObservationIgnored var filterEngineCache: FilterEngine?
     @ObservationIgnored var filterPreviewTask: Task<Void, Never>?
@@ -996,7 +998,35 @@ final class EditorSession {
     }
 
     func setVisibility(_ id: UUID, _ visible: Bool) {
+        soloVisibility = nil
         edit(visible ? "Show Layer" : "Hide Layer") { $0.updateLayer(id) { $0.isVisible = visible } }
+    }
+
+    /// ⌥-click on an eye: shows only that layer (and the groups it is in), one undo step; ⌥-click on the
+    /// same eye again brings back the others as they were. Any other change of visibility forgets the solo.
+    func toggleSoloVisibility(_ id: UUID) {
+        if let solo = soloVisibility, solo.layerID == id {
+            soloVisibility = nil
+            edit("Show Layers") { state in
+                for (layerID, visible) in solo.before { state.updateLayer(layerID) { $0.isVisible = visible } }
+            }
+            return
+        }
+        guard let path = state.path(of: id) else { return }
+        // The layer and the groups it is in show; what is inside it stays as it is; everything else hides.
+        let keep = Set((0..<path.count).compactMap { state.layer(at: Array(path.prefix($0 + 1)))?.id })
+        var before: [UUID: Bool] = [:]
+        func walk(_ layers: [Layer]) {
+            for l in layers {
+                before[l.id] = l.isVisible
+                if l.id != id { walk(l.children) }
+            }
+        }
+        walk(state.layers)
+        edit("Show Only This Layer") { state in
+            for layerID in before.keys { state.updateLayer(layerID) { $0.isVisible = keep.contains(layerID) } }
+        }
+        soloVisibility = (id, before)
     }
 
     func setExpanded(_ id: UUID, _ expanded: Bool) {
