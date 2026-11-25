@@ -191,7 +191,7 @@ Choose **File › Export Web Project (.aips)…** and pick a place. The web app 
 
 ### The Export sheet
 
-Choose **File › Export…** (⌥⇧⌘W), or click **Export** in the chrome bar. Set the options, click **Export…**, and choose a name and place. The save sheet suggests the document's name, and opens in the folder you last exported to (images, Photoshop files and web projects each remember their own). Size fields take effect as you type; ↑ and ↓ change them by 1, with ⇧ by 10.
+Choose **File › Export…** (⌥⇧⌘W), or click **Export** in the chrome bar. Set the options, click **Export…**, and choose a name and place. The save sheet suggests the document's name, and opens in the folder you last exported to (images, Photoshop files and web projects each remember their own). Size fields take effect as you type; ↑ and ↓ change them by 1, with ⇧ by 10. When the file is written, a notice says so, with **Show in Finder**.
 
 | Option | What it does |
 | --- | --- |

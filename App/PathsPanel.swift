@@ -83,6 +83,8 @@ struct PathsPanel: View {
                         session.renamePath(path.id, to: draft)
                         renaming = nil
                     }
+                    // Esc drops the new name and keeps the old one (COMFORT.md 43).
+                    .onExitCommand { renaming = nil }
             } else {
                 Text(path.name)
                     .onTapGesture(count: 2) {

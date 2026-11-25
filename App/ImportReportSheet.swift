@@ -93,6 +93,8 @@ struct ImportReportSheet: View {
             HStack {
                 Spacer()
                 Button("OK") { dismiss() }.keyboardShortcut(.defaultAction)
+                    // Esc closes a sheet that has only OK, too (COMFORT.md 42).
+                    .background { Button("") { dismiss() }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
             }
         }
         .padding(20)

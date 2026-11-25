@@ -115,7 +115,8 @@ struct PSDExportSheet: View {
             Task { @MainActor in
                 do {
                     try data.write(to: url, options: .atomic)
-                    session.showToast(String(localized: "Exported \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)))."))
+                    session.showToast(String(localized: "Exported \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)))."),
+                                      actionTitle: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                 } catch {
                     session.report(error)
                 }

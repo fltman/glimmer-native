@@ -32,6 +32,8 @@ final class AIController {
         /// What a paid job made, kept while the window is open: Add Again puts it back as a new layer
         /// without paying again, also after it was undone and the redo is gone (COMFORT.md 59).
         var result: Layer?
+        /// Runs the job again with the same choices (Try Again on a failed row; a paid job asks again).
+        var retry: (@MainActor () -> Void)?
         @ObservationIgnored var task: Task<Void, Never>?
     }
 
@@ -275,6 +277,11 @@ final class AIController {
                                   _ work: @escaping @Sendable () async throws -> (T, Double?),
                                   apply: @escaping @MainActor (T) throws -> Void,
                                   ended: (@MainActor () -> Void)? = nil) {
+        // A second click while the same job runs doesn't start it twice (COMFORT.md 52); a paid one would pay twice.
+        if jobs.contains(where: { $0.status == .running && $0.title == title }) {
+            session.showToast(String(localized: "“\(title)” is already running."))
+            return
+        }
         if paid, asks ?? true, mustAskBeforePaid {
             paidQuestion = PaidQuestion(what: title) { [weak self] in
                 Self.$paidJobAgreed.withValue(true) { self?.run(paid: paid, asks: asks, title, work, apply: apply, ended: ended) }
@@ -283,6 +290,7 @@ final class AIController {
         }
         var job = Job(title: title)
         job.paid = paid
+        job.retry = { [weak self] in self?.run(paid: paid, asks: asks, title, work, apply: apply, ended: ended) }
         job.planID = Self.currentPlanID
         let id = job.id
         job.task = Task { [weak self] in

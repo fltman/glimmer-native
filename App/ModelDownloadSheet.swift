@@ -43,7 +43,8 @@ struct ModelDownloadSheet: View {
                 ModelFacts(model: model)
             }
             if let fraction {
-                ProgressView(value: fraction) {
+                // Indeterminate until the first bytes arrive: an unknown share never stands at 0 % (COMFORT.md 51).
+                ProgressView(value: fraction > 0 ? fraction : nil) {
                     Text("Downloading and checking…")
                 }
             }

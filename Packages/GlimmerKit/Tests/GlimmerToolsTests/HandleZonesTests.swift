@@ -56,4 +56,13 @@ import simd
         #expect(HandleZones.zone(of: SIMD2(100, 13), corners: box, tolerance: 6, outsideRotates: true, reach: reach) == .edge(0))
         #expect(HandleZones.zone(of: SIMD2(100, 60), corners: box, tolerance: 6, outsideRotates: true, reach: reach) == .inside)
     }
+
+    /// COMFORT.md 75: the middle of a small box moves it; its corners still resize.
+    @Test func aSmallBoxKeepsItsMiddle() {
+        let box: [SIMD2<Double>] = [SIMD2(0, 0), SIMD2(12, 0), SIMD2(12, 12), SIMD2(0, 12)]
+        #expect(HandleZones.zone(of: SIMD2(6, 6), corners: box, tolerance: 8, outsideRotates: true) == .inside)
+        #expect(HandleZones.zone(of: SIMD2(0.5, 0.5), corners: box, tolerance: 8, outsideRotates: true) == .corner(0))
+        let large: [SIMD2<Double>] = [SIMD2(0, 0), SIMD2(200, 0), SIMD2(200, 100), SIMD2(0, 100)]
+        #expect(HandleZones.zone(of: SIMD2(100, 4), corners: large, tolerance: 8, outsideRotates: true) == .edge(0))
+    }
 }

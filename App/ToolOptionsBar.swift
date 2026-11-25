@@ -213,8 +213,8 @@ struct ToolOptionsBar: View {
                 Text(t.mode == .skew ? "Drag an edge to slant it" : t.mode == .perspective
                      ? "Drag a corner; its neighbor mirrors it" : "Drag corners freely").foregroundStyle(.secondary)
             }
+            // Esc on the canvas cancels (CanvasView); not a window-wide Esc, which took Esc from the W/H/∠ fields.
             Button("Cancel") { session.cancelTransform(); session.tool = .move }
-                .keyboardShortcut(.cancelAction)
                 .help("Cancel the transform (Esc)")
             Button("Apply") { session.commitTransform(); session.tool = .move }
                 .keyboardShortcut(.defaultAction)
@@ -250,7 +250,6 @@ struct ToolOptionsBar: View {
         Toggle("Delete cropped pixels", isOn: $session.cropDeletesPixels)
             .help("Off keeps the pixels outside the crop, so you can move them back in later")
         Button("Cancel") { session.cropSession = nil; session.tool = .move }
-            .keyboardShortcut(.cancelAction)
             .help("Cancel the crop (Esc)")
         Button("Crop") { session.applyCrop(); session.tool = .move }
             .keyboardShortcut(.defaultAction)
@@ -263,10 +262,8 @@ struct ToolOptionsBar: View {
                              set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: 3) {
             Text(LocalizedStringKey(label)).foregroundStyle(.secondary).accessibilityHidden(true)
-            TextField(label, value: Binding(get: { (value * 10).rounded() / 10 }, set: set), format: .number.precision(.fractionLength(0...1)))
-                .textFieldStyle(.roundedBorder)
+            DecimalField(title: LocalizedStringKey(label), value: (value * 10).rounded() / 10, set: set)
                 .frame(width: 56)
-                .labelsHidden()
                 .accessibilityLabel(Text(name))
             Text(suffix).foregroundStyle(.secondary)
         }

@@ -59,8 +59,16 @@ struct ParameterSlider: View {
     let range: ClosedRange<Double>
     var step: Double = 0.01
     var format: (Double) -> String = { String(format: "%.2f", $0) }
+    /// What a double-click on the name or number, or ⌥-click on the slider, puts back (COMFORT.md 65).
+    var defaultValue: Double? = nil
     let set: (Double) -> Void
     let commit: () -> Void
+
+    private func reset() {
+        guard let defaultValue, defaultValue != value else { return }
+        set(defaultValue)
+        commit()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -69,6 +77,9 @@ struct ParameterSlider: View {
                 Spacer()
                 Text(format(value)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             }
+            .contentShape(.rect)
+            .onTapGesture(count: 2) { reset() }
+            .help(defaultValue.map { Text("Double-click to reset to \(format($0))") } ?? Text(verbatim: ""))
             Slider(value: Binding(get: { value }, set: { set(($0 / step).rounded() * step) }),
                    in: range, onEditingChanged: { editing in
                        liveGesture?(editing)
@@ -78,6 +89,8 @@ struct ParameterSlider: View {
                 // The name and number sit above the slider; VoiceOver gets them on it.
                 .accessibilityLabel(Text(LocalizedStringKey(label)))
                 .accessibilityValue(Text(verbatim: format(value)))
+                .simultaneousGesture(TapGesture().modifiers(.option).onEnded { reset() })
+                .accessibilityAction(named: Text("Reset")) { reset() }
         }
     }
 }
@@ -166,7 +179,7 @@ struct AdjustmentEditor: View {
 
             ForEach(adjustment.kind.sliders, id: \.key) { s in
                 ParameterSlider(label: s.label, value: adjustment.number(s.key), range: s.range, step: s.step,
-                                format: { s.step >= 1 ? String(Int($0)) : String(format: "%.2f", $0) }) { v in
+                                format: { s.step >= 1 ? String(Int($0)) : String(format: "%.2f", $0) }, defaultValue: s.defaultValue) { v in
                     var a = adjustment
                     a.numbers[s.key] = v
                     update(a)

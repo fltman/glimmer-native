@@ -321,6 +321,7 @@ struct BatchSheet: View {
                 Spacer()
                 if runner.isRunning {
                     Button("Stop") { runner.cancel() }
+                        .keyboardShortcut(.cancelAction)   // Esc stops a running batch (COMFORT.md 42)
                 } else {
                     Button("Close", role: .cancel) { dismiss() }
                         .keyboardShortcut(.cancelAction)

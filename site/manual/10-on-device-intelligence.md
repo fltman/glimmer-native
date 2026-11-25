@@ -168,7 +168,7 @@ To turn this off, open **Glimmer › Settings › General** and, under **Assista
 
 ## Models you download
 
-Two features need models that are not built into the app. These are Apple's Core ML conversions on Hugging Face, under the Apache 2.0 license. After the download they run on your Mac like the rest.
+Two features need models that are not built into the app. These are Apple's Core ML conversions on Hugging Face, under the Apache 2.0 license. After the download they run on your Mac like the rest. While a model downloads, the bar moves as the bytes arrive; until the first ones do, it shows a moving bar rather than 0 %.
 
 | Model | Size | Used by |
 |---|---|---|

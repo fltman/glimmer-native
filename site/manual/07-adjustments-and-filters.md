@@ -20,6 +20,7 @@ The new layer goes directly above the active layer and becomes the active layer.
 When an adjustment layer is active, its settings appear at the top of the Layers panel.
 
 - Each slider shows its current value. Dragging a slider is one undo step.
+- Double-click a slider's name or value, or Option-click the slider, to put it back to its default. That is one undo step too.
 - **Reset** at the top right puts every setting back to its default. In Curves it resets only the channel you are looking at.
 - You see the result on the canvas while you drag.
 

@@ -280,9 +280,29 @@ import Testing
         #expect(try Self.source("ToolOptionsBar.swift").contains("store.restore(preset, at: index)"), "a deleted brush preset can't be brought back")
         #expect(try Self.source("AIPanel.swift").contains("ai.savedActions.insert(action, at: min(index, ai.savedActions.count))"), "a deleted action can't be brought back")
         #expect(try Self.source("DocumentView.swift").contains("UserDefaults.standard.set(before, forKey: \"swatches.saved\")"), "a removed swatch can't be brought back")
-        #expect(try Self.source("DocumentView.swift").contains("Button(\"Undo\") { session.undoToast() }"))
+        #expect(try Self.source("DocumentView.swift").contains("Button(LocalizedStringKey(session.toastActionTitle)) { session.undoToast() }"))
         let ai = try Self.source("AIController.swift")
         #expect(ai.contains("jobs[i].paid { jobs[i].result = layer }") && ai.contains("func addAgain(_ jobID: UUID)"), "a paid result is lost after undo and one more edit")
         #expect(try Self.source("AIPanel.swift").contains("ai.addAgain(job.id)"))
+    }
+
+    /// COMFORT.md 62, 63, 50, 51, 52, 65, 42, 43, 55, 56.
+    @Test func secondRowOfPatterns() throws {
+        let session = try Self.source("EditorSession.swift")
+        #expect(session.contains("aiFocusRequest = (section, UUID())"), "a shortcut opens an AI section without the caret in its field")
+        let panel = try Self.source("AIPanel.swift")
+        #expect(panel.components(separatedBy: "ai.session.aiFocusRequest?.section == .").count - 1 >= 4)
+        #expect(panel.components(separatedBy: "// Return asks to run").count - 1 == 3, "Return does nothing in Generate, Fill or Expand")
+        #expect(panel.contains("Button(\"Try Again\", action: retry)"))
+        let ai = try Self.source("AIController.swift")
+        #expect(ai.contains("job.retry = { [weak self] in self?.run(paid: paid, asks: asks, title, work, apply: apply, ended: ended) }"))
+        #expect(ai.contains("if jobs.contains(where: { $0.status == .running && $0.title == title })"), "a second click starts the same job twice")
+        #expect(try Self.source("ModelDownloadSheet.swift").contains("ProgressView(value: fraction > 0 ? fraction : nil)"))
+        #expect(try Self.source("PropertiesPanel.swift").contains(".onTapGesture(count: 2) { reset() }"), "a slider can't be reset")
+        #expect(try Self.source("ImportReportSheet.swift").contains(".keyboardShortcut(.cancelAction)"))
+        #expect(try Self.source("PathsPanel.swift").contains(".onExitCommand { renaming = nil }"))
+        let options = try Self.source("ToolOptionsBar.swift")
+        #expect(options.contains("DecimalField(title:") && !options.contains("Button(\"Cancel\") { session.cancelTransform(); session.tool = .move }\n                .keyboardShortcut(.cancelAction)"), "Esc in the W field cancels the transform")
+        #expect(session.contains("actionTitle: \"Show in Finder\") {\n                        NSWorkspace.shared.activateFileViewerSelecting([url])"), "Export Web Project gives no receipt")
     }
 }

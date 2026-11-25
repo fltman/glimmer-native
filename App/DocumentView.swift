@@ -112,7 +112,7 @@ struct DocumentView: View {
                     HStack(spacing: 10) {
                         Text(toast)
                         if session.toastUndo != nil {
-                            Button("Undo") { session.undoToast() }
+                            Button(LocalizedStringKey(session.toastActionTitle)) { session.undoToast() }
                                 .buttonStyle(.link)
                         }
                     }

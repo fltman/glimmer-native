@@ -15900,6 +15900,56 @@
           }
         }
       }
+    },
+    "Run it again with the same choices. Glimmer asks before it sends.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kör igen med samma val. Glimmer frågar innan något skickas."
+          }
+        }
+      }
+    },
+    "Run it again with the same choices": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kör igen med samma val"
+          }
+        }
+      }
+    },
+    "“%@” is already running.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "”%@” körs redan."
+          }
+        }
+      }
+    },
+    "Double-click to reset to %@": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dubbelklicka för att återställa till %@"
+          }
+        }
+      }
+    },
+    "Exported %@.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporterade %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

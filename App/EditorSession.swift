@@ -291,6 +291,8 @@ final class EditorSession {
     /// Puts back what a small delete removed (a brush preset, a saved action, a swatch), offered as Undo in
     /// the toast that says it was deleted (COMFORT.md 72: small deletes ask nothing, but can be undone).
     private(set) var toastUndo: (() -> Void)?
+    /// The toast's button title: Undo, or Show in Finder after an export (COMFORT.md 56).
+    private(set) var toastActionTitle = "Undo"
 
     /// The toast's Undo: puts the deleted thing back and closes the toast.
     func undoToast() {
@@ -300,9 +302,10 @@ final class EditorSession {
         toastTask?.cancel()
     }
 
-    func showToast(_ message: String, undo: (() -> Void)? = nil) {
+    func showToast(_ message: String, actionTitle: String = "Undo", undo: (() -> Void)? = nil) {
         toast = message
         toastUndo = undo
+        toastActionTitle = actionTitle
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                              userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         toastTask?.cancel()
@@ -920,7 +923,11 @@ final class EditorSession {
         showLayersPanel = true
         inspectorTab = .ai
         aiSection = section
+        aiFocusRequest = (section, UUID())
     }
+
+    /// A command opened an AI section: its text field takes the caret (COMFORT.md 62). A new id each time.
+    var aiFocusRequest: (section: AISection, id: UUID)?
 
     // MARK: Marquee tools
 
@@ -1279,6 +1286,10 @@ final class EditorSession {
                     try await Task.detached(priority: .userInitiated) {
                         try AipsExporter.exportProject(snapshot, context: metal).write(to: url, options: .atomic)
                     }.value
+                    // A receipt like the image export's, with the way to the file (COMFORT.md 55, 56).
+                    self.showToast(String(localized: "Exported \(url.lastPathComponent)."), actionTitle: "Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    }
                 } catch {
                     self.report(error)
                 }
@@ -1325,7 +1336,8 @@ final class EditorSession {
                         try ImageExporter.export(snapshot, options: options, to: url, context: metal)
                     }.value
                     let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                    self.showToast(String(localized: "Exported \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))."))
+                    self.showToast(String(localized: "Exported \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))."),
+                                   actionTitle: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                 } catch {
                     self.report(error)
                 }

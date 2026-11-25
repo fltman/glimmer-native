@@ -338,7 +338,11 @@ public actor ModelStore {
         let total = Double(max(files.reduce(0) { $0 + $1.size }, 1))
         var done = 0
         for file in files {
-            let (temp, response) = try await session.download(from: base.appending(path: file.path))
+            // Progress as the bytes come, not only after each whole file: a weights file of hundreds of MB
+            // used to hold the bar at 0 % for its whole download (COMFORT.md 51).
+            let before = done, size = file.size
+            let relay = DownloadProgressRelay { fraction in progress?((Double(before) + fraction * Double(size)) / total) }
+            let (temp, response) = try await session.download(from: base.appending(path: file.path), delegate: relay)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
                 try? FileManager.default.removeItem(at: temp)
                 throw URLError(.badServerResponse)
@@ -351,6 +355,20 @@ public actor ModelStore {
             }
             done += file.size
             progress?(Double(done) / total)
+        }
+    }
+}
+
+/// Passes a download task's fraction on as it changes.
+final class DownloadProgressRelay: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let report: @Sendable (Double) -> Void
+    private var observation: NSKeyValueObservation?
+
+    init(_ report: @escaping @Sendable (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        observation = task.progress.observe(\.fractionCompleted, options: [.new]) { [report] progress, _ in
+            report(min(max(progress.fractionCompleted, 0), 1))
         }
     }
 }

@@ -270,6 +270,9 @@ private struct AssistantView: View {
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.fieldEdge))
                     .focused($focused)
                     .onSubmit(send)
+                    .task(id: ai.session.aiFocusRequest?.id) {
+                        if ai.session.aiFocusRequest?.section == .assistant { try? await Task.sleep(for: .milliseconds(80)); focused = true }
+                    }
                     .accessibilityLabel("Message to the assistant")
                 Button("Send", action: send)
                     .buttonStyle(.plain)
@@ -433,6 +436,7 @@ struct PlanView: View {
 }
 
 private struct GenerateView: View {
+    @FocusState private var fieldFocused: Bool
     let ai: AIController
     let documentSize: SIMD2<Int>
     /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
@@ -453,6 +457,12 @@ private struct GenerateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("A lighthouse at dusk, film photo", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
+                    .focused($fieldFocused)
+                    // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
+                    .onSubmit { if !prompt.trimmingCharacters(in: .whitespaces).isEmpty, AIController.unknownPriceAgreed { let (w, h) = dimensions; ai.generate(prompt: prompt, negative: negative, width: w, height: h) } }
+                    .task(id: ai.session.aiFocusRequest?.id) {
+                        if ai.session.aiFocusRequest?.section == .generate { try? await Task.sleep(for: .milliseconds(80)); fieldFocused = true }
+                    }
                 .lineLimit(2...5)
                 .textFieldStyle(.roundedBorder)
             TextField("Avoid (optional)", text: Binding(get: { negative }, set: { negative = $0 }))
@@ -475,6 +485,7 @@ private struct GenerateView: View {
 }
 
 private struct FillView: View {
+    @FocusState private var fieldFocused: Bool
     let ai: AIController
     let hasSelection: Bool
     /// Kept by the AI controller, so a typed request survives switching panels (COMFORT.md 57).
@@ -496,6 +507,12 @@ private struct FillView: View {
             .pickerStyle(.segmented)
             if mode == .fill {
                 TextField("What should appear? (empty = blend in)", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
+                    .focused($fieldFocused)
+                    // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
+                    .onSubmit { if hasSelection, AIController.unknownPriceAgreed { ai.fill(mode: mode, prompt: prompt, reference: mode == .fill ? reference : nil) } }
+                    .task(id: ai.session.aiFocusRequest?.id) {
+                        if ai.session.aiFocusRequest?.section == .fill { try? await Task.sleep(for: .milliseconds(80)); fieldFocused = true }
+                    }
                     .lineLimit(1...4)
                     .textFieldStyle(.roundedBorder)
                 HStack {
@@ -534,6 +551,7 @@ private struct FillView: View {
 }
 
 private struct ExpandView: View {
+    @FocusState private var fieldFocused: Bool
     let ai: AIController
     let size: SIMD2<Int>
     @State private var factor = 1.5
@@ -566,6 +584,12 @@ private struct ExpandView: View {
                 .pickerStyle(.segmented)
             }
             TextField("What's beyond the edges? (optional)", text: Binding(get: { prompt }, set: { prompt = $0 }))
+                    .focused($fieldFocused)
+                    // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
+                    .onSubmit { if AIController.unknownPriceAgreed { ai.expand(margins: margins, prompt: prompt) } }
+                    .task(id: ai.session.aiFocusRequest?.id) {
+                        if ai.session.aiFocusRequest?.section == .expand { try? await Task.sleep(for: .milliseconds(80)); fieldFocused = true }
+                    }
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
             Button("Expand Canvas") { ai.expand(margins: margins, prompt: prompt) }
@@ -694,6 +718,12 @@ private struct JobsView: View {
                             Text(cost, format: .currency(code: "USD").precision(.fractionLength(3)))
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
+                        }
+                        if case .failed = job.status, let retry = job.retry {
+                            // The same request again; a paid one asks about the price again (COMFORT.md 50).
+                            Button("Try Again", action: retry)
+                                .controlSize(.small)
+                                .help(job.paid ? "Run it again with the same choices. Glimmer asks before it sends." : "Run it again with the same choices")
                         }
                         if job.status == .done, job.result != nil {
                             Button("Add Again", systemImage: "plus.square.on.square") { ai.addAgain(job.id) }

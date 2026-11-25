@@ -36,6 +36,13 @@ public enum HandleZones {
                             reach: ((SIMD2<Double>) -> SIMD2<Double>)? = nil) -> HandleZone {
         guard corners.count == 4 else { return .outside }
         let handles = reach.map { corners.map($0) } ?? corners
+        // A small box keeps its middle for moving (COMFORT.md 75): with handles grabbing within `tolerance`
+        // of every edge, a box under three tolerances across had no middle left, and a press there resized it.
+        let short = min(simd_distance(corners[0], corners[1]), simd_distance(corners[1], corners[2]))
+        if short < 3 * tolerance, contains(p, corners) {
+            let nearestEdge = (0..<4).map { distance(p, toSegment: corners[$0], corners[($0 + 1) % 4]) }.min() ?? 0
+            if nearestEdge >= short / 4 { return .inside }
+        }
         if let i = handles.firstIndex(where: { simd_distance($0, p) < tolerance }) { return .corner(i) }
         var best: (index: Int, distance: Double)?
         for i in 0..<4 {

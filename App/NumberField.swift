@@ -29,3 +29,32 @@ struct NumberField: View {
             .onChange(of: value) { _, v in if Int(typed ?? "") != v { typed = nil } }
     }
 }
+
+/// A number with one decimal that takes effect on Return or when the field is left; Esc drops what was
+/// typed and shows the value again, and does nothing else (COMFORT.md 43: it used to cancel the transform).
+struct DecimalField: View {
+    let title: LocalizedStringKey
+    let value: Double
+    let set: (Double) -> Void
+    @State private var typed: String?
+    @FocusState private var focused: Bool
+
+    private var shown: String { value.formatted(.number.precision(.fractionLength(0...1)).grouping(.never)) }
+
+    var body: some View {
+        TextField(title, text: Binding(get: { typed ?? shown }, set: { typed = $0 }))
+            .textFieldStyle(.roundedBorder)
+            .labelsHidden()
+            .focused($focused)
+            .onSubmit(apply)
+            .onExitCommand { typed = nil }
+            .onChange(of: focused) { _, now in if !now { apply() } }
+    }
+
+    private func apply() {
+        defer { typed = nil }
+        guard let text = typed?.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces),
+              let v = Double(text) else { return }
+        set(v)
+    }
+}
