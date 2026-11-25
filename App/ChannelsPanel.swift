@@ -69,6 +69,14 @@ struct ChannelsPanel: View {
                         // Show this channel alone; RGB is the normal view.
                         session.channelMask = row.id == 0 ? 15 : row.bits
                     }
+                    .contextMenu {
+                        Button(row.id == 0 ? "Show All Channels" : "Show This Channel Alone") {
+                            session.channelMask = row.id == 0 ? 15 : row.bits
+                        }
+                        Button(row.id == 0 ? "Load Luminosity as Selection" : "Load \(row.name) as Selection") {
+                            session.loadChannelAsSelection(row.id)
+                        }
+                    }
                 }
             }
             .padding(8)

@@ -151,6 +151,8 @@ struct GlimmerCommands: Commands {
             Menu("Smart Objects") { items([.convertToSmartObject]) }
             items([.textToLayers])
             items([.rasterizeLayer])
+            Divider()
+            items([.mergeDown, .mergeVisible, .flattenImage])
             #if GLIMMER_RAW
             items([.developRaw])
             #endif

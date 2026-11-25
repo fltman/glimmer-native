@@ -100,6 +100,8 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⌘G | Group Layer |
 | ⇧⌘G | Ungroup |
 | ⌥⌘G | Create or Release Clipping Mask |
+| ⌘E | Merge Down |
+| ⇧⌘E | Merge Visible |
 | ⌘\\ | Edit Layer Mask: paint on the active layer's mask instead of its pixels, press again to go back |
 | ⌘] | Bring Forward |
 | ⌘[ | Send Backward |

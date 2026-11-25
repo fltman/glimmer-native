@@ -36,6 +36,16 @@ struct PathsPanel: View {
                 List(selection: Binding(get: { session.activePathID }, set: { session.activePathID = $0 })) {
                     ForEach(session.state.paths) { path in
                         row(path).tag(path.id)
+                            // The panel's buttons, for this path, plus Rename… (a double-click does the same).
+                            .contextMenu {
+                                Button("Fill Path") { session.activePathID = path.id; session.fillPath(path.id) }
+                                Button("Stroke Path") { session.activePathID = path.id; session.strokePath(path.id) }
+                                Button("Make Selection") { session.activePathID = path.id; session.makeSelection(fromPath: path.id) }
+                                Button("Type on Path") { session.activePathID = path.id; session.addTextOnPath(path.id) }
+                                Divider()
+                                Button("Rename…") { draft = path.name; renaming = path.id }
+                                Button("Delete Path", role: .destructive) { session.deletePath(path.id) }
+                            }
                     }
                 }
                 .listStyle(.sidebar)

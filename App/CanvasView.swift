@@ -819,6 +819,11 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // Control-click is a right-click on the Mac: the context menu, not the tool.
+        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            return
+        }
         let p = location(of: event)
         if session.editingText != nil, session.effectiveTool != .type { endTextEditing() }
         // Rulers: drag out a guide. Existing guides: drag with the move tool (off-canvas deletes).
@@ -1020,6 +1025,50 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         endDrag()
         // The pointer for where the drag ended (a closed hand opens again, a handle shows its arrows).
         pointer(at: location(of: event), command: event.modifierFlags.contains(.command)).set()
+    }
+
+    // MARK: Context menu (SIBLINGS.md, "Komfort": right-click offers the menu bar's commands for what is there)
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let p = location(of: event)
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        for id in session.canvasMenu(onGuide: hitGuide(at: p) != nil) {
+            guard let id else { menu.addItem(.separator()); continue }
+            let descriptor = CommandRegistry.standard.descriptor(for: id)
+            let title = session.contextTitle(for: id) ?? descriptor?.title ?? id.rawValue
+            let item = NSMenuItem(title: String(localized: String.LocalizationValue(title)), action: #selector(runContextCommand(_:)), keyEquivalent: "")
+            if let shortcut = descriptor?.shortcut {
+                item.keyEquivalent = String(shortcut.key).lowercased()
+                var mask: NSEvent.ModifierFlags = []
+                if shortcut.modifiers.contains(.command) { mask.insert(.command) }
+                if shortcut.modifiers.contains(.shift) { mask.insert(.shift) }
+                if shortcut.modifiers.contains(.option) { mask.insert(.option) }
+                if shortcut.modifiers.contains(.control) { mask.insert(.control) }
+                item.keyEquivalentModifierMask = mask
+            }
+            item.representedObject = id.rawValue
+            item.target = self
+            item.isEnabled = session.canPerform(id)
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    /// VoiceOver's "show menu" (VO-⇧-M) opens the same menu, at the middle of the canvas.
+    override func accessibilityPerformShowMenu() -> Bool {
+        let centre = NSPoint(x: bounds.midX, y: bounds.midY)
+        guard let window, let event = NSEvent.mouseEvent(with: .rightMouseDown, location: convert(centre, to: nil), modifierFlags: [],
+                                                         timestamp: 0, windowNumber: window.windowNumber, context: nil,
+                                                         eventNumber: 0, clickCount: 1, pressure: 1),
+              let menu = menu(for: event) else { return false }
+        menu.popUp(positioning: nil, at: centre, in: self)
+        return true
+    }
+
+    @objc private func runContextCommand(_ item: NSMenuItem) {
+        guard let raw = item.representedObject as? String else { return }
+        session.perform(CommandID(rawValue: raw))
     }
 
     override func otherMouseDown(with event: NSEvent) { beginPan(at: location(of: event)) }

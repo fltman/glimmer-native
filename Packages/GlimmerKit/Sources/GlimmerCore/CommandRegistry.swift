@@ -92,6 +92,9 @@ extension CommandID {
     public static let editMask: CommandID = "layer.mask.edit"
     public static let convertToSmartObject: CommandID = "layer.smart.convert"
     public static let rasterizeLayer: CommandID = "layer.rasterize"
+    public static let mergeDown: CommandID = "layer.mergeDown"
+    public static let mergeVisible: CommandID = "layer.mergeVisible"
+    public static let flattenImage: CommandID = "layer.flatten"
     public static let layerStyle: CommandID = "layer.style"
     public static let toggleGammaBlending: CommandID = "image.gammaBlending"
 
@@ -290,6 +293,10 @@ public struct CommandRegistry: Sendable {
                           shortcut: KeyShortcut("\\"), keywords: ["mask", "target", "paint mask"]),
         CommandDescriptor(.convertToSmartObject, "Convert to Smart Object", category: .layer, keywords: ["smart"]),
         CommandDescriptor(.rasterizeLayer, "Rasterize Layer", category: .layer, keywords: ["flatten", "merge group"]),
+        CommandDescriptor(.mergeDown, "Merge Down", category: .layer, shortcut: KeyShortcut("e"), keywords: ["merge", "combine", "below"]),
+        CommandDescriptor(.mergeVisible, "Merge Visible", category: .layer, shortcut: KeyShortcut("e", [.command, .shift]),
+                          keywords: ["merge", "combine", "visible"]),
+        CommandDescriptor(.flattenImage, "Flatten Image", category: .layer, keywords: ["flatten", "merge all", "one layer"]),
         CommandDescriptor(.layerStyle, "Layer Style…", category: .layer,
                           keywords: ["effects", "fx", "shadow", "stroke", "glow", "overlay"]),
         CommandDescriptor(.newSolidFill, "Solid Color…", category: .layer, keywords: ["fill"]),

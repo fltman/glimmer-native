@@ -73,6 +73,10 @@ struct LayersPanel: View {
         }
         .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
+        // ⌫ in the list deletes the selected layer, as Delete Layer does (one undo step).
+        .onDeleteCommand {
+            if session.canPerform(.deleteLayer) { session.perform(.deleteLayer) }
+        }
         // Return renames the selected layer, as in the Finder.
         .onKeyPress(.return) {
             guard let id = session.state.activeLayerID else { return .ignored }
@@ -87,28 +91,13 @@ struct LayersPanel: View {
         }
     }
 
+    /// One menu for the row (it used to have two, and the inner one with Rename… never showed): Rename…,
+    /// then the Layer menu's commands for this layer, with their shortcuts and the menu bar's enabling.
     @ViewBuilder
     private func contextMenu(for layer: Layer) -> some View {
-        Button("Duplicate Layer") { activate(layer); session.perform(.duplicateLayer) }
-        Button(layer.isGroup ? "Merge Group" : "Rasterize Layer") { activate(layer); session.perform(.rasterizeLayer) }
-            .disabled(layer.isRaster || layer.isAdjustment)
-        Button("Convert to Smart Object") { activate(layer); session.perform(.convertToSmartObject) }
-            .disabled(!layer.isRaster && !layer.isText)
+        Button("Rename…") { activate(layer); session.renameRequest = layer.id }
         Divider()
-        Button(layer.isClipped ? "Release Clipping Mask" : "Create Clipping Mask") {
-            activate(layer); session.perform(.toggleClipping)
-        }
-        if layer.mask == nil {
-            Button("Add Layer Mask") { activate(layer); session.perform(.addMaskRevealAll) }
-        } else {
-            Button(layer.mask?.isEnabled == true ? "Disable Layer Mask" : "Enable Layer Mask") {
-                activate(layer); session.perform(.toggleMask)
-            }
-            Button("Delete Layer Mask") { activate(layer); session.perform(.deleteMask) }
-        }
-        Button("Layer Style…") { activate(layer); session.perform(.layerStyle) }
-        Divider()
-        Button("Delete Layer", role: .destructive) { activate(layer); session.perform(.deleteLayer) }
+        CommandMenuItems(session: session, ids: EditorSession.layerMenu, layerID: layer.id)
     }
 
     private func activate(_ layer: Layer) {
@@ -374,9 +363,6 @@ private struct LayerRow: View {
         }
         .padding(.vertical, 2)
         .draggable(layer.id.uuidString)
-        .contextMenu {
-            Button("Rename…", action: startRename)
-        }
         // One element per layer. Not .combine: that made the row act as its eye button, so
         // activating a layer hid it. The default action selects; the rest are named actions.
         .accessibilityElement(children: .ignore)

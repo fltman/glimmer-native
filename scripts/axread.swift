@@ -8,13 +8,14 @@ import Foundation
 
 //   axread <pid> --press <role> <name>   → presses the first element of that role with that name (to open a menu to read)
 //   axread <pid> --show <role> <text>    → scrolls the first element with that name, or a text that contains it, into view (before a picture is taken)
+//   axread <pid> --menu <role> <name>    → opens that element's context menu (AXShowMenu, as a right-click does), prints its items and closes it
 //   axread <pid> --enabled <role> <name> → prints "enabled" or "disabled" for that element (a button that must be grey)
 //   axread <pid> --titles                → prints "menu<TAB>title" for every item of every menu and "button<TAB>title" for every button in the windows (scripts/check-title-case.py)
 //   axread <pid> --menus                 → prints "Menu › Submenu › Item<TAB>shortcut" for every item of every menu (scripts/check-manual.py)
 //   axread <pid> --frame <role> <name>   → prints that element's place on screen as "x y width height" (points), for the-apps/tools/safepointer
 let arguments = CommandLine.arguments
-guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled"].contains(arguments[2])), let pid = pid_t(arguments[1]) else {
-    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name>]"); exit(2)
+guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu"].contains(arguments[2])), let pid = pid_t(arguments[1]) else {
+    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name>]"); exit(2)
 }
 func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
     var value: AnyObject?
@@ -136,6 +137,43 @@ if arguments.count == 5 {
                 guard let p = attribute(hit, kAXPositionAttribute as String), let z = attribute(hit, kAXSizeAttribute as String),
                       AXValueGetValue(p as! AXValue, .cgPoint, &point), AXValueGetValue(z as! AXValue, .cgSize, &size) else { print("no frame"); exit(1) }
                 print("\(Int(point.x)) \(Int(point.y)) \(Int(size.width)) \(Int(size.height))"); exit(0)
+            }
+            if arguments[2] == "--menu" {
+                // The context menu a right-click opens: shown through AXShowMenu (on the element, or the nearest
+                // ancestor that offers it), read while it is open, then closed. Showing it blocks until it
+                // closes, so it is shown from another thread.
+                var target: AXUIElement? = hit
+                func offersMenu(_ e: AXUIElement) -> Bool {
+                    var names: CFArray?
+                    return AXUIElementCopyActionNames(e, &names) == .success && ((names as? [String]) ?? []).contains(kAXShowMenuAction as String)
+                }
+                while let t = target, !offersMenu(t) { target = attribute(t, kAXParentAttribute as String).map { $0 as! AXUIElement } }
+                guard let shown = target else { print("no element there offers a context menu"); exit(1) }
+                let element = shown
+                DispatchQueue.global().async { _ = AXUIElementPerformAction(element, kAXShowMenuAction as CFString) }
+                func openMenu(_ e: AXUIElement, depth: Int) -> AXUIElement? {
+                    if attribute(e, kAXRoleAttribute as String) as? String == "AXMenu" { return e }
+                    guard depth < 8 else { return nil }
+                    for child in attribute(e, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] {
+                        if attribute(child, kAXRoleAttribute as String) as? String == "AXMenuBar" { continue }
+                        if let m = openMenu(child, depth: depth + 1) { return m }
+                    }
+                    return nil
+                }
+                for _ in 0..<30 {
+                    usleep(100_000)
+                    if let menu = openMenu(app, depth: 0) {
+                        for item in attribute(menu, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] {
+                            let title = attribute(item, kAXTitleAttribute as String) as? String ?? ""
+                            let enabled = (attribute(item, kAXEnabledAttribute as String) as? Bool) != false
+                            let key = attribute(item, kAXMenuItemCmdCharAttribute as String) as? String ?? ""
+                            print(title.isEmpty ? "—" : "\(title)\(enabled ? "" : " (disabled)")\(key.isEmpty ? "" : "\t⌘\(key)")")
+                        }
+                        _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
+                        exit(0)
+                    }
+                }
+                print("no context menu opened"); exit(1)
             }
             // A menu keeps the press from returning until it closes; the caller runs this in the background.
             _ = AXUIElementPerformAction(hit, kAXPressAction as CFString)

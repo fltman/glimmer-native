@@ -91,6 +91,12 @@ The snap lines are the edges and the center of the image, your guides, and, when
 
 The rulers, grid, guides and snap setting belong to each document and are saved with it. Turning the rulers, grid or snap on or off is not an undo step: ⌘Z undoes your last change to the image, not how you view it. Adding, moving and clearing guides can be undone.
 
+## The canvas menu
+
+Control-click (or right-click) the image for the commands that fit what is there. With a selection: Deselect, Select Inverse, Feather…, New Layer via Copy, Copy, Cut, Fill with Foreground Color, Clear, Heal Selection and Remove Object. Without one: Select All and Select Subject. Always: Free Transform, Layer Style…, Duplicate Layer and Merge Down, and Clear Guides when there are guides. They are the menu bar's commands, with the same shortcuts, and what can't be done now is dimmed. With VoiceOver, VO-⇧-M opens the same menu.
+
+The History panel's rows have a menu too (Undo to This Step or Redo to This Step, Undo, Redo), and so do the Paths panel's (Fill Path, Stroke Path, Make Selection, Type on Path, Rename…, Delete Path) and the Channels panel's (show a channel alone, load it as a selection).
+
 ## Hide Interface
 
 Press **Tab** (or choose **View › Hide Interface**) to hide everything except the image: the tool palette, title chip, options bar, chrome bar, side panel, Navigator, omnibar and selection bar. Press Tab again to bring them back.

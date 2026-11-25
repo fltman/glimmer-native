@@ -561,6 +561,9 @@ Run an editor menu command.
 | `layer.mask.edit` | Edit Layer Mask |
 | `layer.smart.convert` | Convert to Smart Object |
 | `layer.rasterize` | Rasterize Layer |
+| `layer.mergeDown` | Merge Down |
+| `layer.mergeVisible` | Merge Visible |
+| `layer.flatten` | Flatten Image |
 | `select.all` | All |
 | `select.none` | Deselect |
 | `select.invert` | Inverse |

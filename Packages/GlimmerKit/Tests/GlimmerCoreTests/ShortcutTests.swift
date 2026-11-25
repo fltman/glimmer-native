@@ -60,6 +60,28 @@ import Testing
         }
     }
 
+    /// The Mac's Find conventions: Find Next, Find Previous, Use Selection for Find, Jump to Selection.
+    /// Glimmer has no Find, and uses these keys as Photoshop does (Group Layer, Ungroup, Merge Down, New
+    /// Layer via Copy), which its users expect. The day it gets a Find command, these keys must be Find's.
+    static let findConventions: [(KeyShortcut, String)] = [
+        (KeyShortcut("g"), "Find Next"),
+        (KeyShortcut("g", [.command, .shift]), "Find Previous"),
+        (KeyShortcut("e"), "Use Selection for Find"),
+        (KeyShortcut("j"), "Jump to Selection"),
+    ]
+
+    @Test func findKeysAreFindsWhenThereIsAFind() {
+        // A text Find (Edit › Find…), not a command that happens to start with the word ("Find Distractions…").
+        let findTitles: Set<String> = ["Find…", "Find", "Find Next", "Find Previous", "Use Selection for Find", "Jump to Selection"]
+        guard CommandRegistry.standard.descriptors.contains(where: { findTitles.contains($0.title) }) else { return }
+        for d in CommandRegistry.standard.descriptors where !findTitles.contains(d.title) {
+            guard let s = d.shortcut else { continue }
+            for (r, meaning) in Self.findConventions where Self.same(s, r) {
+                Issue.record("\(d.title) uses \(meaning)'s shortcut, and Glimmer now has a Find")
+            }
+        }
+    }
+
     @Test func repeatLastFilterIsOptionCommandF() throws {
         let d = try #require(CommandRegistry.standard.descriptor(for: .repeatFilter))
         #expect(d.shortcut.map { Self.same($0, KeyShortcut("f", [.command, .option])) } == true)

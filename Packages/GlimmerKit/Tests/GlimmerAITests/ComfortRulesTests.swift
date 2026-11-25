@@ -82,4 +82,29 @@ import Testing
         let pointer = canvas[start.upperBound..<end.lowerBound]
         #expect(pointer.contains("session.transformZone(at:") && pointer.contains("session.cropZone(at:") && pointer.contains("hitGuide(at: p)") && pointer.contains("rulersVisible"))
     }
+
+    /// Block 3: context menus offer the menu bar's commands (one menu per row, from the registry, with the
+    /// same enabling and shortcuts), the canvas has one, and so do History, Paths and Channels.
+    @Test func contextMenusComeFromTheRegistry() throws {
+        let layers = try Self.source("LayersPanel.swift")
+        // The row's own part (mainRow) has no menu of its own: two menus on one row hid one of them (Rename…).
+        let main = try #require(layers.range(of: "private var mainRow: some View {"))
+        let mainEnd = try #require(layers.range(of: "\n    }\n", range: main.upperBound..<layers.endIndex))
+        #expect(!layers[main.upperBound..<mainEnd.lowerBound].contains(".contextMenu"), "a layer row has more than one context menu")
+        #expect(layers.contains("CommandMenuItems(session: session, ids: EditorSession.layerMenu, layerID: layer.id)"))
+        #expect(layers.contains("Button(\"Rename…\")"))
+        #expect(layers.contains(".onDeleteCommand"), "⌫ in the Layers list does nothing")
+        let items = try Self.source("CommandMenuItems.swift")
+        #expect(items.contains(".keyboardShortcut(descriptor?.shortcut?.swiftUI)") && items.contains(".disabled(!session.canPerform(id, onLayer: layerID))"))
+        for id in [".mergeDown", ".mergeVisible", ".layerViaCopy", ".groupLayers", ".bringLayerForward", ".editMask"] {
+            #expect(items.contains(id), "the layer menu lacks \(id)")
+        }
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("override func menu(for event: NSEvent) -> NSMenu?") && canvas.contains("session.canvasMenu(onGuide:"), "the canvas has no context menu")
+        #expect(canvas.contains("item.isEnabled = session.canPerform(id)"))
+        #expect(canvas.contains("if event.modifierFlags.contains(.control), let menu = menu(for: event)"), "Control-click doesn't open the canvas menu")
+        for panel in ["HistoryPanel.swift", "PathsPanel.swift", "ChannelsPanel.swift"] {
+            #expect(try Self.source(panel).contains(".contextMenu"), "\(panel) rows have no context menu")
+        }
+    }
 }

@@ -190,6 +190,9 @@ Layer › Smart Objects
 Layer › Smart Objects › Convert to Smart Object	
 Layer › Image Text to Layers	
 Layer › Rasterize Layer	
+Layer › Merge Down	⌘E
+Layer › Merge Visible	⇧⌘E
+Layer › Flatten Image	
 Layer › Develop…	
 Layer › Layer Style…	
 Help › Welcome to Glimmer	

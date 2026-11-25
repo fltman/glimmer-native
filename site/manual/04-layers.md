@@ -79,15 +79,9 @@ To rename a layer, double-click its name, press Return when the Layers panel has
 
 ### The row menu
 
-Control-click a layer row for these commands:
+Control-click (or right-click) a layer row for **Rename…** and the **Layer** menu's commands for that layer, with the same shortcuts: Duplicate Layer, New Layer via Copy, Group Layer and Ungroup, the four Arrange commands, Create or Release Clipping Mask, the layer mask commands, Convert to Smart Object, Rasterize Layer (Merge Group for a group), Layer Style…, Merge Down, Merge Visible and Delete Layer. The commands act on the row you clicked, and what can't be done to that layer is dimmed, as in the menu bar.
 
-- Duplicate Layer
-- Rasterize Layer (Merge Group for a group)
-- Convert to Smart Object
-- Create Clipping Mask or Release Clipping Mask
-- Add Layer Mask, or Enable/Disable Layer Mask and Delete Layer Mask when the layer has one
-- Layer Style…
-- Delete Layer
+With the Layers panel in front, ⌫ deletes the selected layer.
 
 ### Buttons
 
@@ -193,6 +187,14 @@ You can't paint on a smart object or liquify it. To do that, rasterize it first.
 **Layer › Rasterize Layer** turns the active layer into a plain pixel layer. It works on text layers, fill and shape layers and smart objects. Transforms, warps and smart filters are baked into the pixels. For a group, the command is **Merge Group**: it combines the group's layers into one pixel layer. Adjustment layers can't be rasterized.
 
 Glimmer tells you to rasterize when you try to paint on a layer that has no pixels of its own.
+
+## Merging layers
+
+- **Layer › Merge Down** (⌘E) merges the active layer into the layer just below it, which keeps its name. It is dimmed when the result would look different: when one of the two is hidden, or the layer below is an adjustment layer, is clipped, or uses a blend mode other than Normal.
+- **Layer › Merge Visible** (⇧⌘E) merges every visible layer at the top level into one layer, where the lowest of them was. Hidden layers stay as they are.
+- **Layer › Flatten Image** leaves one layer with the picture you see. Hidden layers are discarded.
+
+Each is one undo step, and the merged pixels look as the layers did.
 
 ## Layer styles
 

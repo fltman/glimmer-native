@@ -523,9 +523,19 @@ final class EditorSession {
 
     // MARK: Commands
 
-    func canPerform(_ id: CommandID) -> Bool {
-        let path = state.path(of: state.activeLayerID)
-        let layer = state.activeLayer
+    func canPerform(_ id: CommandID) -> Bool { canPerform(id, in: state) }
+
+    /// Whether `id` can run with `layerID` as the active layer: for a context menu on a row that isn't
+    /// selected, so the menu shows what it will do to that layer.
+    func canPerform(_ id: CommandID, onLayer layerID: UUID?) -> Bool {
+        var probe = state
+        probe.activeLayerID = layerID ?? probe.activeLayerID
+        return canPerform(id, in: probe)
+    }
+
+    func canPerform(_ id: CommandID, in s: DocumentState) -> Bool {
+        let path = s.path(of: s.activeLayerID)
+        let layer = s.activeLayer
         if id.adjustmentKind != nil { return true }
         if id.filterKind != nil {
             if case .smart? = layer?.content { return true }
@@ -540,7 +550,7 @@ final class EditorSession {
             return layer != nil
         case .bringLayerForward, .bringLayerToFront:
             guard let path else { return false }
-            return path.last! < state.children(of: Array(path.dropLast())).count - 1
+            return path.last! < s.children(of: Array(path.dropLast())).count - 1
         case .sendLayerBackward, .sendLayerToBack:
             return (path?.last ?? 0) > 0
         case .ungroupLayers:
@@ -566,7 +576,7 @@ final class EditorSession {
             return !isExporting
         case .developRaw:
             #if GLIMMER_RAW
-            return activeLayer?.raw != nil
+            return s.activeLayer?.raw != nil
             #else
             return false
             #endif
@@ -577,22 +587,28 @@ final class EditorSession {
             return false
             #endif
         case .deselect, .invertSelection, .aiRemoveObject, .featherSelection, .growSelection, .shrinkSelection, .healSelection:
-            return state.selection != nil
+            return s.selection != nil
         case .copy, .cut:
             // Without a selection they take the whole layer.
-            return activeLayer?.isRaster ?? false
+            return s.activeLayer?.isRaster ?? false
         case .clearPixels:
-            return state.selection != nil && (activeLayer?.isRaster ?? false)
+            return s.selection != nil && (s.activeLayer?.isRaster ?? false)
         case .fillForeground, .fillBackground, .fillPattern:
-            return activeLayer?.isRaster ?? false
+            return s.activeLayer?.isRaster ?? false
         case .layerViaCopy:
-            return activeLayer?.isRaster ?? false
+            return s.activeLayer?.isRaster ?? false
         case .freeTransform:
-            return activeLayer.map { $0.isRaster || $0.isText || $0.isGroup || $0.vectorMask != nil || { if case .smart = $0.content { true } else { false } }($0) } ?? false
+            return s.activeLayer.map { $0.isRaster || $0.isText || $0.isGroup || $0.vectorMask != nil || { if case .smart = $0.content { true } else { false } }($0) } ?? false
         case .zoomIn, .zoomOut, .fitToWindow, .actualSize, .rotateViewLeft, .rotateViewRight, .resetViewRotation:
             return canvas.canPerform(id)
         case .clearGuides:
-            return !state.aids.guides.isEmpty
+            return !s.aids.guides.isEmpty
+        case .mergeDown:
+            return s.mergeDownGroup() != nil
+        case .mergeVisible:
+            return s.visibleLayersGroup() != nil
+        case .flattenImage:
+            return s.flattenGroup() != nil
         default:
             return true
         }
@@ -718,6 +734,12 @@ final class EditorSession {
             convertToSmartObject()
         case .rasterizeLayer:
             rasterizeActiveLayer()
+        case .mergeDown:
+            merge("Merge Down", group: state.mergeDownGroup()) { $0.applyMergeDown($1) }
+        case .mergeVisible:
+            merge("Merge Visible", group: state.visibleLayersGroup()) { $0.applyMergeVisible($1, name: String(localized: "Merged")) }
+        case .flattenImage:
+            merge("Flatten Image", group: state.flattenGroup()) { $0.applyFlatten($1, name: String(localized: "Background")) }
         case .layerStyle:
             isLayerStylePresented = true
         case .toggleGammaBlending:
@@ -886,6 +908,18 @@ final class EditorSession {
                 $0.content = .raster(tiles)
                 if $0.blendMode == .passThrough { $0.blendMode = .normal }
             }
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Merge Down, Merge Visible, Flatten Image: the layers as one group, rasterized over the document,
+    /// put in their place as one undo step (DocumentState.applyMerge…, GlimmerCore/Merging.swift).
+    private func merge(_ name: String, group: Layer?, apply: (inout DocumentState, TileGrid) -> Void) {
+        guard let group, let metal else { return }
+        do {
+            let tiles = try DocumentCompositor.rasterize(group, bounds: state.bounds, blendSpace: state.blendSpace, context: metal)
+            edit(name) { apply(&$0, tiles) }
         } catch {
             report(error)
         }

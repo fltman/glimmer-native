@@ -42,5 +42,20 @@ struct HistoryPanel: View {
         .id(index)
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityHint(future ? "Redo to this step" : "Undo to this step")
+        // The same as a click, in words, plus the Edit menu's Undo and Redo.
+        .contextMenu {
+            Button(future ? "Redo to This Step" : "Undo to This Step") {
+                session.commitLiveEdit()
+                session.document.jumpToHistory(index, undoManager: session.undoManager)
+            }
+            .disabled(current)
+            Divider()
+            Button("Undo") { session.undoManager?.undo() }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(session.undoManager?.canUndo != true)
+            Button("Redo") { session.undoManager?.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(session.undoManager?.canRedo != true)
+        }
     }
 }

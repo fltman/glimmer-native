@@ -14882,6 +14882,80 @@
           }
         }
       }
+    },
+    "Merge Down": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammanfoga nedåt"
+          }
+        }
+      }
+    },
+    "Merge Visible": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammanfoga synliga"
+          }
+        }
+      }
+    },
+    "Flatten Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör till ett lager"
+          }
+        }
+      }
+    },
+    "Merged": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sammanfogat"
+          }
+        }
+      }
+    },
+    "Redo to This Step": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gör om till det här steget"
+          }
+        }
+      }
+    },
+    "Undo to This Step": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ångra till det här steget"
+          }
+        }
+      }
+    },
+    "Show This Channel Alone": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa bara den här kanalen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
