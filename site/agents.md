@@ -573,6 +573,10 @@ Run an editor menu command.
 | `select.sky` | Sky |
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
+| `edit.transform.apply` | Apply Transform |
+| `edit.transform.cancel` | Cancel Transform |
+| `image.crop.apply` | Apply Crop |
+| `image.crop.cancel` | Cancel Crop |
 | `image.autoEnhance` | Auto Enhance |
 | `image.autoColor` | Auto Color |
 | `image.autoStraighten` | Auto Straighten |

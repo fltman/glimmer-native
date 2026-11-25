@@ -33,6 +33,10 @@ Edit › Fill with Background Color
 Edit › Fill with Pattern	
 Edit › Heal Selection	
 Edit › Copy Text in Image	
+Edit › Swap Colors	
+Edit › Default Colors	
+Edit › Decrease Brush Size	
+Edit › Increase Brush Size	
 Edit › Writing Tools	
 Edit › Writing Tools › Show Writing Tools	
 Edit › Writing Tools › Proofread	
@@ -91,7 +95,11 @@ Image › Auto Straighten
 Image › Image Size…	⌥⌘I
 Image › Canvas Size…	⌥⌘C
 Image › Free Transform	⌘T
+Image › Apply Transform	
+Image › Cancel Transform	
 Image › Crop	
+Image › Apply Crop	
+Image › Cancel Crop	
 Image › Suggest Crop	
 Image › Straighten Document	
 Image › Rotate 90° Clockwise	

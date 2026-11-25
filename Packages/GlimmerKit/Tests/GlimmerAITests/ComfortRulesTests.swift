@@ -339,4 +339,12 @@ import Testing
         #expect(try Self.source("AIPanel.swift").contains("reference = image"), "Fill's reference takes no drop")
         #expect(canvas.contains("session.nudgeTransform(by:") && canvas.contains("session.nudgeSelection(by:"), "arrows only nudge with the Move tool")
     }
+
+    /// COMFORT.md 36: a mode's commands are in the menu bar too.
+    @Test func modeCommandsInTheMenuBar() throws {
+        let commands = try Self.source("AppCommands.swift")
+        #expect(commands.contains("items([.freeTransform, .applyTransform, .cancelTransform])"))
+        #expect(commands.contains("items([.crop, .applyCrop, .cancelCrop"))
+        #expect(commands.contains("items([.swapColors, .defaultColors, .brushSmaller, .brushLarger])"))
+    }
 }

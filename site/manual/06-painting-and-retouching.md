@@ -29,6 +29,7 @@ Click the swatch palette button below the wells to open **Swatches**.
 
 - Click a swatch to make it the foreground color.
 - ⌥-click a swatch to make it the background color.
+- **Edit › Swap Colors** (X on the canvas) and **Edit › Default Colors** (D) swap the two colors or set them to black and white. **Edit › Decrease Brush Size** and **Increase Brush Size** do what [ and ] do.
 - Click **+** next to **Saved** to save the current foreground color.
 - Right-click a saved swatch and choose **Remove** to delete it. A notice says it was removed, with **Undo**.
 

@@ -91,6 +91,8 @@ struct GlimmerCommands: Commands {
             #endif
             Divider()
             items([.copyImageText])
+            Divider()
+            items([.swapColors, .defaultColors, .brushSmaller, .brushLarger])
         }
         CommandGroup(before: .toolbar) {
             items(registry.descriptors(in: .view).filter { ![.toggleRulers, .toggleGrid, .toggleSnap, .toggleNavigator, .toggleClassicLayout, .hideInterface].contains($0.id) })
@@ -111,7 +113,8 @@ struct GlimmerCommands: Commands {
             Divider()
             items([.imageSize, .canvasSize])
             Divider()
-            items([.freeTransform, .crop, .suggestCrop, .straightenDocument])
+            items([.freeTransform, .applyTransform, .cancelTransform])
+            items([.crop, .applyCrop, .cancelCrop, .suggestCrop, .straightenDocument])
             Divider()
             items([.rotateRight, .rotateLeft, .rotate180, .flipHorizontal, .flipVertical])
             Divider()

@@ -669,6 +669,12 @@ final class EditorSession {
             return canvas.canPerform(id) ? ok : (false, nil)
         case .clearGuides:
             return s.aids.guides.isEmpty ? no(String(localized: "There are no guides.")) : ok
+        case .applyTransform, .cancelTransform:
+            return transformSession != nil ? ok : no(String(localized: "Free Transform isn't on (Image › Free Transform)."))
+        case .applyCrop, .cancelCrop:
+            return cropSession != nil ? ok : no(String(localized: "The Crop tool isn't on (Image › Crop)."))
+        case .swapColors, .defaultColors, .brushSmaller, .brushLarger:
+            return ok
         case .mergeDown:
             return s.mergeDownGroup() != nil ? ok : no(Self.mergeDownReason(s))
         case .mergeVisible:
@@ -854,6 +860,18 @@ final class EditorSession {
             layerViaCopy()
         case .freeTransform:
             tool = .freeTransform
+        case .applyTransform:
+            commitTransform(); tool = .move
+        case .cancelTransform:
+            cancelTransform(); tool = .move
+        case .applyCrop:
+            applyCrop(); tool = .move
+        case .cancelCrop:
+            cropSession = nil; tool = .move
+        case .swapColors: swapColors()
+        case .defaultColors: resetColors()
+        case .brushSmaller: adjustBrushSize(by: 0.9)
+        case .brushLarger: adjustBrushSize(by: 1.1)
         case .flipHorizontal: flipCanvas(.horizontal)
         case .flipVertical: flipCanvas(.vertical)
         case .rotateRight: flipCanvas(.rotateRight)

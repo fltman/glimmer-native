@@ -16020,6 +16020,96 @@
           }
         }
       }
+    },
+    "Apply Transform": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkställ omformning"
+          }
+        }
+      }
+    },
+    "Cancel Transform": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt omformning"
+          }
+        }
+      }
+    },
+    "Apply Crop": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkställ beskärning"
+          }
+        }
+      }
+    },
+    "Cancel Crop": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt beskärning"
+          }
+        }
+      }
+    },
+    "Default Colors": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standardfärger"
+          }
+        }
+      }
+    },
+    "Decrease Brush Size": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minska penselstorlek"
+          }
+        }
+      }
+    },
+    "Increase Brush Size": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öka penselstorlek"
+          }
+        }
+      }
+    },
+    "Free Transform isn't on (Image › Free Transform).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fri omformning är inte på (Bild › Fri omformning)."
+          }
+        }
+      }
+    },
+    "The Crop tool isn't on (Image › Crop).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beskärningsverktyget är inte på (Bild › Beskär)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

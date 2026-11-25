@@ -113,6 +113,16 @@ extension CommandID {
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
     public static let healSelection: CommandID = "edit.heal"
     public static let freeTransform: CommandID = "edit.transform"
+    // A mode's commands in the menu bar, not only on the options bar's buttons and keys (COMFORT.md 36).
+    // No menu shortcut: Return, Esc, X, D, [ and ] belong to the canvas, where text fields can't lose them.
+    public static let applyTransform: CommandID = "edit.transform.apply"
+    public static let cancelTransform: CommandID = "edit.transform.cancel"
+    public static let applyCrop: CommandID = "image.crop.apply"
+    public static let cancelCrop: CommandID = "image.crop.cancel"
+    public static let swapColors: CommandID = "color.swap"
+    public static let defaultColors: CommandID = "color.default"
+    public static let brushSmaller: CommandID = "brush.smaller"
+    public static let brushLarger: CommandID = "brush.larger"
     public static let crop: CommandID = "image.crop"
     public static let imageSize: CommandID = "image.size"
     public static let canvasSize: CommandID = "image.canvasSize"
@@ -357,6 +367,14 @@ public struct CommandRegistry: Sendable {
         CommandDescriptor(.freeTransform, "Free Transform", category: .image, shortcut: KeyShortcut("t"),
                           keywords: ["scale", "rotate", "resize layer"]),
         CommandDescriptor(.crop, "Crop", category: .image, keywords: ["trim"]),
+        CommandDescriptor(.applyTransform, "Apply Transform", category: .image, keywords: ["commit", "done", "return"]),
+        CommandDescriptor(.cancelTransform, "Cancel Transform", category: .image, keywords: ["escape"]),
+        CommandDescriptor(.applyCrop, "Apply Crop", category: .image, keywords: ["commit", "done", "return"]),
+        CommandDescriptor(.cancelCrop, "Cancel Crop", category: .image, keywords: ["escape"]),
+        CommandDescriptor(.swapColors, "Swap Colors", category: .edit, keywords: ["foreground", "background", "x"]),
+        CommandDescriptor(.defaultColors, "Default Colors", category: .edit, keywords: ["black", "white", "reset colors", "d"]),
+        CommandDescriptor(.brushSmaller, "Decrease Brush Size", category: .edit, keywords: ["smaller brush", "["]),
+        CommandDescriptor(.brushLarger, "Increase Brush Size", category: .edit, keywords: ["bigger brush", "larger brush", "]"]),
         CommandDescriptor(.canvasSize, "Canvas Size…", category: .image, shortcut: KeyShortcut("c", [.command, .option]),
                           keywords: ["extend", "border", "margin", "more room", "add space", "resize canvas"]),
         CommandDescriptor(.imageSize, "Image Size…", category: .image, shortcut: KeyShortcut("i", [.command, .option]),
