@@ -389,3 +389,34 @@ final class FakeDrommer: URLProtocol, @unchecked Sendable {
         #expect(context?.contains("“Launch”") == true)
     }
 }
+
+/// The series' table of siblings (the-apps/SIBLINGS.md §1) against `SiblingApp`, so that a new app or a moved port
+/// can't drift from what Glimmer looks for. Read by path; a clone without the-apps beside it skips this test.
+@Suite struct SiblingTableTests {
+    static let table = URL(fileURLWithPath: ProcessInfo.processInfo.environment["THE_APPS"] ?? (NSHomeDirectory() + "/Projekt/the-apps"))
+        .appendingPathComponent("SIBLINGS.md")
+
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: table.path),
+                   "the-apps/SIBLINGS.md is not at ~/Projekt/the-apps (or $THE_APPS): the table can't be compared"))
+    func everyRowOfTheTableIsASiblingWithItsNamePortsAndHeader() throws {
+        let text = try String(contentsOf: Self.table, encoding: .utf8)
+        // | Drömmer | `Drommer` | 9004 | 9401–9419 | `X-Drommer-Agent: 1` |
+        let row = /^\|\s*([^|]+?)\s*\|\s*`([A-Za-z]+)`\s*\|\s*(\d+)\s*\|\s*(\d+)[–-](\d+)\s*\|\s*`([^:`]+):\s*1`\s*\|/
+        var rows: [(display: String, name: String, ports: [Int], header: String)] = []
+        for line in text.split(separator: "\n") {
+            guard let m = try row.firstMatch(in: String(line)) else { continue }
+            rows.append((String(m.1), String(m.2), [Int(m.3)!] + Array(Int(m.4)!...Int(m.5)!), String(m.6)))
+        }
+        #expect(rows.contains { $0.name == "Glimmer" }, "the table's format changed: Glimmer's own row wasn't read")
+        let siblings = rows.filter { $0.name != "Glimmer" }
+        #expect(siblings.count == SiblingApp.allCases.count, "the table has \(siblings.map(\.name)); Glimmer knows \(SiblingApp.allCases.map(\.appName))")
+        for r in siblings {
+            guard let app = SiblingApp.allCases.first(where: { $0.appName == r.name }) else {
+                Issue.record("\(r.display) (`\(r.name)`) is in SIBLINGS.md §1 but not a SiblingApp"); continue
+            }
+            #expect(app.displayName == r.display)
+            #expect(app.ports == r.ports, "\(r.display)'s ports")
+            #expect(app.agentHeader == r.header)
+        }
+    }
+}
