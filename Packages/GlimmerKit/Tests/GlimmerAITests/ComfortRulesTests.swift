@@ -430,6 +430,11 @@ import Testing
         #expect(view.contains("chips(titles: true)") && view.contains("chips(titles: false)") && view.contains("ViewThatFits(in: .horizontal)"))
         #expect(try Self.source("Theme.swift").contains(".accessibilityLabel(Text(title))"), "a chip without its title still has a name")
         #expect(view.contains("ScrollView(.vertical, showsIndicators: false) { ToolPalette(session: session) }"), "the tool palette can't scroll when the window is low")
+        // Seen in Swedish at 640 pt: the title chip under the chips, the options bar under the side panel, the omnibar wider than the window.
+        #expect(view.contains("geo.size.width - 84 - chromeWidth - 24") && view.contains(".onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { chromeWidth = $0 }"))
+        #expect(view.contains(".padding(.trailing, session.showLayersPanel && !session.classicLayout ? 352 : 0)"))
+        let omnibar = try Self.source("CommandPalette.swift")
+        #expect(omnibar.contains(".frame(maxWidth: 720)") && !omnibar.contains(".frame(width: 720)"))
     }
 
     /// A result that was paid for is never dropped from the job list while the document is open (COMFORT.md 59).

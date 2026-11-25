@@ -402,13 +402,15 @@ struct Omnibar: View {
                 Text("↩ run · ⌘↩ ask AI · ⌘K palette")
                     .font(.caption)
                     .foregroundStyle(Theme.muted)
-                    .fixedSize()
+                    .lineLimit(1)
+                    .layoutPriority(-1)   // gives way to the field in a narrow window, ending in "…" rather than cut at the edge
             }
             .padding(.horizontal, 18)
             .frame(height: 52)
             .panelSurface(cornerRadius: 12)
         }
-        .frame(width: 720)
+        .frame(maxWidth: 720)   // narrower with the window (it was 720 always, wider than a 640 pt window)
+        .padding(.horizontal, 16)
         .onChange(of: focused) { if focused { session.ai.refreshInsights() } }
         .onChange(of: session.omnibarFocusRequest) { focused = true }
     }

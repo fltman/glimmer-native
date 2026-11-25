@@ -11,6 +11,8 @@ struct DocumentView: View {
     @Environment(\.controlActiveState) private var activeState
     @AppStorage(Preferences.showOmnibarKey) private var showOmnibar = true
     @AppStorage(SelectionBar.showKey) private var showSelectionBar = true
+    /// The chips' width at the top right, measured: the title chip gives way to it (Swedish chips are wider).
+    @State private var chromeWidth: CGFloat = 360
 
     init(document: GlimmerDocument) {
         _session = State(initialValue: EditorSession(document: document))
@@ -42,7 +44,7 @@ struct DocumentView: View {
                     GeometryReader { geo in
                         // Never under the AI, Tools, Layers and Export chips at the top right.
                         TitleChip(session: session)
-                            .frame(maxWidth: max(180, geo.size.width - 84 - 360), alignment: .leading)
+                            .frame(maxWidth: max(120, geo.size.width - 84 - chromeWidth - 24), alignment: .leading)
                             .padding(.leading, 84)  // clear of the window buttons
                             .padding(.top, 10)
                     }
@@ -51,8 +53,12 @@ struct DocumentView: View {
             }
             .overlay(alignment: .top) {
                 if !session.interfaceHidden {
+                    // Between the tool palette and the side panel, so a long row scrolls there instead of running
+                    // under either (seen in Swedish at the smallest window).
                     ToolOptionsBar(session: session)
                         .padding(.top, 48)
+                        .padding(.leading, session.showTools ? 92 : 0)
+                        .padding(.trailing, session.showLayersPanel && !session.classicLayout ? 352 : 0)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -69,12 +75,14 @@ struct DocumentView: View {
                 if showOmnibar, !session.interfaceHidden, session.liquify == nil, session.transformSession == nil, session.cropSession == nil,
                    !session.isPaletteOpen {
                     Omnibar(session: session).padding(.bottom, 16)
+                        .padding(.trailing, session.showLayersPanel && !session.classicLayout ? 352 : 0)   // not under the side panel
                 }
             }
             .overlay(alignment: .topTrailing) {
                 if !session.interfaceHidden {
                     VStack(alignment: .trailing, spacing: 10) {
                         ChromeBar(session: session)
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { chromeWidth = $0 }
                         if session.showLayersPanel && !session.classicLayout {
                             SidePanel(session: session, docked: false)
                         }
