@@ -474,7 +474,7 @@ private struct GenerateView: View {
                 Text("Landscape").tag("landscape")
             }
             UnknownPriceNote()
-            Button("Generate Layer") {
+            JobButton(title: "Generate Layer", ai: ai) {
                 let (w, h) = dimensions
                 ai.generate(prompt: prompt, negative: negative, width: w, height: h)
             }
@@ -540,7 +540,7 @@ private struct FillView: View {
                     .textFieldStyle(.roundedBorder)
             }
             UnknownPriceNote()
-            Button(mode == .remove ? "Remove Object" : "Fill Selection") {
+            JobButton(title: LocalizedStringKey(mode == .remove ? "Remove Object" : "Fill Selection"), ai: ai) {
                 ai.fill(mode: mode, prompt: prompt, reference: mode == .fill ? reference : nil)
             }
             .disabled(!hasSelection)
@@ -599,7 +599,7 @@ private struct ExpandView: View {
                     }
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
-            Button("Expand Canvas") { ai.expand(margins: margins, prompt: prompt) }
+            JobButton(title: "Expand Canvas", ai: ai) { ai.expand(margins: margins, prompt: prompt) }
                 .disabled(margins.isEmpty)
                 .needsUnknownPriceTick()
             Text("New size: \(size.x + margins.left + margins.right) × \(size.y + margins.top + margins.bottom) px")
@@ -794,7 +794,7 @@ private struct RelightView: View {
             TextField("Environment (optional), e.g. a neon-lit street", text: Binding(get: { environment }, set: { environment = $0 }))
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
-            Button("Relight") { ai.relight(direction: direction, color: color, intensity: intensity, environment: environment) }
+            JobButton(title: "Relight", ai: ai) { ai.relight(direction: direction, color: color, intensity: intensity, environment: environment) }
                 .needsUnknownPriceTick()
         }
     }
@@ -878,7 +878,7 @@ private struct UpscaleView: View {
                 }
             }
             if enhance { UnknownPriceNote() }
-            Button("Upscale") { ai.upscale(scale: scale, neural: neural, enhance: enhance, creativity: creativity) }
+            JobButton(title: "Upscale", ai: ai) { ai.upscale(scale: scale, neural: neural, enhance: enhance, creativity: creativity) }
                 .disabled((enhance && max(out.x, out.y) > 8192) || (neural && max(out.x, out.y) > Self.neuralMaxSide))
                 .needsUnknownPriceTick(enhance)
         }
@@ -919,13 +919,15 @@ private struct LensBlurView: View {
             Text("Estimates depth on this Mac and blurs what's out of focus. The first time, Glimmer asks before it downloads a 50 MB model.")
                 .font(.callout).foregroundStyle(.secondary)
             ParameterSlider(label: "Focus distance", value: p.focus * 100, range: 0...100, step: 1,
-                            format: { $0 > 66 ? "Near" : ($0 < 33 ? "Far" : "Middle") }, set: { p.focus = $0 / 100 }, commit: {})
+                            format: { $0 > 66 ? "Near" : ($0 < 33 ? "Far" : "Middle") }, defaultValue: DocumentEffects.LensBlurParameters().focus * 100,
+                            set: { p.focus = $0 / 100 }, commit: {})
             ParameterSlider(label: "Focus range", value: p.focusRange * 100, range: 0...60, step: 1,
-                            format: { "\(Int($0)) %" }, set: { p.focusRange = $0 / 100 }, commit: {})
+                            format: { "\(Int($0)) %" }, defaultValue: DocumentEffects.LensBlurParameters().focusRange * 100, set: { p.focusRange = $0 / 100 }, commit: {})
             ParameterSlider(label: "Blur", value: p.amount * 1000, range: 2...60, step: 1,
-                            format: { String(format: "%.1f %%", $0 / 10) }, set: { p.amount = $0 / 1000 }, commit: {})
+                            format: { String(format: "%.1f %%", $0 / 10) }, defaultValue: DocumentEffects.LensBlurParameters().amount * 1000,
+                            set: { p.amount = $0 / 1000 }, commit: {})
             ParameterSlider(label: "Bokeh", value: p.bokeh * 100, range: 0...100, step: 1,
-                            format: { "\(Int($0)) %" }, set: { p.bokeh = $0 / 100 }, commit: {})
+                            format: { "\(Int($0)) %" }, defaultValue: DocumentEffects.LensBlurParameters().bokeh * 100, set: { p.bokeh = $0 / 100 }, commit: {})
             if ai.isLensBlurLive {
                 Toggle("Show depth map", isOn: $showDepth)
                     .help("White is near, black is far")
@@ -964,3 +966,44 @@ extension Color {
         self.init(.sRGB, red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
     }
 }
+
+/// A button that starts an AI job and shows it running (COMFORT.md 52): a spinner beside its title within a
+/// frame of the click, and no second job from a second click while its own runs. A paid job that first asks
+/// is followed once the question is answered with Run.
+private struct JobButton: View {
+    let title: LocalizedStringKey
+    let ai: AIController
+    let action: () -> Void
+    @State private var startedJob: UUID?
+    @State private var waitingForAnswer = false
+
+    private var running: Bool {
+        guard let startedJob else { return false }
+        return ai.jobs.contains { $0.id == startedJob && $0.status == .running }
+    }
+
+    var body: some View {
+        Button {
+            let before = Set(ai.jobs.map(\.id))
+            action()
+            startedJob = ai.jobs.first { !before.contains($0.id) }?.id
+            waitingForAnswer = startedJob == nil && ai.paidQuestion != nil
+        } label: {
+            HStack(spacing: 6) {
+                if running || waitingForAnswer { ProgressView().controlSize(.small) }
+                Text(title)
+            }
+        }
+        .disabled(running || waitingForAnswer)
+        .onChange(of: ai.jobs.first?.id) { _, id in
+            if waitingForAnswer, let id { startedJob = id; waitingForAnswer = false }
+        }
+        .onChange(of: ai.paidQuestion == nil) { _, closed in
+            // Cancel in the price question: nothing started; the button is free again.
+            if closed, waitingForAnswer {
+                DispatchQueue.main.async { if startedJob == nil { waitingForAnswer = false } }
+            }
+        }
+    }
+}
+

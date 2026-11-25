@@ -230,7 +230,7 @@ You can change any of the settings before you click **Export…**. The settings 
 
 ### Adding images
 
-Drop images or folders onto the list, or click **Add Images…**. To take a file off the list, Control-click it and choose **Remove from List**, or select it and press ⌫; the file itself stays where it is. Batch Process remembers the recipe, the format and quality, the suffix and the folder for the next time. When **Process** can't start yet, the sheet says why beside it. For a folder, Glimmer adds the images directly inside it, sorted by name. It does not look in subfolders. You can add `.glimmer` documents too. The same file is never added twice. Click **Clear** to empty the list.
+Drop images or folders onto the list, or click **Add Images…**. Select a file and press Space to see it in Quick Look. To take a file off the list, Control-click it and choose **Remove from List**, or select it and press ⌫; the file itself stays where it is. Batch Process remembers the recipe, the format and quality, the suffix and the folder for the next time. When **Process** can't start yet, the sheet says why beside it. For a folder, Glimmer adds the images directly inside it, sorted by name. It does not look in subfolders. You can add `.glimmer` documents too. The same file is never added twice. Click **Clear** to empty the list.
 
 ### Rating photos
 

@@ -1458,6 +1458,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             session.nudgeSelection(by: mods.contains(.shift) ? arrow &* 10 : arrow)
             return
         }
+        if session.effectiveTool == .pen, session.activePath != nil, let arrow = arrowOffset(event) {
+            session.nudgeActivePath(by: mods.contains(.shift) ? arrow &* 10 : arrow)
+            return
+        }
         if session.effectiveTool == .move, let arrow = arrowOffset(event) {
             session.nudgeActiveLayer(by: mods.contains(.shift) ? arrow &* 10 : arrow)
             return

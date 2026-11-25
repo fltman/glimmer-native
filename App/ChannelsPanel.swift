@@ -80,6 +80,20 @@ struct ChannelsPanel: View {
                 }
             }
             .padding(8)
+            // The keyboard too (COMFORT.md 34): ↑↓ show the channels one at a time (RGB is all of them),
+            // Return loads the one shown as a selection.
+            .focusable()
+            .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+                let shown = rows.firstIndex { session.channelMask == ($0.id == 0 ? 15 : $0.bits) } ?? 0
+                let next = min(max(shown + (press.key == .upArrow ? -1 : 1), 0), rows.count - 1)
+                session.channelMask = rows[next].id == 0 ? 15 : rows[next].bits
+                return .handled
+            }
+            .onKeyPress(.return) {
+                let shown = rows.first { session.channelMask == ($0.id == 0 ? 15 : $0.bits) } ?? rows[0]
+                session.loadChannelAsSelection(shown.id)
+                return .handled
+            }
             if session.channelMask != 15 {
                 Button("Show All Channels") { session.channelMask = 15 }
                     .controlSize(.small)

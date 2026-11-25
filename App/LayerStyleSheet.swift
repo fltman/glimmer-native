@@ -72,10 +72,10 @@ struct LayerStyleSheet: View {
     }
 
     private func slider(_ label: String, _ value: Double, _ range: ClosedRange<Double>, step: Double = 1,
-                        suffix: String = " px", _ set: @escaping (Double) -> Void) -> some View {
+                        suffix: String = " px", default defaultValue: Double? = nil, _ set: @escaping (Double) -> Void) -> some View {
         ParameterSlider(label: label, value: value, range: range, step: step,
                         format: { step < 1 ? String(format: "%.0f%%", $0 * 100) : "\(Int($0))\(suffix)" },
-                        set: set, commit: {})
+                        defaultValue: defaultValue, set: set, commit: {})
     }
 
     private func modePicker(_ mode: GlimmerCore.BlendMode, _ set: @escaping (GlimmerCore.BlendMode) -> Void) -> some View {
@@ -95,11 +95,11 @@ struct LayerStyleSheet: View {
             if let s = effects[keyPath: path], s.isEnabled {
                 ColorWell(label: "Color", color: s.color) { c in change { $0[keyPath: path]?.color = c } }
                 modePicker(s.blendMode) { m in change { $0[keyPath: path]?.blendMode = m } }
-                slider("Opacity", s.opacity, 0...1, step: 0.01) { v in change { $0[keyPath: path]?.opacity = v } }
-                slider("Angle", s.angle, -180...180, suffix: "°") { v in change { $0[keyPath: path]?.angle = v } }
-                slider("Distance", s.distance, 0...250) { v in change { $0[keyPath: path]?.distance = v } }
-                slider("Spread", s.spread, 0...1, step: 0.01) { v in change { $0[keyPath: path]?.spread = v } }
-                slider("Size", s.size, 0...250) { v in change { $0[keyPath: path]?.size = v } }
+                slider("Opacity", s.opacity, 0...1, step: 0.01, default: ShadowEffect().opacity) { v in change { $0[keyPath: path]?.opacity = v } }
+                slider("Angle", s.angle, -180...180, suffix: "°", default: ShadowEffect().angle) { v in change { $0[keyPath: path]?.angle = v } }
+                slider("Distance", s.distance, 0...250, default: path == \LayerEffects.innerShadow ? 5 : ShadowEffect().distance) { v in change { $0[keyPath: path]?.distance = v } }
+                slider("Spread", s.spread, 0...1, step: 0.01, default: ShadowEffect().spread) { v in change { $0[keyPath: path]?.spread = v } }
+                slider("Size", s.size, 0...250, default: path == \LayerEffects.innerShadow ? 5 : ShadowEffect().size) { v in change { $0[keyPath: path]?.size = v } }
             }
         }
     }
@@ -111,9 +111,9 @@ struct LayerStyleSheet: View {
             if let g = effects.outerGlow, g.isEnabled {
                 ColorWell(label: "Color", color: g.color) { c in change { $0.outerGlow?.color = c } }
                 modePicker(g.blendMode) { m in change { $0.outerGlow?.blendMode = m } }
-                slider("Opacity", g.opacity, 0...1, step: 0.01) { v in change { $0.outerGlow?.opacity = v } }
-                slider("Spread", g.spread, 0...1, step: 0.01) { v in change { $0.outerGlow?.spread = v } }
-                slider("Size", g.size, 0...250) { v in change { $0.outerGlow?.size = v } }
+                slider("Opacity", g.opacity, 0...1, step: 0.01, default: GlowEffect().opacity) { v in change { $0.outerGlow?.opacity = v } }
+                slider("Spread", g.spread, 0...1, step: 0.01, default: GlowEffect().spread) { v in change { $0.outerGlow?.spread = v } }
+                slider("Size", g.size, 0...250, default: GlowEffect().size) { v in change { $0.outerGlow?.size = v } }
             }
         }
     }
@@ -128,8 +128,8 @@ struct LayerStyleSheet: View {
                     ForEach(StrokeEffect.Position.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                slider("Size", s.width, 1...100) { v in change { $0.stroke?.width = v } }
-                slider("Opacity", s.opacity, 0...1, step: 0.01) { v in change { $0.stroke?.opacity = v } }
+                slider("Size", s.width, 1...100, default: StrokeEffect().width) { v in change { $0.stroke?.width = v } }
+                slider("Opacity", s.opacity, 0...1, step: 0.01, default: StrokeEffect().opacity) { v in change { $0.stroke?.opacity = v } }
             }
         }
     }
@@ -141,7 +141,7 @@ struct LayerStyleSheet: View {
             if let o = effects.colorOverlay, o.isEnabled {
                 ColorWell(label: "Color", color: o.color) { c in change { $0.colorOverlay?.color = c } }
                 modePicker(o.blendMode) { m in change { $0.colorOverlay?.blendMode = m } }
-                slider("Opacity", o.opacity, 0...1, step: 0.01) { v in change { $0.colorOverlay?.opacity = v } }
+                slider("Opacity", o.opacity, 0...1, step: 0.01, default: ColorOverlayEffect().opacity) { v in change { $0.colorOverlay?.opacity = v } }
             }
         }
     }

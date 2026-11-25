@@ -3,6 +3,7 @@ import GlimmerAI
 import ImageIO
 import GlimmerCore
 import GlimmerRender
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -202,6 +203,8 @@ struct BatchSheet: View {
     @State private var isAdding = false
     /// Files selected in the list, for ⌫.
     @State private var selectedFiles: Set<URL> = []
+    /// The file Quick Look shows (Space), nil when it is closed.
+    @State private var quickLookURL: URL?
 
     /// What Batch Process keeps between uses: the recipe, the format and quality, the suffix and the
     /// destination folder (a security-scoped bookmark, as the sandbox requires).
@@ -376,6 +379,13 @@ struct BatchSheet: View {
                     }
                     .onDelete { files.remove(atOffsets: $0) }
                 }
+                // Space shows the selected file in Quick Look, as in the Finder (COMFORT.md 34).
+                .onKeyPress(.space) {
+                    guard let first = files.first(where: { selectedFiles.contains($0) }) else { return .ignored }
+                    quickLookURL = first
+                    return .handled
+                }
+                .quickLookPreview($quickLookURL, in: files)
                 // ⌫ removes the selected files from the list (the files themselves stay where they are).
                 .onDeleteCommand {
                     files.removeAll { selectedFiles.contains($0) }

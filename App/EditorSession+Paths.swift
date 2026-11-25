@@ -163,6 +163,22 @@ extension EditorSession {
         if live { self.live("Edit Path", apply) } else { edit("Edit Path", apply) }
     }
 
+    /// Arrow keys with the Pen tool move the active path (⇧: ten pixels; a run of nudges is one step), as
+    /// the Move tool's arrows move a layer (COMFORT.md 35).
+    func nudgeActivePath(by offset: SIMD2<Int>) {
+        guard offset != .zero, activePath != nil else { return }
+        let d = SIMD2(Double(offset.x), Double(offset.y))
+        updatePath(live: true) { path in
+            for s in path.subpaths.indices {
+                for a in path.subpaths[s].anchors.indices {
+                    path.subpaths[s].anchors[a].point += d
+                    path.subpaths[s].anchors[a].handleIn += d
+                    path.subpaths[s].anchors[a].handleOut += d
+                }
+            }
+        }
+    }
+
     func selection(from path: VectorPath) -> Selection {
         let shapes = path.polygons().filter { $0.count > 2 }.map(Selection.polygon)
         guard var s = shapes.first else { return Selection() }

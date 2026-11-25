@@ -380,4 +380,15 @@ import Testing
         #expect(canvas.contains("Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true)") && canvas.contains("controller.pan(by: -step)"))
         #expect(canvas.contains("autoscrollTimer?.invalidate(); autoscrollTimer = nil; lastDragEvent = nil"), "autoscroll outlives the drag")
     }
+
+    /// COMFORT.md 52, 35, 65, 34.
+    @Test func fourthRowOfPatterns() throws {
+        let panel = try Self.source("AIPanel.swift")
+        #expect(panel.contains("private struct JobButton: View") && panel.contains("JobButton(title: \"Generate Layer\", ai: ai)"))
+        #expect(panel.contains("defaultValue: DocumentEffects.LensBlurParameters().bokeh * 100"))
+        #expect(try Self.source("LayerStyleSheet.swift").contains("default: GlowEffect().size"))
+        #expect(try Self.source("EditorSession+Paths.swift").contains("func nudgeActivePath(by offset: SIMD2<Int>)"))
+        #expect(try Self.source("ChannelsPanel.swift").contains(".onKeyPress(keys: [.upArrow, .downArrow])"))
+        #expect(try Self.source("BatchSheet.swift").contains(".quickLookPreview($quickLookURL, in: files)"))
+    }
 }

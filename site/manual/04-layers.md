@@ -305,7 +305,7 @@ If the layer also has a mask, the mask controls appear below.
 
 The Channels tab shows the image's channels: **RGB**, **Red**, **Green**, **Blue** and **Alpha**. The views only change what you see on the canvas, never the image.
 
-- **Click a channel** to see it alone, in gray. Click **RGB** to go back to the normal view.
+- **Click a channel** to see it alone, in gray. Click **RGB** to go back to the normal view. With the list in front, ↑ and ↓ show the channels one at a time, and Return loads the one shown as a selection.
 - **Click the eyes** to combine channels, for example Red and Green without Blue.
 - **Alpha** shows the image's transparency: opaque parts are white and transparent parts are black.
 - **Show All Channels** appears when you aren't looking at the normal view. Click it to return.
