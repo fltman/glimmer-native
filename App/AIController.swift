@@ -295,7 +295,7 @@ final class AIController {
         let id = job.id
         job.task = Task { [weak self] in
             do {
-                let (value, cost) = try await Task.detached(priority: .userInitiated) { try await work() }.value
+                let (value, cost) = try await detachedWork { try await work() }   // Stop stops the work too
                 try Task.checkCancellation()
                 try Self.$applyingJobID.withValue(id) { try apply(value) }
                 self?.finish(id, .done, cost: cost)
@@ -807,10 +807,10 @@ final class AIController {
         lensBlurTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(60))
             guard !Task.isCancelled else { return }
-            let grid = await Task.detached(priority: .userInitiated) { () -> TileGrid? in
+            let grid = await detachedWork { () -> TileGrid? in
                 if showDepth { return Self.depthTiles(live.depth, width: live.base.width, height: live.base.height) }
                 return try? DocumentEffects.lensBlur(live.base, depth: live.depth, parameters: parameters, context: metal)
-            }.value
+            }
             guard !Task.isCancelled, let self, let grid, self.lensBlurLive?.previewID == live.previewID else { return }
             self.session.document.state.updateLayer(live.previewID) { $0.content = .raster(grid) }
         }

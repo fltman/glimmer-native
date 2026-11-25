@@ -68,9 +68,9 @@ extension EditorSession {
         filterPreviewTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(60))
             guard !Task.isCancelled else { return }
-            let result = await Task.detached(priority: .userInitiated) {
+            let result = await detachedWork {
                 try? engine.apply(settings, to: tiles, frame: frame, selection: selection)
-            }.value
+            }
             guard !Task.isCancelled, let self, let result else { return }
             self.overrides = LayerOverrides(pixels: [id: result])
             self.isPreviewingFilter = false

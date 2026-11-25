@@ -198,7 +198,7 @@ extension AIController {
         let job = try prepareHeal(request)
         let result: HealResult
         do {
-            result = try await Task.detached(priority: .userInitiated) { try Self.heal(job) { false } }.value
+            result = try await detachedWork { try Self.heal(job) { Task.isCancelled } }
         } catch let refusal as Heal.Refusal {
             throw healRefusal(refusal)
         }

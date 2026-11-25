@@ -76,10 +76,11 @@ final class BatchRunner {
             defer { if access { destination.stopAccessingSecurityScopedResource() } }
             for url in files {
                 if Task.isCancelled { break }
-                let result: Result<URL, Error> = await Task.detached(priority: .userInitiated) {
+                // Stop reaches the file being processed, not only the next one.
+                let result: Result<URL, Error> = await detachedWork {
                     Result { try Self.process(url, recipe: recipe, action: action, options: options,
                                               destination: destination, suffix: suffix) }
-                }.value
+                }
                 guard let self else { return }
                 switch result {
                 case .success(let out):
