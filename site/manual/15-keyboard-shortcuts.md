@@ -52,7 +52,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⌘⌫ | Fill with the background color |
 | ⌫ or ⌦ | Clear the selected pixels |
 | Esc | Deselect |
-| Arrow keys | With the Move tool: nudge the layer 1 pixel |
+| Arrow keys | With the Move tool: nudge the layer 1 pixel. During Free Transform: move the box. With a selection tool and a selection: move the selection's outline. |
 | ⇧ Arrow keys | Nudge 10 pixels. A run of nudges, or a held arrow key, is one undo step. |
 | 0–9 | Set the active layer's opacity (1 is 10 %, 0 is 100 %, two quick digits give the exact value); with a painting tool, the tool's opacity |
 | ⌥-click an eye | Show only that layer; again to show the others as they were |

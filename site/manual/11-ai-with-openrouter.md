@@ -137,7 +137,7 @@ Click **Generate Layer**. The picture lands as a new layer named **Generated**, 
 
 Choose a **Mode**:
 
-- **Fill** replaces the selected area. Describe what should appear there, or leave the field empty to make the area blend in with its surroundings. Click **Reference Image…** to pick a picture of an object to insert. Glimmer then asks the model to put that object into the selection, adapted to the scene's scale, perspective and light. Click the clear button next to the file name to drop the reference.
+- **Fill** replaces the selected area. Describe what should appear there, or leave the field empty to make the area blend in with its surroundings. Click **Reference Image…** to pick a picture of an object to insert, or drop an image file from the Finder on that row. Glimmer then asks the model to put that object into the selection, adapted to the scene's scale, perspective and light. Click the clear button next to the file name to drop the reference.
 - **Remove** erases what's in the selection and rebuilds the background behind it. You can describe what to remove or what should be behind it, but you don't have to.
 
 Click **Fill Selection** or **Remove Object**.

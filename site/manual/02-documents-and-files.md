@@ -234,7 +234,7 @@ Drop images or folders onto the list, or click **Add Images…**. To take a file
 
 ### Rating photos
 
-Before you process, you can let Glimmer pick the best photos. Click **Rate Photos**. Glimmer scores each photo on your Mac for how good it looks and how sharp it is. Nothing is uploaded. **Stop** ends a long rating; what is rated so far stays.
+Before you process, you can let Glimmer pick the best photos. Click **Rate Photos**. Glimmer scores each photo on your Mac for how good it looks and how sharp it is. Nothing is uploaded. **Stop** ends a long rating; what is rated so far stays. A file Glimmer can't read is marked **Can't read**; **Rate Photos** tries it again, and **Keep** leaves it in the list.
 
 ![The Batch Process sheet with a list of rated photos, showing star ratings and Blurry and Document badges](../screens/batch-rating.webp)
 
@@ -279,7 +279,7 @@ If you pick Remove Background with JPEG, the sheet warns you that the background
 | Format | PNG, JPEG, HEIC, TIFF or WebP. JPEG is the default. Batch output is 8-bit sRGB. |
 | Quality | JPEG, HEIC and WebP. |
 | Limit longest side, Limit file size | The same limits as in the Export sheet. |
-| Save to | Click **Choose…** to pick the folder for the results. You can create a new folder in the panel. |
+| Save to | Click **Choose…** to pick the folder for the results, or drop a folder from the Finder on the row. You can create a new folder in the panel. |
 | Name suffix | Text added to each file name, for example "-edited". Leave it empty to keep the original names. |
 
 Each result is named after its original, plus the suffix and the new extension. If a file with that name already exists, Glimmer adds a number ("Beach 2.jpg") instead of replacing it.

@@ -323,4 +323,20 @@ import Testing
         #expect(settings.contains("@State private var checkingLocal = true") && !settings.contains("if let models = try? await OllamaTextModel.installed"))
         #expect(try Self.source("DocumentView.swift").contains("UserDefaults.standard.set(\"ai\", forKey: SettingsView.tabKey); openSettings()"))
     }
+
+    /// COMFORT.md 47, 48, 76, 69, 71, 35.
+    @Test func thirdRowOfPatterns() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("if session.paintRefusal != nil { return .operationNotAllowed }"), "painting an unpaintable layer shows the crosshair, then an alert")
+        #expect(!(try Self.source("EditorSession+Tools.swift")).contains("errorMessage = layer.isGroup || layer.isAdjustment"))
+        let layers = try Self.source("LayersPanel.swift")
+        #expect(layers.contains(".draggable(LayerReference(id: layer.id))") && !layers.contains("for: String.self"), "a layer drags as plain text")
+        #expect(try Self.source("../project.yml").contains("com.brattoo.glimmer.layer-reference"))
+        #expect(try Self.source("EditorSession+Guides.swift").contains("NSHapticFeedbackManager.defaultPerformer.perform(.alignment"))
+        let batch = try Self.source("BatchSheet.swift")
+        #expect(batch.contains("self.unreadable.insert(url)") && batch.contains("(runner.ratings[$0]?.stars ?? 5) < 4"), "Keep drops an unreadable file unseen")
+        #expect(batch.contains(".dropDestination(for: URL.self) { urls, _ in\n                            guard let folder"))
+        #expect(try Self.source("AIPanel.swift").contains("reference = image"), "Fill's reference takes no drop")
+        #expect(canvas.contains("session.nudgeTransform(by:") && canvas.contains("session.nudgeSelection(by:"), "arrows only nudge with the Move tool")
+    }
 }

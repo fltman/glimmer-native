@@ -1155,6 +1155,19 @@ final class EditorSession {
         }
     }
 
+    /// Arrow keys with a selection tool move the selection outline, not the pixels (⇧: ten pixels; one undo
+    /// step for a run of nudges), as in Photoshop (COMFORT.md 35).
+    func nudgeSelection(by offset: SIMD2<Int>) {
+        guard offset != .zero, let selection = state.selection, let metal else { return }
+        do {
+            var moved = selection
+            moved.tiles = try TileOperations.translate(selection.tiles, by: offset, context: metal)
+            live("Nudge Selection") { $0.selection = moved }
+        } catch {
+            report(error)
+        }
+    }
+
     /// A change to how the document is viewed (rulers, grid, snap): applied at once, never an undo step.
     func setViewState(_ change: (inout DocumentState) -> Void) {
         commitLiveEdit()

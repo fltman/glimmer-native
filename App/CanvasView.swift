@@ -1304,7 +1304,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
 
     /// The tool's own pointer, where nothing on the canvas asks for another.
     private var toolPointer: NSCursor {
-        switch session.effectiveTool {
+        if session.paintRefusal != nil { return .operationNotAllowed }
+        return switch session.effectiveTool {
         case .hand: .openHand
         case .rectangleMarquee, .ellipseMarquee, .magicSelect, .lasso, .polygonLasso, .magicWand,
              .brush, .eraser, .gradient, .eyedropper, .paintBucket, .crop, .pen, .shape,
@@ -1379,6 +1380,16 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         }
         if event.keyCode == 49 {  // space
             if !event.isARepeat { session.temporaryHand = true }
+            return
+        }
+        // Arrows move what the tool works on: the transform box, a selection's outline, or the layer.
+        if session.transformSession != nil, let arrow = arrowOffset(event) {
+            session.nudgeTransform(by: mods.contains(.shift) ? arrow &* 10 : arrow)
+            return
+        }
+        if [.rectangleMarquee, .ellipseMarquee, .lasso, .polygonLasso, .magicWand].contains(session.effectiveTool),
+           session.state.selection != nil, let arrow = arrowOffset(event) {
+            session.nudgeSelection(by: mods.contains(.shift) ? arrow &* 10 : arrow)
             return
         }
         if session.effectiveTool == .move, let arrow = arrowOffset(event) {

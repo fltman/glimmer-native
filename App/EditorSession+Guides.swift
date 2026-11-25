@@ -51,7 +51,13 @@ extension EditorSession {
         var lines: [SnapLine] = []
         if let x { lines.append(SnapLine(vertical: true, position: x)) }
         if let y { lines.append(SnapLine(vertical: false, position: y)) }
-        if lines != snapLines { snapLines = lines }
+        if lines != snapLines {
+            // A light tap on a Force Touch trackpad when a new line catches the drag, as Keynote does (COMFORT.md 76).
+            if lines.contains(where: { !snapLines.contains($0) }) {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            }
+            snapLines = lines
+        }
     }
 
     private func snapCandidates(vertical: Bool, near values: [Double]) -> [Double] {

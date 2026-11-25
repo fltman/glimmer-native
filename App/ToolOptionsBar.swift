@@ -21,7 +21,11 @@ struct ToolOptionsBar: View {
                     .kerning(0.8)
                     .foregroundStyle(Theme.muted)
                 switch tool {
-                case .brush, .eraser: brushOptions
+                case .brush, .eraser:
+                    if let refusal = session.paintRefusal {
+                        StatusLine(.notice, verbatim: refusal).lineLimit(1)
+                    }
+                    brushOptions
                 case .magicWand:
                     wandOptions(showSampleAll: true)
                     featherOption

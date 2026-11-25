@@ -42,7 +42,7 @@ The Eyedropper samples the image as you see it, with all visible layers combined
 
 ## Brush (B)
 
-Drag on a pixel layer to paint with the foreground color. The options bar above the canvas shows these controls:
+Drag on a pixel layer to paint with the foreground color. On a layer that can't be painted (text, a shape, a group, an adjustment), the pointer shows that it can't, and the options bar says what to do instead. The options bar above the canvas shows these controls:
 
 | Control | Range | Default | What it does |
 |---|---|---|---|

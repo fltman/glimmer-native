@@ -33,6 +33,15 @@ extension EditorSession {
     /// True when the brush would paint the active layer's mask.
     var paintsMask: Bool { editingMask && activeLayer?.mask != nil }
 
+    /// Why the brush or eraser can't paint the active layer, known before the press (COMFORT.md 47): the
+    /// canvas shows the not-allowed pointer and the tool options say why, instead of an alert after it.
+    var paintRefusal: String? {
+        guard [.brush, .eraser].contains(effectiveTool), let layer = activeLayer, !paintsMask, !layer.isRaster else { return nil }
+        return layer.isGroup || layer.isAdjustment
+            ? String(localized: "Select a pixel layer, or click a layer mask to paint it.")
+            : String(localized: "This layer can't be painted directly. Rasterize it first (Layer › Rasterize Layer).")
+    }
+
     func beginStroke(at point: SIMD2<Double>, pressure: Double, tilt: SIMD2<Double> = .zero, rotation: Double = 0,
                      erase: Bool, straightLine: Bool) {
         commitLiveEdit()
@@ -43,9 +52,8 @@ extension EditorSession {
         guard let metal, let layer = activeLayer else { return }
         let maskTarget = paintsMask
         guard maskTarget || layer.isRaster else {
-            errorMessage = layer.isGroup || layer.isAdjustment
-                ? "Select a pixel layer, or click a layer mask to paint it."
-                : "This layer can't be painted directly. Rasterize it first (Layer › Rasterize Layer)."
+            // Said before the press too (paintRefusal); a press says it again briefly, not with an alert.
+            if let paintRefusal { showToast(paintRefusal) }
             return
         }
         do {

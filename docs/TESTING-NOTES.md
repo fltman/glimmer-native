@@ -1053,3 +1053,18 @@ Not done: no view uses the type; nothing was seen as a picture; the system's sur
 
 **SmartToolsTests and e5rt error 13, again (2026-11-25).** The same two text tests (textLayerCoversTheOriginalLine, darkTextOnLightReadsDark) failed in every gate run that day, also when the suite ran alone at a load of 2: the system's text-recognition model was compiled anew on every run (readsTextWithItsPositionAndColour, run alone, passed after about 25 s each time, where a cached model answers in under a second), and the later tests in the same process got error 13. The code they test hadn't changed: the same tests passed at 1e4704e in a fresh worktree, and once right after that in the main copy, then failed again. The likely cause is the Mac's model compile service (uptime 14 days); a restart of the Mac is expected to clear it. Ask Anders to restart when it suits him; never restart, kill a system daemon or clear a system cache from a session. Meanwhile, on Anders's word that day, commits went past these two tests only, with every other check passing and the commit message saying so (73866d8 and later).
 
+## Still to prove in the app (after the COMFORT.md 31–77 list, 2026-11-25)
+
+Two fixes are checked only by tests; the GUI runs after bb9890b and 3ba56cd didn't prove them. Do them in the
+collected GUI check after the list, under the GUI lock, with a budget set first.
+
+- **CPU after Stop on a local job (3ba56cd).** Start a job that certainly runs: a 240 px wide `select_rect` strip
+  through the API, then Edit › Heal Selection and Fill Anyway (Select All is refused outright). Sample CPU with
+  `top -l 0 -s 1 -pid <pid> -stats cpu` (one reading a second; `ps %cpu` is a decaying average and can't tell a stop
+  from a finish). Read the job's state from the window (the Activity row: Running / Canceled / Done), and press the
+  row's stop button by its actual AX name (read it first; "Cancel" was not found on 2026-11-25). Expect CPU back near
+  idle within a second or two of Stop, and the row Canceled.
+- **⌫ in the Layers list (bb9890b).** Don't click a row that may not be on screen (its frame came back 0,0). Select
+  the row through AX (set AXSelected on the list's row), then send Delete to the list, and compare the layer names
+  through the API before and after.
+

@@ -64,7 +64,7 @@ Guides are thin cyan lines that help you line things up. They are not part of th
 - **Delete a guide:** drag it off the image, or back onto a ruler.
 - **Delete all guides:** choose **View › Clear Guides**.
 
-While snapping is on, a guide you drag snaps to the image edges and center, to other guides and to the grid. A magenta line shows where a drag has snapped, for as long as the drag lasts. Esc while you drag a guide, a layer, a selection, a gradient or a shape cancels that drag and leaves everything as it was.
+While snapping is on, a guide you drag snaps to the image edges and center, to other guides and to the grid. A magenta line shows where a drag has snapped, for as long as the drag lasts, and a Force Touch trackpad gives a light tap when a drag catches a line. Esc while you drag a guide, a layer, a selection, a gradient or a shape cancels that drag and leaves everything as it was.
 
 Adding, moving and deleting guides are undo steps. Guides are saved in the document.
 

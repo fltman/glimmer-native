@@ -582,6 +582,15 @@ extension EditorSession {
         return true
     }
 
+    /// Arrow keys during Free Transform move the box (⇧: ten pixels), as in Photoshop (COMFORT.md 35).
+    func nudgeTransform(by offset: SIMD2<Int>) {
+        guard var t = transformSession, offset != .zero else { return }
+        let d = SIMD2(Double(offset.x), Double(offset.y))
+        if let q = t.quad { t.quad = q.map { $0 + d } } else { t.box.x += d.x; t.box.y += d.y }
+        transformSession = t
+        updateTransformPreview()
+    }
+
     func setTransformMode(_ mode: TransformMode) {
         guard var t = transformSession else { return }
         t.mode = mode

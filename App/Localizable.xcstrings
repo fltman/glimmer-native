@@ -15970,6 +15970,56 @@
           }
         }
       }
+    },
+    "Select a pixel layer, or click a layer mask to paint it.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj ett pixellager, eller klicka på en lagermask för att måla i den."
+          }
+        }
+      }
+    },
+    "This layer can't be painted directly. Rasterize it first (Layer › Rasterize Layer).": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här lagret går inte att måla i direkt. Rastrera det först (Lager › Rastrera lager)."
+          }
+        }
+      }
+    },
+    "Can't read": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Går inte att läsa"
+          }
+        }
+      }
+    },
+    "Glimmer couldn't read this file to rate it. Rate Photos tries again; Keep leaves it in the list.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glimmer kunde inte läsa filen för att betygsätta den. Betygsätt foton försöker igen; Behåll låter den stå kvar i listan."
+          }
+        }
+      }
+    },
+    "Nudge Selection": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knuffa markering"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

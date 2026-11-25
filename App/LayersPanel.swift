@@ -58,8 +58,8 @@ struct LayersPanel: View {
                 LayerRow(item: row, session: session)
                     .tag(row.id)
                     .contextMenu { contextMenu(for: row.layer) }
-                    .dropDestination(for: String.self) { ids, _ in
-                        guard let id = ids.first.flatMap(UUID.init(uuidString:)), row.layer.isGroup else { return false }
+                    .dropDestination(for: LayerReference.self) { refs, _ in
+                        guard let id = refs.first?.id, row.layer.isGroup else { return false }
                         session.moveLayer(id, intoGroup: row.id)
                         return true
                     }
@@ -379,7 +379,7 @@ private struct LayerRow: View {
             }
         }
         .padding(.vertical, 2)
-        .draggable(layer.id.uuidString)
+        .draggable(LayerReference(id: layer.id))
         // One element per layer. Not .combine: that made the row act as its eye button, so
         // activating a layer hid it. The default action selects; the rest are named actions.
         .accessibilityElement(children: .ignore)
@@ -523,3 +523,17 @@ private struct Checkerboard: View {
         }
     }
 }
+
+/// A layer being dragged in the Layers panel, as a type of its own (COMFORT.md 48): dropped in TextEdit it
+/// used to paste the layer's id as text, and text dragged in from another app was taken as a layer over a group.
+struct LayerReference: Codable, Transferable {
+    let id: UUID
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .glimmerLayerReference)
+    }
+}
+
+extension UTType {
+    static let glimmerLayerReference = UTType(exportedAs: "com.brattoo.glimmer.layer-reference")
+}
+

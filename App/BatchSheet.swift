@@ -103,6 +103,8 @@ final class BatchRunner {
     // MARK: Rating
 
     private(set) var ratings: [URL: PhotoQuality.Rating] = [:]
+    /// Files that couldn't be read for rating: shown as such, kept by Keep, tried again by Rate Photos (COMFORT.md 69).
+    private(set) var unreadable: Set<URL> = []
     private(set) var isRating = false
     private(set) var rated = 0
 
@@ -112,6 +114,7 @@ final class BatchRunner {
     /// Rates the photos on this Mac (aesthetics and sharpness), a few at a time.
     func rate(_ files: [URL]) {
         guard !isRating, !isRunning else { return }
+        // Unreadable files are tried again: a file still being copied may read now.
         let todo = files.filter { ratings[$0] == nil }
         guard !todo.isEmpty else { return }
         isRating = true
@@ -125,7 +128,7 @@ final class BatchRunner {
                 }
                 while let (url, rating) = await group.next() {
                     guard let self, !Task.isCancelled else { group.cancelAll(); break }
-                    if let rating { self.ratings[url] = rating }
+                    if let rating { self.ratings[url] = rating; self.unreadable.remove(url) } else { self.unreadable.insert(url) }
                     self.rated += 1
                     if let url = next.next() {
                         group.addTask(priority: .userInitiated) { (url, Self.thumbnail(url).map(PhotoQuality.rate)) }
@@ -303,6 +306,13 @@ struct BatchSheet: View {
                                 .lineLimit(1).truncationMode(.middle)
                             Button("Choose…") { chooseDestination() }
                         }
+                        // A folder dropped from the Finder is chosen as well as one picked in the panel (COMFORT.md 71).
+                        .dropDestination(for: URL.self) { urls, _ in
+                            guard let folder = urls.first(where: { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
+                            else { return false }
+                            destination = folder
+                            return true
+                        }
                     }
                     TextField("Name suffix", text: $suffix, prompt: Text("e.g. -edited"))
                 } header: {
@@ -429,6 +439,10 @@ private struct BatchFileRow: View {
                     .font(.caption).foregroundStyle(Theme.accent)
                     .help("Aesthetics \(String(format: "%.2f", r.aesthetics)), sharpness \(Int(r.sharpness * 100)) %")
             }
+            if runner.unreadable.contains(url) {
+                StatusLine(.warning, "Can't read").font(.caption)
+                    .help("Glimmer couldn't read this file to rate it. Rate Photos tries again; Keep leaves it in the list.")
+            }
             if let ok = runner.succeeded[url] {
                 StatusSymbol(ok ? .success : .error)
                     .accessibilityLabel(ok ? StatusKind.success.spokenName : StatusKind.error.spokenName)
@@ -464,7 +478,7 @@ private struct BatchRatingBar: View {
                 // A long rating can be stopped; what is rated so far stays.
                 Button("Stop") { runner.cancel() }
             } else {
-                let ratedAll = files.allSatisfy { runner.ratings[$0] != nil }
+                let ratedAll = files.allSatisfy { runner.ratings[$0] != nil || runner.unreadable.contains($0) }
                 if !ratedAll {
                     Button("Rate Photos", systemImage: "star.leadinghalf.filled") { runner.rate(files) }
                         .help("Scores every photo for aesthetics and sharpness on this Mac, so you can keep the best")
@@ -473,10 +487,11 @@ private struct BatchRatingBar: View {
                         files.sort { (runner.ratings[$0]?.score ?? -9) > (runner.ratings[$1]?.score ?? -9) }
                     }
                     Menu("Keep") {
+                        // A file that couldn't be read has no stars: Keep leaves it in the list (it is marked), never drops it unseen.
                         Button("Without Blurry Photos") { files.removeAll { runner.ratings[$0]?.isBlurry == true } }
                         Button("Without Documents and Screenshots") { files.removeAll { runner.ratings[$0]?.isUtility == true } }
                         Divider()
-                        Button("4 Stars and Up") { files.removeAll { (runner.ratings[$0]?.stars ?? 0) < 4 } }
+                        Button("4 Stars and Up") { files.removeAll { (runner.ratings[$0]?.stars ?? 5) < 4 } }
                         Button("Best Half") { keepBest(fraction: 0.5) }
                         Button("Best Quarter") { keepBest(fraction: 0.25) }
                     }
@@ -494,7 +509,7 @@ private struct BatchRatingBar: View {
     private func keepBest(fraction: Double) {
         let keep = max(1, Int((Double(files.count) * fraction).rounded(.up)))
         let best = Set(files.sorted { (runner.ratings[$0]?.score ?? -9) > (runner.ratings[$1]?.score ?? -9) }.prefix(keep))
-        files.removeAll { !best.contains($0) }
+        files.removeAll { !best.contains($0) && !runner.unreadable.contains($0) }
     }
 }
 

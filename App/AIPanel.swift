@@ -526,6 +526,13 @@ private struct FillView: View {
                     }
                 }
                 .controlSize(.small)
+                // An image dropped from the Finder becomes the reference, as one chosen in the panel (COMFORT.md 71).
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let image = urls.first(where: { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true })
+                    else { return false }
+                    reference = image
+                    return true
+                }
             }
             if mode == .remove {
                 TextField("Optional: what to remove, or what should be behind it", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
