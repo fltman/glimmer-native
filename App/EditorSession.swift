@@ -465,6 +465,22 @@ final class EditorSession {
 
     @ObservationIgnored private var liveEdit: (name: String, before: DocumentState)?
     @ObservationIgnored private var liveEditCommit: Task<Void, Never>?
+    /// While above zero, a live edit is not committed when the control goes quiet: a slider is
+    /// still held (a pause mid-drag must not split it), or a dialog is open whose OK makes the
+    /// one step and whose Cancel leaves none (Layer Style).
+    @ObservationIgnored private var liveHolds = 0
+
+    /// A slider drag or a dialog begins (`true`) or ends (`false`). The last end commits the
+    /// live edit as one undo step.
+    func holdLiveEdit(_ held: Bool) {
+        if held {
+            liveHolds += 1
+            liveEditCommit?.cancel()
+        } else {
+            liveHolds = max(0, liveHolds - 1)
+            if liveHolds == 0 { commitLiveEdit() }
+        }
+    }
 
     /// Applies a change immediately and records one undo step once the control
     /// goes quiet (or `commitLiveEdit()` is called, e.g. when a drag ends).
@@ -475,6 +491,7 @@ final class EditorSession {
         }
         change(&document.state)
         liveEditCommit?.cancel()
+        guard liveHolds == 0 else { return }
         liveEditCommit = Task {
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
@@ -494,6 +511,7 @@ final class EditorSession {
     func revertLiveEdit(to snapshot: DocumentState) {
         liveEditCommit?.cancel()
         liveEdit = nil
+        liveHolds = 0
         document.state = snapshot
     }
 
@@ -573,6 +591,8 @@ final class EditorSession {
             return activeLayer.map { $0.isRaster || $0.isText || $0.isGroup || $0.vectorMask != nil || { if case .smart = $0.content { true } else { false } }($0) } ?? false
         case .zoomIn, .zoomOut, .fitToWindow, .actualSize, .rotateViewLeft, .rotateViewRight, .resetViewRotation:
             return canvas.canPerform(id)
+        case .clearGuides:
+            return !state.aids.guides.isEmpty
         default:
             return true
         }
@@ -744,12 +764,14 @@ final class EditorSession {
             #if GLIMMER_RAW
             isRawDevelopPresented = activeLayer?.raw != nil
             #endif
+        // How the document is viewed is not an edit of it: no undo step (SIBLINGS.md, "Komfort").
+        // It is kept with the document and saved with its next change.
         case .toggleRulers:
-            edit(state.aids.rulersVisible ? "Hide Rulers" : "Show Rulers") { $0.aids.rulersVisible.toggle() }
+            setViewState { $0.aids.rulersVisible.toggle() }
         case .toggleGrid:
-            edit(state.aids.grid.isVisible ? "Hide Grid" : "Show Grid") { $0.aids.grid.isVisible.toggle() }
+            setViewState { $0.aids.grid.isVisible.toggle() }
         case .toggleSnap:
-            edit("Snap") { $0.aids.snap.toggle() }
+            setViewState { $0.aids.snap.toggle() }
         case .clearGuides:
             edit("Clear Guides") { $0.aids.guides = [] }
         case .aiRemoveBackground:
@@ -962,9 +984,21 @@ final class EditorSession {
         overrides = .none
     }
 
+    /// Arrow-key nudges: a run of presses (or a held key) is one "Nudge" step, committed once the keys go quiet.
     func nudgeActiveLayer(by offset: SIMD2<Int>) {
-        guard let id = state.activeLayerID else { return }
-        commitTranslation(of: id, by: offset, actionName: "Nudge")
+        guard let id = state.activeLayerID, offset != .zero, let metal, let layer = state.layer(id: id) else { return }
+        do {
+            let moved = try TileOperations.translate(layer, by: offset, context: metal)
+            live("Nudge") { $0.updateLayer(id) { $0 = moved } }
+        } catch {
+            report(error)
+        }
+    }
+
+    /// A change to how the document is viewed (rulers, grid, snap): applied at once, never an undo step.
+    func setViewState(_ change: (inout DocumentState) -> Void) {
+        commitLiveEdit()
+        change(&document.state)
     }
 
     private func commitTranslation(of id: UUID, by offset: SIMD2<Int>, actionName: String) {

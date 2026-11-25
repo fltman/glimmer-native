@@ -27,12 +27,12 @@ A box with eight handles appears around the layer's content.
 | Drag inside the box | Moves the layer |
 | Drag a corner handle | Scales in both directions, keeping the proportions |
 | ⇧-drag a corner handle | Scales width and height separately |
-| Drag an edge handle | Stretches in one direction; the opposite edge stays put |
-| Drag just outside a corner | Rotates around the center of the box |
+| Drag an edge (anywhere along it) | Stretches in one direction; the opposite edge stays put |
+| Drag anywhere outside the box | Rotates around the center of the box |
 | ⇧-drag to rotate | Rotates in 15° steps |
 | ⌘-drag a corner | Distorts: moves that corner on its own |
 
-The rotation area reaches about 32 points out from each corner. While you rotate, the angle is shown in the middle of the box.
+The pointer shows what a drag will do: a two-way arrow over a corner or an edge, a hand inside the box, and a turning arrow outside it. A click outside the box never applies the transform: press Return, click **Apply** or choose another tool. Once the layer is distorted, skewed or in perspective, a drag outside the box does nothing. While you rotate, the angle is shown in the middle of the box.
 
 ### Options bar
 

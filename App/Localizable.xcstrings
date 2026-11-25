@@ -10225,17 +10225,6 @@
         }
       }
     },
-    "corners keep proportions, ⇧ frees them · drag just outside a corner to rotate · click away to apply · ⌘-drag a corner to distort": {
-      "extractionState": "manual",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hörnen behåller proportionerna, ⇧ frigör dem · dra strax utanför ett hörn för att rotera · klicka utanför för att verkställa · ⌘-dra ett hörn för att förvränga"
-          }
-        }
-      }
-    },
     "e.g. -edited": {
       "localizations": {
         "sv": {
@@ -14870,6 +14859,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planer som bara använder redigerarens egna verktyg körs direkt. En plan med ett betalt AI-steg frågar alltid innan den körs."
+          }
+        }
+      }
+    },
+    "The assistant is still working on the last request. Your text is kept.": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten arbetar fortfarande med förra frågan. Din text finns kvar."
+          }
+        }
+      }
+    },
+    "corners keep proportions, ⇧ frees them · drag outside the box to rotate · Return applies · ⌘-drag a corner to distort": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hörnen behåller proportionerna, ⇧ frigör dem · dra utanför rutan för att rotera · Retur verkställer · ⌘-dra ett hörn för att förvränga"
           }
         }
       }

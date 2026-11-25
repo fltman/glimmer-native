@@ -726,6 +726,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     }
 
     override func flagsChanged(with event: NSEvent) {
+        // ⌘ lets any tool take a guide: show it at once, not at the next mouse move.
+        if drag == nil, let hover = session.hoverPoint {
+            pointer(at: hover, command: event.modifierFlags.contains(.command)).set()
+        }
         let held = event.modifierFlags.contains(.option)
         if held != optionHeld {
             optionHeld = held
@@ -824,8 +828,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             drag = .guide
             return
         }
+        // The Move tool takes hold of a guide, and any other tool (but the Hand) while ⌘ is held, as in Photoshop.
+        // A plain brush stroke that starts near a guide paints; it used to move the guide.
         if session.transformSession == nil, session.cropSession == nil, session.liquify == nil, session.editingText == nil,
-           session.effectiveTool != .hand, let g = hitGuide(at: p) {
+           Self.grabsGuide(tool: session.effectiveTool, command: event.modifierFlags.contains(.command)), let g = hitGuide(at: p) {
             session.guideDrag = (g.id, g.axis, g.position)
             drag = .guide
             return
@@ -880,10 +886,13 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             session.sampleColor(at: controller.documentPoint(p), intoBackground: event.modifierFlags.contains(.option))
             drag = .eyedropper
         case .freeTransform:
+            let grabbedInside = session.transformZone(at: controller.documentPoint(p), viewTolerance: 8) == .inside
             session.transformMouseDown(at: controller.documentPoint(p), viewTolerance: 8,
                                        command: event.modifierFlags.contains(.command))
+            if grabbedInside { NSCursor.closedHand.set() }   // the open hand closes while it moves
             drag = .transform
         case .crop:
+            if session.cropZone(at: controller.documentPoint(p), viewTolerance: 8)?.zone == .inside { NSCursor.closedHand.set() }
             session.cropMouseDown(at: session.snapped(controller.documentPoint(p)), viewTolerance: 8)
             drag = .crop
         case .type:
@@ -1009,6 +1018,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         default: break
         }
         endDrag()
+        // The pointer for where the drag ended (a closed hand opens again, a handle shows its arrows).
+        pointer(at: location(of: event), command: event.modifierFlags.contains(.command)).set()
     }
 
     override func otherMouseDown(with event: NSEvent) { beginPan(at: location(of: event)) }
@@ -1023,6 +1034,11 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private func endDrag() {
         if case .pan = drag { NSCursor.pop() }
         drag = nil
+    }
+
+    /// Whether a press with `tool` takes hold of a guide under the pointer.
+    nonisolated static func grabsGuide(tool: ToolID, command: Bool) -> Bool {
+        tool == .move || (command && tool != .hand)
     }
 
     private func hitGuide(at p: SIMD2<Double>) -> Guide? {
@@ -1061,7 +1077,94 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        session.hoverPoint = location(of: event)
+        let p = location(of: event)
+        session.hoverPoint = p
+        pointer(at: p, command: event.modifierFlags.contains(.command)).set()
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        pointer(at: location(of: event), command: event.modifierFlags.contains(.command)).set()
+    }
+
+    // MARK: Pointer (SIBLINGS.md, "Komfort": the pointer says what a press will do)
+
+    /// The pointer for a view point: what is under it (a ruler, a transform or crop handle, a guide) before
+    /// the tool's own. Transform and Crop ask the same zones their presses use (HandleZones).
+    private func pointer(at p: SIMD2<Double>, command: Bool) -> NSCursor {
+        let d = controller.documentPoint(p)
+        let toView = { (doc: SIMD2<Double>) in self.controller.transform.viewPoint(fromDocument: doc) }
+        if session.state.aids.rulersVisible, p.y < 18 || p.x < 18 {
+            return p.y < 18 ? .rowResize : .columnResize   // drag out a horizontal or a vertical guide
+        }
+        if let zone = session.transformZone(at: d, viewTolerance: 8), let t = session.transformSession {
+            let distorted = t.mode != .scaleRotate || t.quad != nil
+            return Self.pointer(for: zone, viewCorners: (distorted ? t.corners : t.box.corners).map(toView), outside: .arrow)
+        }
+        if let crop = session.cropZone(at: d, viewTolerance: 8) {
+            return Self.pointer(for: crop.zone, viewCorners: crop.corners.map(toView), outside: .crosshair)
+        }
+        if session.transformSession == nil, session.cropSession == nil, session.liquify == nil, session.editingText == nil,
+           Self.grabsGuide(tool: session.effectiveTool, command: command), let g = hitGuide(at: p) {
+            return g.axis == .horizontal ? .rowResize : .columnResize
+        }
+        return toolPointer
+    }
+
+    /// A zone's pointer: two-way arrows along the handle's direction on screen, an open hand inside
+    /// (the box moves), the turning arrow outside a transform box, `outside` elsewhere.
+    static func pointer(for zone: HandleZone, viewCorners: [SIMD2<Double>], outside: NSCursor) -> NSCursor {
+        switch zone {
+        case .corner, .edge:
+            switch HandleZones.resizeDirection(for: zone, corners: viewCorners) {
+            case .horizontal?: return .frameResize(position: .right, directions: .all)
+            case .vertical?: return .frameResize(position: .top, directions: .all)
+            case .diagonalDown?: return .frameResize(position: .topLeft, directions: .all)
+            case .diagonalUp?: return .frameResize(position: .topRight, directions: .all)
+            case nil: return .arrow
+            }
+        case .inside: return .openHand
+        case .rotate: return rotatePointer
+        case .outside: return outside
+        }
+    }
+
+    /// The turning arrow (macOS has none of its own): a symbol with a light edge, readable on any image.
+    static let rotatePointer: NSCursor = {
+        let size = NSSize(width: 22, height: 22)
+        let image = NSImage(size: size, flipped: false) { rect in
+            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
+            guard let symbol = NSImage(systemSymbolName: "arrow.trianglehead.clockwise.rotate.90", accessibilityDescription: nil)?
+                    .withSymbolConfiguration(config) ?? NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil) else { return false }
+            let r = NSRect(x: (rect.width - symbol.size.width) / 2, y: (rect.height - symbol.size.height) / 2,
+                           width: symbol.size.width, height: symbol.size.height)
+            for (dx, dy) in [(-1.0, 0.0), (1, 0), (0, -1), (0, 1)] {
+                tinted(symbol, .white).draw(in: r.offsetBy(dx: dx, dy: dy))
+            }
+            tinted(symbol, .black).draw(in: r)
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: 11, y: 11))
+    }()
+
+    private static func tinted(_ image: NSImage, _ color: NSColor) -> NSImage {
+        NSImage(size: image.size, flipped: false) { rect in
+            image.draw(in: rect)
+            color.set()
+            rect.fill(using: .sourceAtop)
+            return true
+        }
+    }
+
+    /// The tool's own pointer, where nothing on the canvas asks for another.
+    private var toolPointer: NSCursor {
+        switch session.effectiveTool {
+        case .hand: .openHand
+        case .rectangleMarquee, .ellipseMarquee, .magicSelect, .lasso, .polygonLasso, .magicWand,
+             .brush, .eraser, .gradient, .eyedropper, .paintBucket, .crop, .pen, .shape,
+             .cloneStamp, .healingBrush, .dodge, .burn, .blur, .sharpen, .smudge, .patternStamp: .crosshair
+        case .type: .iBeam
+        default: .arrow
+        }
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -1073,15 +1176,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     }
 
     override func resetCursorRects() {
-        let cursor: NSCursor = switch session.effectiveTool {
-        case .hand: .openHand
-        case .rectangleMarquee, .ellipseMarquee, .magicSelect, .lasso, .polygonLasso, .magicWand,
-             .brush, .eraser, .gradient, .eyedropper, .paintBucket, .crop, .pen, .shape,
-             .cloneStamp, .healingBrush, .dodge, .burn, .blur, .sharpen, .smudge, .patternStamp: .crosshair
-        case .type: .iBeam
-        default: .arrow
-        }
-        addCursorRect(bounds, cursor: cursor)
+        // The tool's pointer for the whole view; mouseMoved puts the zone's pointer over handles, guides and rulers.
+        addCursorRect(bounds, cursor: toolPointer)
     }
 
     // MARK: Keyboard

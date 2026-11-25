@@ -53,7 +53,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⌫ or ⌦ | Clear the selected pixels |
 | Esc | Deselect |
 | Arrow keys | With the Move tool: nudge the layer 1 pixel |
-| ⇧ Arrow keys | Nudge 10 pixels |
+| ⇧ Arrow keys | Nudge 10 pixels. A run of nudges, or a held arrow key, is one undo step. |
 | Tab | Hide or show the interface. With Full Keyboard Access on, Tab moves the focus to the next control instead (View › Hide Interface still hides it) |
 | / | Jump to the search bar at the bottom (the command palette when the bar is hidden) |
 | ↩ | Apply: Free Transform, Crop, Liquify, finish a lasso or a path segment, keep a Magic Select result |
@@ -118,7 +118,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 
 | Shortcut | Command |
 |---|---|
-| ⌃⌘F | Repeat Last Filter |
+| ⌥⌘F | Repeat Last Filter |
 | ⇧⌘X | Liquify… |
 
 ## View

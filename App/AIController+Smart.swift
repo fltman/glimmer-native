@@ -61,7 +61,7 @@ extension AIController {
         let children = adjustments.map { Layer(name: layerName($0.kind.title), content: .adjustment($0)) }
         let group = Layer(name: String(localized: "Auto Enhance"), blendMode: .passThrough,
                           content: .group(LayerGroup(children: children, isExpanded: false)))
-        session.document.edit("Auto Enhance", undoManager: session.undoManager) {
+        session.document.edit("Auto Enhance", undoManager: session.undoManager, separateStep: true) {
             $0.activeLayerID = $0.layers.last?.id
             $0.insertLayerAboveActive(group)
         }
@@ -121,7 +121,7 @@ extension AIController {
     func performAutoColor() async throws -> Bool {
         guard let cast = try await currentInsights().enhance.colorCast,
               SmartAnalysis.isNoticeableCast(cast, threshold: 0.012) else { return false }
-        session.document.edit("Auto Color", undoManager: session.undoManager) {
+        session.document.edit("Auto Color", undoManager: session.undoManager, separateStep: true) {
             $0.activeLayerID = $0.layers.last?.id
             $0.insertLayerAboveActive(Layer(name: String(localized: "Auto Color"),
                                             content: .adjustment(SmartAnalysis.castCorrection(cast))))
@@ -150,7 +150,7 @@ extension AIController {
             let mask = try SubjectSegmentation.peopleMask(of: try ImageExporter.flattenedSRGB(snapshot, context: metal))
             return Selection.from(mask: mask.values.map { $0 / 255 }, rect: snapshot.bounds)
         }.value
-        session.document.edit("Select People", undoManager: session.undoManager) { $0.selection = selection }
+        session.document.edit("Select People", undoManager: session.undoManager, separateStep: true) { $0.selection = selection }
     }
 
     func selectSky() {
@@ -197,7 +197,7 @@ extension AIController {
             return Selection.from(mask: mask.values.map { $0 / 255 }, rect: snapshot.bounds)
         }.value
         guard let selection else { return false }
-        session.document.edit("Select Sky", undoManager: session.undoManager) { $0.selection = selection }
+        session.document.edit("Select Sky", undoManager: session.undoManager, separateStep: true) { $0.selection = selection }
         return true
     }
 
@@ -275,7 +275,7 @@ extension AIController {
             let layers = lines.map { ImageText.textLayer(for: $0, in: image) }
             let group = Layer(name: String(localized: "Text from Image"), blendMode: .passThrough,
                               content: .group(LayerGroup(children: layers, isExpanded: true)))
-            self.session.document.edit("Image Text to Layers", undoManager: self.session.undoManager) {
+            self.session.document.edit("Image Text to Layers", undoManager: self.session.undoManager, separateStep: true) {
                 $0.activeLayerID = $0.layers.last?.id
                 $0.insertLayerAboveActive(group)
             }

@@ -115,6 +115,8 @@ struct DocumentView: View {
                 }
             }
             .background(Theme.background.ignoresSafeArea())
+            // A slider held still mid-drag is still one drag (EditorSession.holdLiveEdit).
+            .environment(\.liveGesture, { [weak session] held in session?.holdLiveEdit(held) })
             .sheet(item: Binding(get: { session.selectionDialog.map(SelectionDialogItem.init) },
                                  set: { session.selectionDialog = $0?.id })) { item in
                 SelectionModifySheet(session: session, command: item.id)

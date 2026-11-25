@@ -7,6 +7,8 @@ struct LayerStyleSheet: View {
     let session: EditorSession
     @Environment(\.dismiss) private var dismiss
     @State private var original: DocumentState?
+    /// Set once OK or Cancel has ended the dialog's hold on the live edit.
+    @State private var ended = false
 
     private var effects: LayerEffects { session.activeLayer?.effects ?? LayerEffects() }
 
@@ -23,12 +25,15 @@ struct LayerStyleSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) {
+                    // Leaves no undo step: the dialog held the live edit, and reverting drops it.
                     if let original { session.revertLiveEdit(to: original) }
+                    ended = true
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
                 Button("OK") {
-                    session.commitLiveEdit()
+                    ended = true
+                    session.holdLiveEdit(false)   // the one "Layer Style" step
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -40,6 +45,10 @@ struct LayerStyleSheet: View {
         .onAppear {
             session.commitLiveEdit()
             original = session.state
+            session.holdLiveEdit(true)   // no step until OK, however long the pauses
+        }
+        .onDisappear {
+            if !ended { ended = true; session.holdLiveEdit(false) }
         }
     }
 

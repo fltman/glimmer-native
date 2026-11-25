@@ -61,22 +61,45 @@ extension EditorSession {
         let doc = c.local(docPoint)
         let tol = viewTolerance / max(canvas.transform.scale, 0.001)
         let r = c.rect
-        let handles = cropHandles(r)
         c.dragAspect = r.height > 0 ? r.width / r.height : 1
         // A crop that still covers the whole image has nothing to move: dragging inside draws a new box.
         let isWholeImage = c.angle == 0 && r.minX <= 0.5 && r.minY <= 0.5
             && r.maxX >= Double(state.width) - 0.5 && r.maxY >= Double(state.height) - 0.5
-        if let i = handles.firstIndex(where: { simd_distance($0, doc) < tol }) {
-            c.dragging = i
-        } else if !isWholeImage, doc.x > r.minX, doc.x < r.maxX, doc.y > r.minY, doc.y < r.maxY {
+        // The same zones the pointer shows (HandleZones): every edge can be dragged along its whole length.
+        switch HandleZones.zone(of: doc, corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false) {
+        case .corner(let i):
+            c.dragging = [0, 2, 4, 6][i]
+        case .edge(let i):
+            c.dragging = [1, 3, 5, 7][i]
+        case .inside where !isWholeImage:
             c.dragging = 8
             c.anchor = doc
-        } else {
+        default:
             c.dragging = 9
             c.anchor = doc
             c.rect = CGRectLike(x0: doc.x, y0: doc.y, x1: doc.x, y1: doc.y)
         }
         cropSession = c
+    }
+
+    /// The crop box's corners (tl, tr, br, bl) in its own unrotated space.
+    static func cropCorners(_ r: CGRectLike) -> [SIMD2<Double>] {
+        [SIMD2(r.minX, r.minY), SIMD2(r.maxX, r.minY), SIMD2(r.maxX, r.maxY), SIMD2(r.minX, r.maxY)]
+    }
+
+    /// The zone under a point in document space, for the pointer; nil when not cropping. A crop that
+    /// still covers the whole image has nothing to move: inside draws a new box, so it reads as outside.
+    func cropZone(at docPoint: SIMD2<Double>, viewTolerance: Double) -> (zone: HandleZone, corners: [SIMD2<Double>])? {
+        guard let c = cropSession else { return nil }
+        let tol = viewTolerance / max(canvas.transform.scale, 0.001)
+        let r = c.rect
+        let isWholeImage = c.angle == 0 && r.minX <= 0.5 && r.minY <= 0.5
+            && r.maxX >= Double(state.width) - 0.5 && r.maxY >= Double(state.height) - 0.5
+        var zone = HandleZones.zone(of: c.local(docPoint), corners: Self.cropCorners(r), tolerance: tol, outsideRotates: false)
+        if zone == .inside, isWholeImage { zone = .outside }
+        // The pointer's direction follows the box as drawn (turned by the straightening angle).
+        let drawn = Self.cropCorners(r).map { c.world($0) }
+        return (zone, drawn)
     }
 
     func cropHandles(_ r: CGRectLike) -> [SIMD2<Double>] {

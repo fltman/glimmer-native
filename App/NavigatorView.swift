@@ -26,6 +26,7 @@ struct NavigatorView: View {
                 .frame(width: size.width, height: size.height)
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 .contentShape(.rect)
+                .pointerStyle(.grabIdle)   // the view box can be dragged (SIBLINGS.md, "Komfort")
                 .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                     let origin = CGPoint(x: (geo.size.width - size.width) / 2, y: (geo.size.height - size.height) / 2)
                     centre(on: CGPoint(x: value.location.x - origin.x, y: value.location.y - origin.y), in: size)

@@ -446,9 +446,13 @@ extension EditorSession {
         let tol = viewTolerance / max(canvas.transform.scale, 0.001)
         // ⌘ on a corner distorts, like Photoshop, from any mode.
         let mode = command && t.mode == .scaleRotate ? TransformMode.distort : t.mode
+        // One answer for what a press does and what the pointer shows (HandleZones). A press outside the
+        // box turns it, or does nothing once it is distorted; it never applies the transform (Return,
+        // Apply or another tool does).
         if mode != .scaleRotate || t.quad != nil {
             let quad = t.corners
-            if let i = quad.firstIndex(where: { simd_distance($0, doc) < tol }) {
+            switch HandleZones.zone(of: doc, corners: quad, tolerance: tol, outsideRotates: t.quad == nil) {
+            case .corner(let i):
                 t.quad = quad
                 t.handle = mode == .skew ? .edge(i, start: doc, quad: quad) : .corner(i, start: doc, quad: quad)
                 if mode == .skew {
@@ -456,18 +460,17 @@ extension EditorSession {
                     t.handle = .edge(i < 2 ? 0 : 2, start: doc, quad: quad)
                 }
                 t.mode = mode
-            } else if let i = t.edges.firstIndex(where: { simd_distance($0, doc) < tol }) {
+            case .edge(let i):
                 t.quad = quad
                 t.handle = .edge(i, start: doc, quad: quad)
                 t.mode = mode
-            } else if t.contains(doc) {
+            case .inside:
                 t.quad = t.quad ?? (mode == .scaleRotate ? nil : quad)
                 t.handle = t.quad == nil ? .move(start: doc, box: t.box) : .moveQuad(start: doc, quad: quad)
-            } else if t.quad == nil, nearCorner(doc, t.corners) {
+            case .rotate:
                 let v = doc - t.box.centre
                 t.handle = .rotate(startAngle: atan2(v.y, v.x), box: t.box)
-            } else {
-                applyTransformFromClick()
+            case .outside:
                 return
             }
             transformSession = t
@@ -475,34 +478,28 @@ extension EditorSession {
         }
         let signs: [(Double, Double)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
         let edgeSigns: [(Double, Double)] = [(0, -1), (1, 0), (0, 1), (-1, 0)]
-        if let i = t.box.corners.firstIndex(where: { simd_distance($0, doc) < tol }) {
+        switch HandleZones.zone(of: doc, corners: t.box.corners, tolerance: tol, outsideRotates: true) {
+        case .corner(let i):
             t.handle = .scale(sx: signs[i].0, sy: signs[i].1)
-        } else if let i = t.box.edges.firstIndex(where: { simd_distance($0, doc) < tol }) {
+        case .edge(let i):
             t.handle = .scale(sx: edgeSigns[i].0, sy: edgeSigns[i].1)
-        } else {
-            let local = t.box.toLocal(doc), h = t.box.size / 2
-            if abs(local.x) <= h.x, abs(local.y) <= h.y {
-                t.handle = .move(start: doc, box: t.box)
-            } else if nearCorner(doc, t.box.corners) {
-                let v = doc - t.box.centre
-                t.handle = .rotate(startAngle: atan2(v.y, v.x), box: t.box)
-            } else {
-                applyTransformFromClick()
-                return
-            }
+        case .inside:
+            t.handle = .move(start: doc, box: t.box)
+        case .rotate:
+            let v = doc - t.box.centre
+            t.handle = .rotate(startAngle: atan2(v.y, v.x), box: t.box)
+        case .outside:
+            return
         }
         transformSession = t
     }
 
-    /// Rotation starts just outside a corner (about 32 points); a click farther away applies the transform.
-    private func nearCorner(_ doc: SIMD2<Double>, _ corners: [SIMD2<Double>]) -> Bool {
-        let reach = 32 / max(canvas.transform.scale, 0.001)
-        return corners.contains { simd_distance($0, doc) < reach }
-    }
-
-    private func applyTransformFromClick() {
-        commitTransform()
-        tool = .move
+    /// The zone under a point in document space, for the pointer (the same answer a press gets).
+    func transformZone(at doc: SIMD2<Double>, viewTolerance: Double) -> HandleZone? {
+        guard let t = transformSession else { return nil }
+        let tol = viewTolerance / max(canvas.transform.scale, 0.001)
+        let distorted = t.mode != .scaleRotate || t.quad != nil
+        return HandleZones.zone(of: doc, corners: distorted ? t.corners : t.box.corners, tolerance: tol, outsideRotates: !distorted || t.quad == nil)
     }
 
     func transformDrag(to doc: SIMD2<Double>, shift: Bool) {

@@ -218,7 +218,8 @@ private struct LayerPropertiesBar: View {
                     ),
                     in: 0...100,
                     onEditingChanged: { editing in
-                        if !editing { session.commitLiveEdit() }
+                        // One drag is one step, also when the pointer rests mid-drag.
+                        session.holdLiveEdit(editing)
                     }
                 )
                 .accessibilityLabel("Opacity")

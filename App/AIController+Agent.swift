@@ -58,15 +58,18 @@ extension AIController {
         return category == .view || category == .file
     }
 
-    func ask(_ text: String) {
+    /// Sends a request. Returns false, and keeps nothing, when it can't go now (empty, or the
+    /// assistant is still planning): the caller then keeps the person's text (SIBLINGS.md, "Komfort").
+    @discardableResult
+    func ask(_ text: String) -> Bool {
         let goal = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !goal.isEmpty, !isPlanning else { return }
+        guard !goal.isEmpty, !isPlanning else { return false }
         messages.append(Message(fromUser: true, text: goal))
         #if DEBUG
         // Development hook: a raw JSON plan runs without the network (exercises the executor).
         if goal.hasPrefix("{"), let plan = try? AgentPlanner.parsePlan(goal) {
             receive(plan, goal: goal)
-            return
+            return true
         }
         #endif
         if routesOnDevice {
@@ -113,9 +116,10 @@ extension AIController {
                 self.isPlanning = false
                 self.planWithOpenRouter(goal)
             }
-            return
+            return true
         }
         planWithOpenRouter(goal)
+        return true
     }
 
     /// Sends the goal to the text model for a plan.

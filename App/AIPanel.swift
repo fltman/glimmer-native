@@ -264,9 +264,10 @@ private struct AssistantView: View {
         !text.trimmingCharacters(in: .whitespaces).isEmpty && !ai.isPlanning
     }
 
+    /// The text is cleared only when it was sent: Return while the assistant is planning keeps it.
     private func send() {
-        ai.ask(text)
-        text = ""
+        guard canSend else { return }
+        if ai.ask(text) { text = "" }
     }
 }
 

@@ -45,7 +45,14 @@ struct PropertiesPanel: View {
 // MARK: Shared controls
 
 /// A labelled slider that commits one undo step per drag.
+extension EnvironmentValues {
+    /// Tells the document a slider drag began (`true`) or ended (`false`), so a pause mid-drag is not
+    /// its own undo step (`EditorSession.holdLiveEdit`). Set by the document window.
+    @Entry var liveGesture: ((Bool) -> Void)? = nil
+}
+
 struct ParameterSlider: View {
+    @Environment(\.liveGesture) private var liveGesture
     let label: String
     let value: Double
     let range: ClosedRange<Double>
@@ -62,7 +69,10 @@ struct ParameterSlider: View {
                 Text(format(value)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             }
             Slider(value: Binding(get: { value }, set: { set(($0 / step).rounded() * step) }),
-                   in: range, onEditingChanged: { if !$0 { commit() } })
+                   in: range, onEditingChanged: { editing in
+                       liveGesture?(editing)
+                       if !editing { commit() }
+                   })
                 .controlSize(.small)
                 // The name and number sit above the slider; VoiceOver gets them on it.
                 .accessibilityLabel(Text(LocalizedStringKey(label)))

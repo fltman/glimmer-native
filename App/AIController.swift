@@ -428,7 +428,7 @@ final class AIController {
         let offset = SIMD2(m.left, m.top)
         let shifted = try session.state.layers.map { try TileOperations.translate($0, by: offset, context: metal) }
         let tiles = try ImageImporter.tiles(from: image.cgImage, origin: .zero)
-        session.document.edit("Expand", undoManager: session.undoManager) { state in
+        session.document.edit("Expand", undoManager: session.undoManager, separateStep: true) { state in
             state.width = image.width
             state.height = image.height
             state.layers = shifted
@@ -477,7 +477,7 @@ final class AIController {
                 let mask = try SubjectSegmentation.subjectMask(of: image)
                 return (Selection.from(mask: mask.values.map { $0 / 255 }, rect: bounds), nil)
             }, apply: { [weak self] selection in
-                self?.session.document.edit("Remove Background", undoManager: self?.session.undoManager) {
+                self?.session.document.edit("Remove Background", undoManager: self?.session.undoManager, separateStep: true) {
                     $0.updateLayer(id) { $0.mask = selection.asMask }
                 }
             })
@@ -495,7 +495,7 @@ final class AIController {
                 let mask = try SubjectSegmentation.subjectMask(of: image)
                 return (Selection.from(mask: mask.values.map { $0 / 255 }, rect: bounds), nil)
             }, apply: { [weak self] selection in
-                self?.session.document.edit("Select Subject", undoManager: self?.session.undoManager) {
+                self?.session.document.edit("Select Subject", undoManager: self?.session.undoManager, separateStep: true) {
                     $0.selection = selection
                 }
             })
@@ -563,7 +563,7 @@ final class AIController {
             }, apply: { [weak self] image in
                 guard let self else { return }
                 let tiles = try ImageImporter.tiles(from: image.cgImage, origin: SIMD2(roi.x, roi.y))
-                self.session.document.edit("Harmonize", undoManager: self.session.undoManager) {
+                self.session.document.edit("Harmonize", undoManager: self.session.undoManager, separateStep: true) {
                     $0.updateLayer(id) { $0.isVisible = false }
                     $0.insertLayerAboveActive(Layer(name: String(localized: "\(name) (harmonized)"), content: .raster(tiles)))
                 }
@@ -704,7 +704,7 @@ final class AIController {
             }, apply: { [weak self] result in
                 guard let self else { return }
                 self.depthCache = (key, result.1)
-                self.session.document.edit("Lens Blur", undoManager: self.session.undoManager) {
+                self.session.document.edit("Lens Blur", undoManager: self.session.undoManager, separateStep: true) {
                     $0.insertLayerAboveActive(Layer(name: layerName("Lens Blur"), content: .raster(result.0)))
                 }
             })
@@ -801,7 +801,7 @@ final class AIController {
             (try DocumentEffects.lensBlur(live.base, depth: live.depth, parameters: parameters, context: metal), nil)
         }, apply: { [weak self] grid in
             guard let self else { return }
-            self.session.document.edit("Lens Blur", undoManager: self.session.undoManager) {
+            self.session.document.edit("Lens Blur", undoManager: self.session.undoManager, separateStep: true) {
                 $0.insertLayerAboveActive(Layer(name: layerName("Lens Blur"), content: .raster(grid)))
             }
         })
@@ -835,7 +835,7 @@ final class AIController {
             }, apply: { [weak self] selection in
                 guard let self else { return }
                 self.isSegmenting = false
-                self.session.document.edit("Magic Select", undoManager: self.session.undoManager) { $0.selection = selection }
+                self.session.document.edit("Magic Select", undoManager: self.session.undoManager, separateStep: true) { $0.selection = selection }
             })
         } catch {
             isSegmenting = false

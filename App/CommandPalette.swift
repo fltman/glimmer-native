@@ -77,8 +77,18 @@ enum Palette {
         return rows
     }
 
+    /// Whether a request can go to the assistant now. When it can't, the window says so and the
+    /// caller keeps the person's text (SIBLINGS.md, "Komfort": typed text is never lost).
+    @MainActor
+    static func canAsk(_ session: EditorSession) -> Bool {
+        guard session.ai.isPlanning else { return true }
+        session.showToast(String(localized: "The assistant is still working on the last request. Your text is kept."))
+        return false
+    }
+
     @MainActor
     static func ask(_ text: String, session: EditorSession) {
+        guard canAsk(session) else { return }
         session.showLayersPanel = true
         session.inspectorTab = .ai
         session.ai.ask(text)
@@ -237,6 +247,7 @@ struct CommandPalette: View {
 
     private func run(_ rows: [PaletteRow], index: Int) {
         guard rows.indices.contains(index) else { return }
+        if case .ask = rows[index], !Palette.canAsk(session) { return }   // the palette stays open with the text
         session.isPaletteOpen = false
         Palette.run(rows[index], session: session)
     }
@@ -339,7 +350,7 @@ struct Omnibar: View {
                     .onKeyPress(.return, phases: .down) { press in
                         guard press.modifiers.contains(.command) else { return .ignored }
                         let text = query.trimmingCharacters(in: .whitespaces)
-                        guard !text.isEmpty else { return .handled }
+                        guard !text.isEmpty, Palette.canAsk(session) else { return .handled }
                         finish()
                         Palette.ask(text, session: session)
                         return .handled
@@ -376,6 +387,7 @@ struct Omnibar: View {
     private static let editSuggestions = ["make it warmer", "add curves", "relight", "remove background", "vintage look"]
 
     private func run(_ row: PaletteRow) {
+        if case .ask = row, !Palette.canAsk(session) { return }   // keeps the text in the bar
         finish()
         Palette.run(row, session: session)
     }

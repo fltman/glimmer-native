@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+
+/// Comfort block 1 (SIBLINGS.md, "Komfort"), held by reading the app's code as the other source checks do:
+/// one gesture is one undo step, a cancelled dialog leaves none, view state is never a step, AI results
+/// that land after a wait are steps of their own, typed text is never lost, and a plain stroke never
+/// grabs a guide.
+@Suite struct ComfortRulesTests {
+    static func source(_ name: String) throws -> String { try PaidQuestionTests.source(name) }
+
+    @Test func aHeldSliderOrAnOpenDialogIsOneStep() throws {
+        let session = try Self.source("EditorSession.swift")
+        let live = try #require(PaidQuestionTests.functions(session).first { $0.name == "live" })
+        #expect(live.body.contains("guard liveHolds == 0 else { return }"), "a quiet pause commits a held live edit")
+        let revert = try #require(PaidQuestionTests.functions(session).first { $0.name == "revertLiveEdit" })
+        #expect(revert.body.contains("liveHolds = 0"))
+        let slider = try Self.source("PropertiesPanel.swift")
+        #expect(slider.contains("liveGesture?(editing)"), "ParameterSlider doesn't say when a drag begins and ends")
+        #expect(try Self.source("DocumentView.swift").contains(".environment(\\.liveGesture"))
+        #expect(try Self.source("LayersPanel.swift").contains("session.holdLiveEdit(editing)"), "the opacity slider splits a paused drag")
+        let style = try Self.source("LayerStyleSheet.swift")
+        #expect(style.contains("session.holdLiveEdit(true)") && style.contains("session.holdLiveEdit(false)"))
+        #expect(style.contains("session.revertLiveEdit(to: original)"), "Cancel in Layer Style must leave no step")
+        let options = try Self.source("ToolOptionsBar.swift")
+        #expect(!options.contains("apply { $0.color ="), "the text colour well makes a step per tick")
+        let pen = try Self.source("EditorSession+Paths.swift")
+        #expect(pen.contains("live(\"Edit Path\") { $0.paths.append(path) }") && pen.contains("updatePath(live: true) { path in"), "a pen click and its drag are two steps")
+        let nudge = try #require(PaidQuestionTests.functions(session).first { $0.name == "nudgeActiveLayer" })
+        #expect(nudge.body.contains("live(\"Nudge\")"), "every arrow-key repeat is its own step")
+    }
+
+    @Test func viewStateIsNeverAnUndoStep() throws {
+        let session = try Self.source("EditorSession.swift")
+        for id in ["toggleRulers", "toggleGrid", "toggleSnap"] {
+            let range = try #require(session.range(of: "        case .\(id):\n"))
+            let next = session[range.upperBound...].prefix { $0 != "\n" }
+            #expect(next.contains("setViewState") && !next.contains("edit("), "\(id) is an undo step")
+        }
+    }
+
+    @Test func aiResultsThatLandAfterAWaitAreStepsOfTheirOwn() throws {
+        for (file, names) in [("AIController.swift", ["Expand", "Remove Background", "Select Subject", "Harmonize", "Lens Blur", "Magic Select"]),
+                              ("AIController+Smart.swift", ["Auto Enhance", "Auto Color", "Select People", "Select Sky", "Image Text to Layers"])] {
+            let text = try Self.source(file)
+            for line in text.split(separator: "\n") where line.contains("document.edit(\"") {
+                guard let name = names.first(where: { line.contains("document.edit(\"\($0)\"") }) else { continue }
+                #expect(line.contains("separateStep: true"), "\(file): \(name) merges with the step before it")
+            }
+        }
+    }
+
+    @Test func typedTextIsNeverLost() throws {
+        let panel = try Self.source("AIPanel.swift")
+        #expect(panel.contains("if ai.ask(text) { text = \"\" }"), "the Assistant's field is cleared although nothing was sent")
+        let palette = try Self.source("CommandPalette.swift")
+        #expect(palette.contains("static func canAsk(_ session: EditorSession) -> Bool"))
+        #expect(palette.contains("if case .ask = row, !Palette.canAsk(session) { return }"), "the omnibar drops a request while the assistant is busy")
+        #expect(palette.contains("if case .ask = rows[index], !Palette.canAsk(session) { return }"), "the palette drops a request while the assistant is busy")
+        #expect(palette.contains("guard !text.isEmpty, Palette.canAsk(session) else { return .handled }"), "⌘Return in the omnibar drops a request while busy")
+    }
+
+    @Test func onlyTheMoveToolOrCommandGrabsAGuide() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("tool == .move || (command && tool != .hand)"))
+        #expect(canvas.contains("Self.grabsGuide(tool: session.effectiveTool, command: event.modifierFlags.contains(.command)), let g = hitGuide(at: p)"))
+    }
+
+    /// Block 2: the canvas shows the pointer of the zone under it, from the same zones a press uses, and a
+    /// press never applies a transform.
+    @Test func thePointerAndThePressAskTheSameZones() throws {
+        let transform = try Self.source("EditorSession+Transform.swift")
+        let press = try #require(PaidQuestionTests.functions(transform).first { $0.name == "transformMouseDown" })
+        #expect(press.body.contains("HandleZones.zone(of:"), "Free Transform's press doesn't use the zones the pointer shows")
+        #expect(!press.body.contains("commitTransform") && !press.body.contains("applyTransform"), "a press can apply the transform")
+        #expect(!transform.contains("applyTransformFromClick"))
+        let crop = try Self.source("EditorSession+Crop.swift")
+        #expect(crop.contains("switch HandleZones.zone(of: doc, corners: Self.cropCorners(r)"))
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("session.hoverPoint = p\n        pointer(at: p, command: event.modifierFlags.contains(.command)).set()"), "moving over the canvas doesn't update the pointer")
+        let start = try #require(canvas.range(of: "private func pointer(at p: SIMD2<Double>, command: Bool) -> NSCursor {"))
+        let end = try #require(canvas.range(of: "\n    }\n", range: start.upperBound..<canvas.endIndex))
+        let pointer = canvas[start.upperBound..<end.lowerBound]
+        #expect(pointer.contains("session.transformZone(at:") && pointer.contains("session.cropZone(at:") && pointer.contains("hitGuide(at: p)") && pointer.contains("rulersVisible"))
+    }
+}

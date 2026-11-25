@@ -57,12 +57,14 @@ extension EditorSession {
                 }
             }
         }
+        // The click and the pull of its handles are one step ("Edit Path"), committed at mouse-up;
+        // the first point of a new path is part of it.
         if activePath == nil {
             let path = VectorPath(name: "Path \(state.paths.count + 1)")
-            edit("New Path") { $0.paths.append(path) }
+            live("Edit Path") { $0.paths.append(path) }
             activePathID = path.id
         }
-        updatePath { path in
+        updatePath(live: true) { path in
             if !self.penOpen || path.subpaths.isEmpty || path.subpaths.last!.isClosed {
                 path.subpaths.append(Subpath())
             }

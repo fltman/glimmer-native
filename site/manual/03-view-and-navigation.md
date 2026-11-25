@@ -60,7 +60,7 @@ Choose **View › Rulers** (⌘R) to show pixel rulers along the top and left ed
 Guides are thin cyan lines that help you line things up. They are not part of the image and are never exported.
 
 - **Add a guide:** show the rulers, then drag from the top ruler for a horizontal guide or from the left ruler for a vertical guide. Release where you want it.
-- **Move a guide:** drag it with any tool except the Hand tool. You don't need to switch to the Move tool. Guides land on whole pixels.
+- **Move a guide:** drag it with the Move tool, or with any other tool (except the Hand) while you hold ⌘. Without ⌘, a brush stroke or a selection that starts on a guide does what the tool does, and the guide stays. Guides land on whole pixels.
 - **Delete a guide:** drag it off the image, or back onto a ruler.
 - **Delete all guides:** choose **View › Clear Guides**.
 
@@ -89,7 +89,7 @@ With snapping on, these things snap when they come within a few screen pixels of
 
 The snap lines are the edges and the center of the image, your guides, and, when the grid is visible, the grid lines including the fainter ones.
 
-The rulers, grid, guides and snap setting belong to each document and are saved with it. Turning them on or off is an undo step.
+The rulers, grid, guides and snap setting belong to each document and are saved with it. Turning the rulers, grid or snap on or off is not an undo step: ⌘Z undoes your last change to the image, not how you view it. Adding, moving and clearing guides can be undone.
 
 ## Hide Interface
 

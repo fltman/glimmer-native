@@ -208,7 +208,7 @@ struct ToolOptionsBar: View {
                 numberField("W", name: "Width (percent)", t.box.scaleX * 100, suffix: "%") { session.setTransform(scaleXPercent: $0) }
                 numberField("H", name: "Height (percent)", t.box.scaleY * 100, suffix: "%") { session.setTransform(scaleYPercent: $0) }
                 numberField("∠", name: "Angle (degrees)", t.box.rotation * 180 / .pi, suffix: "°") { session.setTransform(degrees: $0) }
-                Text("corners keep proportions, ⇧ frees them · drag just outside a corner to rotate · click away to apply · ⌘-drag a corner to distort").foregroundStyle(.secondary)
+                Text("corners keep proportions, ⇧ frees them · drag outside the box to rotate · Return applies · ⌘-drag a corner to distort").foregroundStyle(.secondary)
             } else {
                 Text(t.mode == .skew ? "Drag an edge to slant it" : t.mode == .perspective
                      ? "Drag a corner; its neighbor mirrors it" : "Drag corners freely").foregroundStyle(.secondary)
@@ -399,7 +399,8 @@ private struct TextOptions: View {
             get: { Color(.sRGB, red: t.color.r, green: t.color.g, blue: t.color.b) },
             set: { c in
                 guard let rgb = NSColor(c).usingColorSpace(.sRGB) else { return }
-                apply { $0.color = SRGBColor(rgb.redComponent, rgb.greenComponent, rgb.blueComponent) }
+                // The colour panel sends a change per tick of a drag: one step once it goes quiet, not one per tick.
+                session.updateText { $0.color = SRGBColor(rgb.redComponent, rgb.greenComponent, rgb.blueComponent) }
             }), supportsOpacity: false)
             .labelsHidden()
             .fixedSize()

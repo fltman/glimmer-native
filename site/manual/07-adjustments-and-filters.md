@@ -211,7 +211,7 @@ Find Edges has no settings and is applied as soon as you choose it.
 
 ### Repeat Last Filter
 
-**Filter › Repeat Last Filter** (⌃⌘F) applies the last filter again with the same settings, without opening the sheet. It works on another layer too, which is handy for giving several layers the same blur or sharpening.
+**Filter › Repeat Last Filter** (⌥⌘F) applies the last filter again with the same settings, without opening the sheet. It works on another layer too, which is handy for giving several layers the same blur or sharpening.
 
 ### Blur
 

@@ -101,7 +101,7 @@ Image › Rotate 180°
 Image › Flip Horizontal	
 Image › Flip Vertical	
 Image › Blend Colors in Gamma Space	
-Filter › Repeat Last Filter	⌃⌘F
+Filter › Repeat Last Filter	⌥⌘F
 Filter › Liquify…	⇧⌘X
 Filter › Blur	
 Filter › Blur › Gaussian Blur…	
