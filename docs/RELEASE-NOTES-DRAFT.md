@@ -45,6 +45,11 @@ Kept in plain words; the internal pattern numbers are left out.
 - **Motion:** the marching ants move more calmly, never blinking more than three times a second. With Reduce
   Motion on they stand still, and notices fade instead of sliding in.
 
+## Large documents
+
+- Pattern Fill, Rasterize Layer, Merge Group and the merges need less memory: they no longer keep a second
+  copy of the whole layer while they work.
+
 ## Accessibility
 
 - Every number field has a name for VoiceOver, the Layers panel's Opacity included.
@@ -88,6 +93,8 @@ Kept in plain words; the internal pattern numbers are left out.
   du skriver. Ett avstängt kommando säger varför. Ett litet fönster klipper aldrig bort verktyg, och myrorna
   blinkar lugnare.
 - **Svenska och tillgänglighet.** "Ångra nytt lager" som i Apples svenska, och alla sifferfält har namn för VoiceOver.
+- **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning och fönstren håller mindre, och
+  Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
 - **Drömmer** är ett nytt syskon: redigera en bild åt Drömmer och spara tillbaka med ⌘S.
 - **För agenter:** en agent når nu allt som menyerna och panelerna gör, utom att måla med pensel. Varje tal har sitt
   intervall i schemat, och en förfrågan kontrolleras i en fast ordning innan något körs.

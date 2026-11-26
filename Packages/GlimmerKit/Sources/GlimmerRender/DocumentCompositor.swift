@@ -1,6 +1,7 @@
 import Foundation
 import GlimmerCore
 import Metal
+import os
 
 /// Temporary, non-undoable changes shown while a tool is active (e.g. a layer
 /// being dragged). Committed edits go into `DocumentState`.
@@ -87,6 +88,8 @@ indirect enum RenderNode {
 /// so the canvas can minify without aliasing.
 public final class DocumentCompositor {
     public static let mipLevels = 9  // 256 → 1
+    /// Intervals for Instruments' Points of Interest (rasterizing; the app adds its own steps around it).
+    public static let signposter = OSSignposter(subsystem: "com.brattoo.glimmer", category: .pointsOfInterest)
 
     private struct Entry {
         var signature: Int
@@ -113,6 +116,10 @@ public final class DocumentCompositor {
     private var verifiedLevel = -1
     /// How many tile signatures the updates have computed (for tests and measurements).
     var signaturesComputed = 0
+    /// How many textures of its own (composite, reduced and scratch) the compositor has made (for tests).
+    private(set) var texturesMade = 0
+    /// How many tiles the compositor keeps rendered (for tests).
+    var cachedTileCount: Int { cache.count }
     private var cache: [TileCoord: Entry] = [:]
     private var pool: [MTLTexture] = []
     private var scratch: [MTLTexture] = []
@@ -435,6 +442,7 @@ public final class DocumentCompositor {
         d.usage = [.shaderRead]
         d.storageMode = .private
         let t = context.device.makeTexture(descriptor: d)
+        if t != nil { texturesMade += 1 }
         t?.label = "Composite tile (level \(level))"
         return t
     }
@@ -704,6 +712,7 @@ public final class DocumentCompositor {
             GraphicsMemory.noteShortage()
             return nil
         }
+        texturesMade += 1
         texture.label = "Composite tile"
         return texture
     }
@@ -719,6 +728,7 @@ public final class DocumentCompositor {
             GraphicsMemory.noteShortage()
             return nil
         }
+        texturesMade += 1
         texture.label = "Group tile"
         return texture
     }
@@ -726,10 +736,16 @@ public final class DocumentCompositor {
     // MARK: Rasterizing
 
     /// Renders `layer` on its own (normal blending, full opacity, no mask, no
-    /// styles) into raster tiles covering `bounds`. Used for Rasterize Layer
-    /// and Merge Group; the caller keeps the layer's own properties.
+    /// styles) into raster tiles covering `bounds`. Used for Rasterize Layer,
+    /// Merge Group, the merges and Pattern Fill; the caller keeps the layer's own properties.
     public static func rasterize(_ layer: Layer, bounds: PixelRect, blendSpace: BlendSpace,
                                  context: MetalContext) throws -> TileGrid {
+        rasterize(layer, bounds: bounds, blendSpace: blendSpace, using: try DocumentCompositor(context: context))
+    }
+
+    /// `rasterize` with a given compositor (tests read what it allocated) and batch size.
+    static func rasterize(_ layer: Layer, bounds: PixelRect, blendSpace: BlendSpace,
+                          using compositor: DocumentCompositor, batch: Int = 64) -> TileGrid {
         var solo = layer
         solo.isVisible = true
         solo.opacity = 1
@@ -739,22 +755,28 @@ public final class DocumentCompositor {
         solo.effects = LayerEffects()
         let state = DocumentState(width: max(1, bounds.maxX), height: max(1, bounds.maxY),
                                   blendSpace: blendSpace, layers: [solo])
-        let compositor = try DocumentCompositor(context: context)
-        let coords = bounds.tileCoords
+        return compositor.renderTiles(state, coords: bounds.tileCoords, batch: batch)
+    }
+
+    /// Renders `state` at `coords` straight into new layer tiles, `batch` tiles per command buffer. There is no
+    /// composite texture, no mip levels and no copy: beyond the result, only the scratch textures of one tile's
+    /// groups are made, however large the document (profile 2026-11-26: Pattern Fill on 8000×6000 made ~0.94 GB
+    /// of textures per step, half of it thrown away). Tiles where nothing can be visible are left out.
+    func renderTiles(_ state: DocumentState, coords: [TileCoord], batch: Int = 64) -> TileGrid {
+        let signpost = Self.signposter.beginInterval("Rasterize", id: Self.signposter.makeSignpostID(), "\(coords.count) tiles")
+        defer { Self.signposter.endInterval("Rasterize", signpost) }
+        let nodes = resolve(state, overrides: .none)
+        let nodeKeys = keys(nodes)
+        let gamma = state.blendSpace == .gamma
         var grid = TileGrid()
-        for batch in stride(from: 0, to: coords.count, by: 64) {
-            let slice = Array(coords[batch..<min(batch + 64, coords.count)])
+        for start in stride(from: 0, to: coords.count, by: max(1, batch)) {
             guard let cb = context.commandQueue.makeCommandBuffer() else { continue }
-            compositor.update(state, coords: slice, commandBuffer: cb)
-            if let blit = cb.makeBlitCommandEncoder() {
-                for coord in slice {
-                    guard let source = compositor.texture(at: coord) else { continue }
-                    guard let tile = TileTexture.makeTextureOrNote(device: context.device) else { continue }   // no memory: this tile is left as it was
-                    blit.copy(from: source, sourceSlice: 0, sourceLevel: 0, to: tile, destinationSlice: 0,
-                              destinationLevel: 0, sliceCount: 1, levelCount: 1)
-                    grid[coord] = .texture(TileTexture(tile))
-                }
-                blit.endEncoding()
+            for coord in coords[start..<min(start + max(1, batch), coords.count)] {
+                var h = Hasher()
+                guard signature(nodes, keys: nodeKeys, at: coord, into: &h) else { continue }
+                guard let tile = TileTexture.makeTextureOrNote(device: context.device) else { continue }   // no memory: this tile is left as it was
+                render(nodes, at: coord, into: tile, clear: true, gamma: gamma, commandBuffer: cb)
+                grid[coord] = .texture(TileTexture(tile))
             }
             cb.commit()
             cb.waitUntilCompleted()

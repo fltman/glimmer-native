@@ -4,6 +4,7 @@ import GlimmerCore
 import GlimmerRender
 import GlimmerTools
 import SwiftUI
+import os
 import UniformTypeIdentifiers
 import simd
 
@@ -290,7 +291,9 @@ extension EditorSession {
             }
             let filled = try DocumentCompositor.rasterize(both, bounds: area, blendSpace: state.blendSpace, context: metal)
             let id = layer.id
+            let signpost = DocumentCompositor.signposter.beginInterval("Pattern Fill edit", id: DocumentCompositor.signposter.makeSignpostID())
             edit("Pattern Fill") { $0.updateLayer(id) { $0.tiles = filled } }
+            DocumentCompositor.signposter.endInterval("Pattern Fill edit", signpost)
         } catch {
             report(error)
         }
