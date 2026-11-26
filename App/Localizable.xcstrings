@@ -2043,6 +2043,17 @@
         }
       }
     },
+    "Closes this window without opening the file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stänger fönstret utan att öppna filen."
+          }
+        }
+      }
+    },
     "Collapse %@": {
       "localizations": {
         "sv": {
@@ -3685,6 +3696,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klart: %1$lld av %2$lld"
+          }
+        }
+      }
+    },
+    "Finishing the previous file…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avslutar den förra filen…"
           }
         }
       }
@@ -8975,6 +8997,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stoppets position"
+          }
+        }
+      }
+    },
+    "Stopped opening %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnandet av %@ stoppades."
           }
         }
       }

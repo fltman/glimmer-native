@@ -383,10 +383,10 @@ Built: a RAW file opens (File › Open…, drag) as a document with one RAW laye
 Not verified:
 - **Dragging a slider** in the app: the script does not move one. The draft's speed in the app, on a quiet Mac with both locks held, is still to be measured; the status stays "met on five of six once warm, not met on the 50-megapixel file or during warm-up".
 - The grey-point click, As Shot, and the warning for a painted-on layer: built, not exercised by a script.
-- Opening blocked the main thread while the file was developed (10.8 s here in debug). Moved off it the same day (23010d6, below: a small window says "Developing <name>…"). Still missing: a Stop in that window, and a progress line (the system's decoder reports none).
+- Opening blocked the main thread while the file was developed (10.8 s here in debug). Moved off it the same day (23010d6, below: a small window says "Developing <name>…"). Its Stop came on 2026-11-26; there is still no progress line (the system's decoder reports none).
 - The other five cameras' files in the app; only the Panasonic file was run.
 - The manual text for RAW is written (Config/site-features.json, "raw") but not on the site: it follows the switch.
-- Not built yet: the RAW file's size in the document's size estimate, and the megapixel check shown before decoding. (The agent API has been built since: a RAW layer's `raw` in the document, and GET …/layers/<id>/raw/info.)
+- Built since this was written: the megapixel check before decoding (`RawDevelopment.info` refuses a file over `DocumentLimits.maxCanvasPixels` from its header, aa390d1), the RAW file's size in the document's size estimate (`keptRawBytes`, 6ce16e6), and the agent API (a RAW layer's `raw` in the document, GET …/layers/<id>/raw/info). Two decodes never run side by side: a new open waits for a stopped one.
 
 ## Large Photoshop files (2026-11-16)
 

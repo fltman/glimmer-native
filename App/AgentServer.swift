@@ -319,6 +319,7 @@ enum AgentRouter {
             let failure: Error? = await withCheckedContinuation { done in
                 DocumentOpener.shared.openRawFile(r.body, fileName: r.query["name"] ?? "sample.dng") { done.resume(returning: $0) }
             }
+            if failure is DocumentOpener.RawOpenStopped { return .json(["opened": false, "stopped": true]) }   // its window's Stop
             if let failure { throw APIError.unprocessable("raw_not_developed", AgentAPI.words(for: failure)) }
             return .json(["opened": true])
         case ["api", "v1", "debug", "raw-develop-trace"]:

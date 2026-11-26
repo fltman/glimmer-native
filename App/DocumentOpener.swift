@@ -277,15 +277,53 @@ final class DocumentOpener {
         return UTType(id)?.conforms(to: .rawImage) == true
     }
 
+    /// What `finished` gets when the Develop RAW window's Stop was used: nothing opened, and nothing more to say.
+    struct RawOpenStopped: Error {}
+
+    /// One RAW open: whether its window's Stop was used, and its decode once that has started.
+    @MainActor private final class RawOpen {
+        var stopped = false
+        var decode: Task<(layer: Layer, width: Int, height: Int), Error>?
+        var window: NSWindow?
+    }
+
+    /// A decode that a Stop left running (the decoder can't be interrupted). The next open waits for it, so two
+    /// 40-megapixel decodes never run side by side and double the memory (2026-11-26).
+    private var stoppedDecode: (id: UUID, task: Task<Void, Never>)?
+
     /// A RAW file opens as a new document with one layer that keeps the file, so it can be developed again.
     /// Developing takes seconds, so it runs away from the main thread while a small window says
-    /// what is happening; the app stays usable. `finished` gets nil when the document is open,
-    /// or why it is not.
+    /// what is happening; the app stays usable. The window's Stop (or Esc) closes it and opens nothing; a decode
+    /// already running runs out in the background, its result dropped, and the next open waits for it ("Finishing
+    /// the previous file…"). `finished` gets nil when the document is open, `RawOpenStopped` after Stop, or why not.
     func openRawFile(_ data: Data, fileName: String, finished: @escaping @MainActor (Error?) -> Void) {
-        let progress = showRawProgress(fileName)
+        let open = RawOpen()
+        let previous = stoppedDecode?.task
+        let model = RawProgress(fileName: fileName, waiting: previous != nil)
+        model.stop = { [weak self] in
+            guard !open.stopped else { return }
+            open.stopped = true
+            open.window?.close()
+            if let decode = open.decode {
+                decode.cancel()
+                let id = UUID()
+                self?.stoppedDecode = (id, Task { _ = await decode.result; if self?.stoppedDecode?.id == id { self?.stoppedDecode = nil } })
+            }
+            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                                 userInfo: [.announcement: String(localized: "Stopped opening \(fileName)."),
+                                            .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            finished(RawOpenStopped())
+        }
+        open.window = showRawProgress(model)
         Task {
-            let result = await Task.detached(priority: .userInitiated) { Result { try RawLayer.make(from: data, fileName: fileName) } }.value
-            progress.close()
+            if let previous { await previous.value }
+            guard !open.stopped else { return }
+            model.waiting = false
+            let decode = Task.detached(priority: .userInitiated) { try RawLayer.make(from: data, fileName: fileName) }
+            open.decode = decode
+            let result = await decode.result
+            guard !open.stopped else { return }   // stopped: the result is dropped here, and Stop has said so
+            open.window?.close()
             switch result {
             case .success(let made):
                 createDocument(DocumentState(width: made.width, height: made.height, layers: [made.layer]))
@@ -296,19 +334,41 @@ final class DocumentOpener {
         }
     }
 
-    private func showRawProgress(_ fileName: String) -> NSWindow {
+    /// The Develop RAW window's state: waiting for a stopped decode to end, or developing this file.
+    @MainActor @Observable final class RawProgress {
+        let fileName: String
+        var waiting: Bool
+        var stop: () -> Void = {}
+        init(fileName: String, waiting: Bool) { self.fileName = fileName; self.waiting = waiting }
+    }
+
+    private struct RawProgressView: View {
+        let model: RawProgress
+        var body: some View {
+            VStack(alignment: .trailing, spacing: 12) {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small).accessibilityHidden(true)
+                    Text(model.waiting ? "Finishing the previous file…" : "Developing \(model.fileName)…")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button("Stop") { model.stop() }
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityHint(Text("Closes this window without opening the file."))
+            }
+            .padding(16).frame(width: 360)
+        }
+    }
+
+    private func showRawProgress(_ model: RawProgress) -> NSWindow {
         let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .utilityWindow, .hudWindow], backing: .buffered, defer: false)
         panel.title = String(localized: "Develop RAW")
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
-        panel.contentViewController = NSHostingController(rootView:
-            HStack(spacing: 10) {
-                ProgressView().controlSize(.small).accessibilityHidden(true)
-                Text("Developing \(fileName)…").fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(16).frame(width: 360, alignment: .leading))
+        panel.contentViewController = NSHostingController(rootView: RawProgressView(model: model))
         panel.center()
-        panel.orderFront(nil)
+        // Key, so Esc reaches its Stop.
+        panel.makeKeyAndOrderFront(nil)
         return panel
     }
     #endif
@@ -415,6 +475,7 @@ final class DocumentOpener {
             if link == nil, !asPlainPicture, Self.isRawFile(url) {
                 openRawFile(try Data(contentsOf: url, options: .mappedIfSafe), fileName: url.lastPathComponent) { [weak self] error in
                     guard let error else { NSDocumentController.shared.noteNewRecentDocumentURL(url); return }
+                    if error is RawOpenStopped { return }   // the person stopped it: nothing opens, nothing more is said
                     // The decoder gives no picture: macOS's general reader may still have one (a preview
                     // stored in the file), which opens as an ordinary picture. If not, the RAW reason is the one to show.
                     let access = url.startAccessingSecurityScopedResource()

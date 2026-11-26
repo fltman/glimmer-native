@@ -595,6 +595,18 @@ import Testing
         #expect(panel.contains(#"[[ -n "$FILE" && "$FILE" == "$OUT"/*.psd ]] && rm -f "$FILE""#), "and removed only inside the export folder")
     }
 
+    /// The Develop RAW window has a Stop (Esc): nothing opens, a decode already running runs out with its result
+    /// dropped, and the next open waits for it, so two large decodes never run side by side (2026-11-26).
+    @Test func developRawHasAStopAndNeverTwoDecodesAtOnce() throws {
+        let opener = try Self.source("DocumentOpener.swift")
+        #expect(opener.contains("Button(\"Stop\") { model.stop() }") && opener.contains(".keyboardShortcut(.cancelAction)"), "Stop, and Esc")
+        #expect(opener.contains("if let previous { await previous.value }"), "a new open waits for a stopped decode")
+        #expect(opener.contains("guard !open.stopped else { return }   // stopped: the result is dropped"), "a stopped result is dropped")
+        #expect(opener.contains("if error is RawOpenStopped { return }"), "File › Open says nothing more after Stop")
+        let raw = try String(contentsOf: SiteExportTests.repo.appending(path: "Packages/GlimmerKit/Sources/GlimmerRender/RawLayer.swift"), encoding: .utf8)
+        #expect(raw.components(separatedBy: "try Task.checkCancellation()").count - 1 == 2, "before the decoder, and before the tiles")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

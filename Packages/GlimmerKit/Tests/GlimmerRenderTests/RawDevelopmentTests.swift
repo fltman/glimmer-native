@@ -210,6 +210,15 @@ enum DNGTestWriter {
 
 /// A layer that keeps its RAW file: made, saved, read back and developed again.
 @Suite struct RawLayerTests {
+    /// A stopped open (the Develop RAW window's Stop cancels its task) ends before the GPU tiles are made: it throws
+    /// CancellationError and gives no layer.
+    @Test func aStoppedOpenEndsBeforeItsTiles() async throws {
+        let data = DNGTestWriter.ramp
+        let task = Task.detached { try RawLayer.make(from: data, fileName: "ramp.dng") }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { _ = try await task.value }
+    }
+
     @Test func aRawLayerKeepsItsFileThroughSavingAndCanBeDevelopedAgain() throws {
         let data = DNGTestWriter.ramp
         let (layer, width, height) = try RawLayer.make(from: data, fileName: "ramp.dng")

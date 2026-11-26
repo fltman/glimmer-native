@@ -10,7 +10,11 @@ public enum RawLayer {
         guard data.count <= RawSource.maxBytes else {
             throw RawDevelopment.Problem(message: "This RAW file is \(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)), more than Glimmer keeps in a document.")
         }
+        // A stopped open (the Develop RAW window's Stop cancels the task) ends here: before the decoder, or after it and
+        // before the GPU tiles, the big part. The decoder itself can't be interrupted.
+        try Task.checkCancellation()
         let (image, applied) = try RawDevelopment.develop(data, settings: settings)
+        try Task.checkCancellation()
         let tiles = try ImageImporter.tiles(from: image)
         var layer = Layer(name: (fileName as NSString).deletingPathExtension.isEmpty ? fileName : (fileName as NSString).deletingPathExtension, content: .raster(tiles))
         layer.raw = RawSource(data: data, fileName: fileName, settings: applied, developedSignature: tiles.contentSignature)
