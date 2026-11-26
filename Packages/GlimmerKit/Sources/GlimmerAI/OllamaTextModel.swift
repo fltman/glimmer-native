@@ -21,7 +21,7 @@ public struct OllamaTextModel: TextModel {
     public var prefersShortToolList: Bool { true }
 
     /// `baseURL` is the server's address, with or without the `/v1` of its OpenAI-style route.
-    public init(baseURL: URL = URL(string: "http://127.0.0.1:11434")!, model: String, contextTokens: Int = 16_384, thinks: Bool = false, session: URLSession = .shared) {
+    public init(baseURL: URL = URL(string: "http://127.0.0.1:11434")!, model: String, contextTokens: Int = 16_384, thinks: Bool = false, session: URLSession = LocalHTTP.session) {
         self.thinks = thinks
         self.baseURL = baseURL.lastPathComponent == "v1" ? baseURL.deletingLastPathComponent() : baseURL
         self.modelID = model
@@ -117,7 +117,7 @@ public struct OllamaTextModel: TextModel {
     /// What Ollama says a model can do (`/api/show`): tools and pictures.
     /// Asks Ollama to let go of `model` now (`keep_alive: 0`), for tests and evaluations: left
     /// loaded it holds several GB for minutes. The app itself keeps Ollama's own timing.
-    public static func unload(_ model: String, baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = .shared) async {
+    public static func unload(_ model: String, baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = LocalHTTP.session) async {
         var request = URLRequest(url: baseURL.appending(path: "api/generate"))
         request.httpMethod = "POST"
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["model": model, "keep_alive": 0])
@@ -125,7 +125,7 @@ public struct OllamaTextModel: TextModel {
         _ = try? await session.data(for: request)
     }
 
-    public static func abilities(of model: String, baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = .shared) async throws -> (tools: Bool, vision: Bool, contextLength: Int?) {
+    public static func abilities(of model: String, baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = LocalHTTP.session) async throws -> (tools: Bool, vision: Bool, contextLength: Int?) {
         var request = URLRequest(url: baseURL.appending(path: "api/show"))
         request.httpMethod = "POST"
         request.httpBody = try JSONSerialization.data(withJSONObject: ["model": model])
@@ -150,7 +150,7 @@ public struct OllamaTextModel: TextModel {
 
     /// The models installed in the Ollama at `baseURL` (`/api/tags`, then `/api/show` for each).
     /// Throws when no server answers there: Ollama is then not offered at all.
-    public static func installed(baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = .shared) async throws -> [Installed] {
+    public static func installed(baseURL: URL = URL(string: "http://127.0.0.1:11434")!, session: URLSession = LocalHTTP.session) async throws -> [Installed] {
         let root = baseURL.lastPathComponent == "v1" ? baseURL.deletingLastPathComponent() : baseURL
         var request = URLRequest(url: root.appending(path: "api/tags"))
         request.timeoutInterval = 3

@@ -329,10 +329,8 @@ public actor SiblingClient {
         if let session {
             self.session = session
         } else {
-            let config = URLSessionConfiguration.ephemeral
-            config.connectionProxyDictionary = [:]
-            config.timeoutIntervalForRequest = 120
-            self.session = URLSession(configuration: config)
+            // No cache: a remembered redirect would send every later call to where a sibling once was (LocalHTTP).
+            self.session = URLSession(configuration: LocalHTTP.configuration(timeout: 120))
         }
         self.portTimeout = portTimeout
     }

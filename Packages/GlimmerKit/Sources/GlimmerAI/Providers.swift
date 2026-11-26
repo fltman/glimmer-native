@@ -180,9 +180,11 @@ public struct AIProvider: Sendable, Identifiable, Equatable {
 
     /// The text model for this service: the adapter its `textAdapter` names. `baseURL` overrides
     /// the address (OpenRouter's endpoint setting, a local server's address). The key is passed
-    /// in for this one model and kept nowhere else.
-    public func textModel(key: String, model: String, baseURL override: URL? = nil, session: URLSession = .shared) -> (any TextModel)? {
+    /// in for this one model and kept nowhere else. Without a `session`, a server on this Mac gets `LocalHTTP.session`
+    /// (no cache, so no remembered redirect) and the others the shared one.
+    public func textModel(key: String, model: String, baseURL override: URL? = nil, session: URLSession? = nil) -> (any TextModel)? {
         guard built.contains(.text) else { return nil }
+        let session = session ?? (kind == .localServer ? LocalHTTP.session : .shared)
         if slug == "ollama" { return OllamaTextModel(baseURL: override ?? URL(string: baseURL)!, model: model, session: session) }
         switch textAdapter {
         case .chatCompletions:
