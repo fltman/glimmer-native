@@ -1,3 +1,4 @@
+import Accelerate
 import Metal
 import Synchronization
 
@@ -226,6 +227,40 @@ public enum Tile: Sendable {
         texture.replace(region: MTLRegionMake2D(0, 0, size, size), mipmapLevel: 0,
                         withBytes: pixels, bytesPerRow: bytesPerRow)
         return .texture(TileTexture(texture))
+    }
+}
+
+extension Tile {
+    /// What a tile's 256×256 RGBA Float16 pixels amount to, by the same rules as `make`: `.empty` when no pixel shows
+    /// (every alpha zero), `.uniform` when every pixel is the same, else `.varied` (2026-11-26).
+    public enum Content: Equatable, Sendable { case empty, uniform(SIMD4<Float>), varied }
+
+    /// With libc and Accelerate, which run optimised in a Debug build too: the pixels equal themselves shifted by one
+    /// pixel exactly when all are the same; and the largest alpha magnitude is 0 exactly when none shows (NaN counts
+    /// as showing, as in `make`).
+    public static func content(of p: [Float16]) -> Content {
+        let n = TileGeometry.size * TileGeometry.size * 4
+        precondition(p.count == n)
+        return p.withUnsafeBufferPointer { b -> Content in
+            let raw = UnsafeRawPointer(b.baseAddress!)
+            if memcmp(raw, raw + TileGeometry.bytesPerPixel, (n - 4) * MemoryLayout<Float16>.size) == 0 {
+                let h = SIMD4<Float16>(b[0], b[1], b[2], b[3])
+                return h.w.bitPattern & 0x7FFF == 0 ? .empty : .uniform(SIMD4<Float>(h))
+            }
+            var floats = [Float](repeating: 0, count: n)
+            floats.withUnsafeMutableBufferPointer { f in
+                var src = vImage_Buffer(data: UnsafeMutableRawPointer(mutating: raw), height: 1, width: vImagePixelCount(n), rowBytes: n * 2)
+                var dst = vImage_Buffer(data: f.baseAddress!, height: 1, width: vImagePixelCount(n), rowBytes: n * 4)
+                _ = vImageConvert_Planar16FtoPlanarF(&src, &dst, vImage_Flags(kvImageNoFlags))
+            }
+            // The largest alpha magnitude, and the sum, in which a NaN that the maximum may pass over shows.
+            var m: Float = 0, sum: Float = 0
+            floats.withUnsafeBufferPointer {
+                vDSP_maxmgv($0.baseAddress! + 3, 4, &m, vDSP_Length(n / 4))
+                vDSP_sve($0.baseAddress! + 3, 4, &sum, vDSP_Length(n / 4))
+            }
+            return m == 0 && !sum.isNaN ? .empty : .varied
+        }
     }
 }
 

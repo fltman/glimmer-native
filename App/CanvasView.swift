@@ -123,7 +123,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             MainActor.assumeIsolated { self?.shedMemory(level) }
         }
         #if DEBUG
-        session.canvasMemory = { [weak self] in self?.compositor?.memory ?? [:] }
+        session.canvasMemory = { [weak self] countTiles in
+            guard let compositor = self?.compositor else { return [:] }
+            return countTiles ? compositor.memory.merging(compositor.effectsTileContent) { a, _ in a } : compositor.memory
+        }
         #endif
         wantsLayer = true
         layerContentsRedrawPolicy = .never

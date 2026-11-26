@@ -372,18 +372,27 @@ final class EditorSession {
 
     #if DEBUG
     /// The canvas's compositor, by kind (set by the canvas), for GET /api/v1/debug/memory.
-    @ObservationIgnored var canvasMemory: (() -> [String: Int])?
+    @ObservationIgnored var canvasMemory: ((_ countTiles: Bool) -> [String: Int])?
 
     /// What this window holds, in bytes by kind (debug builds, GET /api/v1/debug/memory, 2026-11-26). Layer textures
     /// are counted once each, however many layers or grids share them; what undo keeps beyond the document as it is
     /// now isn't reachable here, and shows in the process's Metal total instead.
-    func memoryReport() -> [String: Any] {
-        var seen = Set<UInt64>(), bytes = 0, textures = 0, solid = 0
+    /// With `tiles`, also how many layer textures show nothing or are one colour (each read back: slow, so only asked).
+    func memoryReport(tiles: Bool = false) -> [String: Any] {
+        var seen = Set<UInt64>(), bytes = 0, textures = 0, solid = 0, empty = 0, uniform = 0
         func add(_ grid: TileGrid) {
             for tile in grid.tiles.values {
                 switch tile {
                 case .solid: solid += 1
-                case .texture(let t): if seen.insert(t.id).inserted { bytes += t.texture.allocatedSize; textures += 1 }
+                case .texture(let t):
+                    guard seen.insert(t.id).inserted else { continue }
+                    bytes += t.texture.allocatedSize; textures += 1
+                    guard tiles else { continue }
+                    switch Tile.content(of: tile.pixels()) {
+                    case .empty: empty += 1
+                    case .uniform: uniform += 1
+                    case .varied: break
+                    }
                 }
             }
         }
@@ -401,7 +410,7 @@ final class EditorSession {
                 "layerTextureBytes": bytes, "layerTextures": textures, "layerSolidTiles": solid,
                 "encodedCacheBytes": document.encodedLayers.byteCount,
                 "thumbnailBytes": thumbnails.values.reduce(0) { $0 + imageBytes($1) }, "navigatorBytes": imageBytes(navigatorImage),
-                "canvas": canvasMemory?() ?? [:]]
+                "canvas": canvasMemory?(tiles) ?? [:]].merging(tiles ? ["layerEmptyTextures": empty, "layerUniformTextures": uniform] : [:]) { a, _ in a }
     }
     #endif
 

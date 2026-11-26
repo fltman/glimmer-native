@@ -504,7 +504,7 @@ import Testing
             let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
             #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the route \(name) is in a Debug-only block")
         }
-        for (file, text, marker) in [("EditorSession", session, "func memoryReport()"), ("CanvasView", canvas, "session.canvasMemory =")] {
+        for (file, text, marker) in [("EditorSession", session, "func memoryReport("), ("CanvasView", canvas, "session.canvasMemory =")] {
             let at = try #require(text.range(of: marker), "\(file): \(marker)")
             let debugStart = try #require(text.range(of: "#if DEBUG", options: .backwards, range: text.startIndex..<at.lowerBound))
             #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")

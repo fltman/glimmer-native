@@ -825,6 +825,26 @@ public final class DocumentCompositor {
                 "text": bytes(textCache.values.map(\.value))]
     }
 
+    /// The rendered styles' tiles by what they hold (`Tile.content`, each read back): how many show nothing, how many
+    /// are one colour. For GET /api/v1/debug/memory?tiles=1; reads every tile, so only when asked.
+    public var effectsTileContent: [String: Int] {
+        var seen = Set<ObjectIdentifier>(), all = 0, empty = 0, uniform = 0
+        for entry in effectsCache.values {
+            for grid in (entry.value.below + entry.value.above).map(\.grid) {
+                for tile in grid.tiles.values {
+                    guard case .texture(let t) = tile, seen.insert(ObjectIdentifier(t.texture)).inserted else { continue }
+                    all += 1
+                    switch Tile.content(of: tile.pixels()) {
+                    case .empty: empty += 1
+                    case .uniform: uniform += 1
+                    case .varied: break
+                    }
+                }
+            }
+        }
+        return ["effectsTextures": all, "effectsEmptyTextures": empty, "effectsUniformTextures": uniform]
+    }
+
     /// What this compositor holds, in bytes by kind, for the Debug build's GET /api/v1/debug/memory (2026-11-26).
     public var memory: [String: Int] {
         var m = sideCaches.mapKeys { "\($0)Bytes" }

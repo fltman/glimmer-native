@@ -258,7 +258,8 @@ enum AgentRouter {
             // side caches, encoded layers, thumbnails; and the process's Metal total and footprint, so what no window
             // accounts for (undo, the AI's caches, drawables) shows as the difference.
             try only("GET")
-            let windows = AgentRegistry.shared.sessions.map { $0.memoryReport() }
+            // ?tiles=1: also how many textures show nothing or are one colour (each read back, so slow).
+            let windows = AgentRegistry.shared.sessions.map { $0.memoryReport(tiles: r.query["tiles"] == "1") }
             var process: [String: Any] = ["metalAllocatedBytes": MetalContext.shared?.device.currentAllocatedSize ?? 0]
             var info = task_vm_info_data_t(), count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
             if withUnsafeMutablePointer(to: &info, { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }) == KERN_SUCCESS {
