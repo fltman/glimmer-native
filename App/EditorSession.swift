@@ -1431,8 +1431,20 @@ final class EditorSession {
 
     /// Shows a save panel for an export as a sheet on the document's window, named after the document, in the
     /// folder this kind of export (`kind`: "image", "psd", "aips") used last (COMFORT.md 16 and 70).
+    #if DEBUG
+    /// Debug builds: a folder every export goes to without its save panel (POST /api/v1/debug/export-folder), so a test
+    /// checks what an export writes without typing into the save panel, which is another process (2026-11-26). nil: the panel.
+    static var debugExportFolder: URL?
+    #endif
+
     func runExportPanel(_ panel: NSSavePanel, kind: String, ext: String, completion: @escaping @MainActor (URL) -> Void) {
         panel.nameFieldStringValue = "\(exportBaseName).\(ext)"
+        #if DEBUG
+        if let folder = Self.debugExportFolder {
+            completion(folder.appending(path: panel.nameFieldStringValue))
+            return
+        }
+        #endif
         panel.canCreateDirectories = true
         let key = "export.folder.\(kind)"
         if let path = UserDefaults.standard.string(forKey: key) { panel.directoryURL = URL(fileURLWithPath: path, isDirectory: true) }

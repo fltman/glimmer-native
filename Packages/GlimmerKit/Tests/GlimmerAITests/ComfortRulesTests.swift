@@ -499,7 +499,7 @@ import Testing
             #expect(!body.contains(never), "memory pressure touches \(never)")
         }
         let server = try Self.source("AgentServer.swift")
-        for name in ["memory-pressure", "memory"] {   // the simulation, and the report of where the memory is
+        for name in ["memory-pressure", "memory", "export-folder"] {   // the simulation, the report, exports without their panel
             let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"\(name)\"]"))
             let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
             #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the route \(name) is in a Debug-only block")
@@ -510,7 +510,10 @@ import Testing
             #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")
         }
         let release = try String(contentsOf: SiteExportTests.repo.appending(path: "scripts/check-release-outside.sh"), encoding: .utf8)
-        #expect(release.contains("for route in fixture memory-pressure memory; do"), "the release check asks for both routes")
+        #expect(release.contains("for route in fixture memory-pressure memory export-folder; do"), "the release check asks for the routes")
+        let at = try #require(session.range(of: "static var debugExportFolder: URL?"))
+        let debugStart = try #require(session.range(of: "#if DEBUG", options: .backwards, range: session.startIndex..<at.lowerBound))
+        #expect(!session[debugStart.upperBound..<at.lowerBound].contains("#endif"), "exports skip their panel only in Debug builds")
     }
 
     /// Every canvas shares one limit on composite tiles out of view, and keeps what is in view (TileBudget).

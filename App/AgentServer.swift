@@ -266,6 +266,15 @@ enum AgentRouter {
                 process["footprintBytes"] = Int(info.phys_footprint)
             }
             return .json(["windows": windows, "process": process])
+        case ["api", "v1", "debug", "export-folder"]:
+            // Exports skip their save panel and go to a fixed folder in this copy's container (debug builds only):
+            // {"on": true} answers with the folder, {"on": false} puts the panel back. scripts/test-psd-save-panel.sh.
+            try only("POST")
+            let on = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["on"] as? Bool ?? false
+            let folder = FileManager.default.temporaryDirectory.appending(path: "glimmer-test-export", directoryHint: .isDirectory)
+            if on { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+            EditorSession.debugExportFolder = on ? folder : nil
+            return .json(["on": on, "folder": on ? folder.path as Any : NSNull()])
         case ["api", "v1", "debug", "journal-idle"]:
             // Whether the link journal has written everything asked of it (debug builds only: the restart test
             // stops the app hard "after a step", and must know that the step's write is done, not guess with a sleep).
