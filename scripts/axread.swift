@@ -15,8 +15,8 @@ import Foundation
 //   axread <pid> --frame <role> <name>   → prints that element's place on screen as "x y width height" (points), for the-apps/tools/safepointer
 //   axread <pid> --select <role> <text>  → selects the list row that element is in (AXSelected) and gives its list the focus,
 //                                          without a click (a row may be off screen); a text that contains <text> is enough
-//   axread <pid> --sheet                 → for the sheet of the app's first window: "text fields <n>", then each static
-//                                          text in it, one per line (nothing when there is no sheet)
+//   axread <pid> --sheet                 → for a sheet on any of the app's windows (or else a dialog window of its own):
+//                                          "text fields <n>", then each static text in it, one per line (nothing when none)
 //   axread <pid> --window-frame <x> <y> <width> <height> → moves and sizes that app's first window (AXPosition, AXSize, in
 //                                          points), and only that app's: a test places its own copy's window by its pid, never
 //                                          through System Events, which reaches every app (2026-11-26)
@@ -53,9 +53,11 @@ let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 5)
 let windows = attribute(app, kAXWindowsAttribute as String) as? [AXUIElement] ?? []
 if arguments.count == 3, arguments[2] == "--sheet" {
-    guard let window = windows.first,
-          let sheet = (attribute(window, kAXChildrenAttribute as String) as? [AXUIElement] ?? [])
-            .first(where: { attribute($0, kAXRoleAttribute as String) as? String == "AXSheet" }) else { exit(0) }
+    // A sheet on any of the app's windows; else a panel of its own (a save panel without a window to attach to).
+    let sheets = windows.flatMap { (attribute($0, kAXChildrenAttribute as String) as? [AXUIElement] ?? [])
+        .filter { attribute($0, kAXRoleAttribute as String) as? String == "AXSheet" } }
+    let dialogs = windows.filter { ["AXDialog", "AXSystemDialog"].contains(attribute($0, kAXSubroleAttribute as String) as? String ?? "") }
+    guard let sheet = sheets.first ?? dialogs.first else { exit(0) }
     var fields = 0, texts: [String] = []
     func walk(_ e: AXUIElement, depth: Int) {
         let role = attribute(e, kAXRoleAttribute as String) as? String

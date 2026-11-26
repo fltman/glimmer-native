@@ -45,7 +45,12 @@ idle_for() {   # idle_for <seconds>: 0 once nobody has touched the Mac for 90 s,
 }
 # A locked screen (it locks itself when nobody is at the Mac) lets no app come to the front: waited out here, without
 # the lock, for up to GLIMMER_LOCKED_WAIT seconds (default 3600), and not counted against the idle wait.
-screen_locked() { ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked; }
+# Locked: the session says so, or the login window is the front app (the screen saver's lock, before the session
+# flag is set: 2026-11-26 a copy launched then and loginwindow kept the front).
+screen_locked() {
+  ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked && return 0
+  [[ "$(lsappinfo list | awk '/\(in front\)/{f=1} f && /pid = /{match($0,/pid = [0-9]+/); print substr($0,RSTART+6,RLENGTH-6); exit}')" == "$(pgrep -x loginwindow | head -1)" ]]
+}
 if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   locked=0
   while screen_locked; do

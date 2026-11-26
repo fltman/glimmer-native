@@ -26,7 +26,8 @@ if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   # As scripts/test-app.sh: a locked screen waited out, then nobody at the Mac for 90 s, both before the GUI lock is
   # taken, so neither wait holds up the other apps' runs.
   locked=0
-  while ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked; do
+  front_is_login() { [[ "$(lsappinfo list | awk '/\(in front\)/{f=1} f && /pid = /{match($0,/pid = [0-9]+/); print substr($0,RSTART+6,RLENGTH-6); exit}')" == "$(pgrep -x loginwindow | head -1)" ]]; }
+  while ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked || front_is_login; do
     (( locked >= ${GLIMMER_LOCKED_WAIT:-3600} )) && { echo "The screen stayed locked; the GUI lock was not taken."; exit 75; }
     sleep 10; locked=$(( locked + 10 ))
   done

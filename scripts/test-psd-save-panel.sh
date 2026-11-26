@@ -33,11 +33,11 @@ folder false >/dev/null
 curl -s --max-time 10 -o /dev/null -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/fixture" -d '{"name":"psdExport"}'
 sleep 6   # the sheet prepares the file
 check "the sheet's Save… is pressed" 'pressbutton "Save…"'
-sleep 2
-PANEL=$(sheet)
+PANEL=""
+for _ in {1..20}; do PANEL=$(sheet); [[ -n "$PANEL" ]] && break; sleep 0.5; done   # the panel's own process starts first
 check "Save… opens the save panel ($(echo "$PANEL" | head -1))" '[[ -n "$PANEL" ]]'
 check "the panel's Cancel is pressed" 'pressbutton Cancel'
-sleep 1
+for _ in {1..10}; do [[ -z "$(sheet)" ]] && break; sleep 0.5; done
 check "the panel is gone" '[[ -z "$(sheet)" ]]'
 # 2. The sheet writes the file: the Debug export folder answers for the panel.
 OUT=$(folder true | python3 -c 'import sys,json;print(json.load(sys.stdin)["folder"])')
