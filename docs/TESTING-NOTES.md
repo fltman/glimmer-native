@@ -452,7 +452,7 @@ Looked at as pictures (the OM-5 run): the sheet after the drag and the grey-poin
 
 **One failure not explained.** In one of three runs with the Fujifilm file (load average 24 to 32), Develop had not closed the sheet after 60 s; the app was still running, nothing crashed. The two other runs took 14 s. An earlier run of the same file did not open within 120 s at load 32. Whether those were only the load or something that can stick is not known; it has to be watched for when the Mac is quiet.
 
-Still before the switch: Anders's look at the developed pictures; the RAW's size in the document's size estimate; the agent API; the evaluation with the new operation.
+Still before the switch: Anders's look at the developed pictures; the RAW's size in the document's size estimate; the agent API; the evaluation with the new operation. (Decided the same day: Anders looked at the pictures and said yes, and the switch is on, dac5502; the size estimate and the agent API were built, 6ce16e6.)
 
 ## The glow behind the icon breathes (2026-11-16)
 
@@ -528,7 +528,7 @@ The series' rule after `develop_raw` passed over "brightness". `StepParameters` 
 
 Evaluation after the change (qwen3:8b through Ollama, the same 18 scored cases, under the GUI lock and the model lock): **18 of 18**, median 2.5 s, slowest 26.2 s; the known gap still 0 of 1 (as before: it answers "not free", which is right, in words the crude judge does not accept). No plan was held back for a parameter of the model's own invention. Ollama had nothing loaded afterwards. The three RAW requests were not part of it.
 
-The small "Developing <name>…" window shown while a RAW file opens was looked at as a picture (the Fujifilm file): title, spinner and the whole line, nothing cut; the accessibility read gives the same line. `scripts/window-shot.swift` now also takes floating panels, which it had been leaving out. With that, what holds GLIMMER_RAW is Anders's look at the developed pictures.
+The small "Developing <name>…" window shown while a RAW file opens was looked at as a picture (the Fujifilm file): title, spinner and the whole line, nothing cut; the accessibility read gives the same line. `scripts/window-shot.swift` now also takes floating panels, which it had been leaving out. With that, what holds GLIMMER_RAW is Anders's look at the developed pictures. (He looked and said yes that evening: dac5502.)
 
 ### What is refused is also published (SIBLINGS.md §3, 2026-11-16)
 

@@ -64,6 +64,19 @@ Kept in plain words; the internal pattern numbers are left out.
 - **Fill** without a selection stops at the edge of the canvas. It used to reach a little past it, so making the
   canvas bigger afterwards showed a stripe of the fill. A fill of the whole layer also takes almost no memory.
 
+## Photoshop files (waits on Anders's test round)
+
+- **Layer effects** in a Photoshop file come in as Glimmer's own layer styles, which you can edit: drop and inner
+  shadows, outer glows, strokes and color overlays. Glimmer draws them its own way, so they can look slightly
+  different; the Import Report says how close the picture is. Bevel and emboss, satin, inner glow, and gradient and
+  pattern overlays are left out, and the report names them.
+
+## RAW (waits on Anders's test round)
+
+- The small window shown while a RAW file is developed has a **Stop** button (or Esc), and then nothing opens. If you
+  open another RAW file at once, it waits until the stopped one has finished, so two large files are never developed
+  at the same time.
+
 ## Accessibility
 
 - Every number field has a name for VoiceOver, the Layers panel's Opacity included.
@@ -111,6 +124,9 @@ Kept in plain words; the internal pattern numbers are left out.
 - **Svenska och tillgänglighet.** "Ångra nytt lager" som i Apples svenska, och alla sifferfält har namn för VoiceOver.
 - **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning, fönstren och lagerstilarna håller
   mindre, och Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
+- **Photoshop-filer** (väntar på Anders provrunda): lagereffekter (skuggor, yttre glöd, kontur och färgöverlägg) blir
+  Glimmers egna lagerstilar, som går att ändra.
+- **RAW** (väntar på Anders provrunda): fönstret som visas medan en RAW-fil framkallas har en Stoppa-knapp.
 - **Fyllning** utan markering slutar vid bildytans kant. Förut nådde den lite utanför, så en större bildyta efteråt
   visade en rand av fyllningen.
 - **Drömmer** är ett nytt syskon: redigera en bild åt Drömmer och spara tillbaka med ⌘S.
