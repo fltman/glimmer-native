@@ -160,6 +160,7 @@ public enum StepParameters {
         case (3, "documents", "image", _): ["format", "maxSide"]
         case (3, "documents", "layers", "POST"): ["fit", "x", "y", "smartObject", "name"]
         case (2, "debug", "raw", _): ["name"]
+        case (2, "debug", "memory", "GET"): ["tiles"]   // ?tiles=1: also count empty and one-colour tiles (Debug builds)
         default: []
         }
     }

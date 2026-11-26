@@ -100,6 +100,7 @@ import GlimmerCore
         #expect(StepParameters.queryParameters(path: ["documents", "abc", "image"], method: "GET") == ["format", "maxSide"])
         #expect(StepParameters.queryParameters(path: ["documents", "abc", "layers"], method: "POST") == ["fit", "x", "y", "smartObject", "name"])
         #expect(StepParameters.queryParameters(path: ["documents", "abc", "steps"], method: "POST").isEmpty)
+        #expect(StepParameters.queryParameters(path: ["debug", "memory"], method: "GET") == ["tiles"], "the Debug memory report's tile counts")
         #expect(StepParameters.strayMessage(["fit", "scale"], allowed: ["fit", "x"], what: "POST /x") == "POST /x has no parameter named scale. It has: fit, x.")
         #expect(StepParameters.strayMessage(["fit"], allowed: ["fit", "x"], what: "POST /x") == nil)
         #expect(StepParameters.strayMessage(["a"], allowed: [], what: "Undo") == "Undo has no parameter named a. It takes none.")
