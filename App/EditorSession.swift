@@ -393,8 +393,7 @@ final class EditorSession {
             try? await Task.sleep(for: .milliseconds(delay + (pixels > 36_000_000 ? 1200 : 0)))
             guard !Task.isCancelled else { return }
             let image = await Task.detached(priority: .utility) { () -> CGImage? in
-                guard let full = try? ImageExporter.flattenedSRGB(snapshot, context: metal) else { return nil }
-                return Self.downscaled(full, maxSide: 480)
+                try? ImageExporter.previewSRGB(snapshot, maxSide: 480, context: metal)
             }.value
             guard !Task.isCancelled, let self, let image else { return }
             self.navigatorImage = image

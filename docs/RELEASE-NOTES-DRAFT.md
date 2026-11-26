@@ -49,6 +49,8 @@ Kept in plain words; the internal pattern numbers are left out.
 
 - Pattern Fill, Rasterize Layer, Merge Group and the merges need less memory: they no longer keep a second
   copy of the whole layer while they work.
+- Autosaving a large document no longer builds a full-size picture for its Finder preview, and neither does
+  the Navigator.
 
 ## Accessibility
 

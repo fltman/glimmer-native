@@ -103,7 +103,7 @@ public final class DocumentCompositor {
     /// Released full-size textures kept for reuse (bounded so memory is returned).
     static let poolLimit = 96
 
-    private let context: MetalContext
+    let context: MetalContext
     private let pipelines: TilePipelines
     private let styles: LayerStyleRenderer
     private let smartRenderer: SmartObjectRenderer
@@ -118,6 +118,10 @@ public final class DocumentCompositor {
     var signaturesComputed = 0
     /// How many textures of its own (composite, reduced and scratch) the compositor has made (for tests).
     private(set) var texturesMade = 0
+    /// Of those, full-size composite tiles (for tests).
+    private(set) var fullTexturesMade = 0
+    /// The detail level of each tile kept rendered (for tests).
+    var cachedLevels: [Int] { cache.values.filter { $0.texture != nil }.map(\.level) }
     /// How many tiles the compositor keeps rendered (for tests).
     var cachedTileCount: Int { cache.count }
     private var cache: [TileCoord: Entry] = [:]
@@ -713,6 +717,7 @@ public final class DocumentCompositor {
             return nil
         }
         texturesMade += 1
+        fullTexturesMade += 1
         texture.label = "Composite tile"
         return texture
     }

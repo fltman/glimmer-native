@@ -131,6 +131,88 @@ public enum ImageExporter {
         try convert(flatten(state, context: context), options: ExportOptions(format: .png))
     }
 
+    /// A small composite as 8-bit straight sRGB, at most `maxSide` on its long side (Finder and QuickLook previews,
+    /// the Navigator). It composites the way a zoomed-out canvas does: tiles at full detail, kept only at the reduced
+    /// mip level the size needs, so a large document never has a full-size image or a texture per full tile at once.
+    /// Autosave did a full `flattenedSRGB` of the document for a 1600 px preview: on 8000×6000 about 1.1 GB of
+    /// textures and buffers, and a 48-megapixel colour conversion on the CPU (profile notes 2026-11-26).
+    public static func previewSRGB(_ state: DocumentState, maxSide: Int, context: MetalContext) throws -> CGImage {
+        try previewSRGB(state, maxSide: maxSide, using: DocumentCompositor(context: context))
+    }
+
+    /// The detail level for a preview: the most reduction that still leaves at least `maxSide` pixels, so the last
+    /// step down (on the CPU) is less than 2×.
+    static func previewLevel(longSide: Int, maxSide: Int) -> Int {
+        guard maxSide > 0, longSide > maxSide else { return 0 }
+        var level = 0
+        while level < 5, longSide >> (level + 1) >= maxSide { level += 1 }
+        return level
+    }
+
+    static func previewSRGB(_ state: DocumentState, maxSide: Int, using compositor: DocumentCompositor) throws -> CGImage {
+        let bounds = state.bounds
+        guard !bounds.isEmpty, maxSide > 0 else { throw RenderError.resourceCreationFailed("empty preview") }
+        let level = previewLevel(longSide: max(bounds.width, bounds.height), maxSide: maxSide)
+        let scale = 1 << level
+        let width = (bounds.width + scale - 1) / scale, height = (bounds.height + scale - 1) / scale
+        let bytesPerRow = width * TileGeometry.bytesPerPixel
+        let context = compositor.context
+        guard let buffer = context.device.makeBuffer(length: bytesPerRow * height, options: .storageModeShared) else {
+            throw RenderError.resourceCreationFailed("preview buffer")
+        }
+        memset(buffer.contents(), 0, buffer.length)
+        let coords = bounds.tileCoords
+        for batch in stride(from: 0, to: coords.count, by: 64) {
+            let slice = Array(coords[batch..<min(batch + 64, coords.count)])
+            guard let cb = context.commandQueue.makeCommandBuffer() else { continue }
+            compositor.update(state, coords: slice, detailLevel: level, commandBuffer: cb)
+            if let blit = cb.makeBlitCommandEncoder() {
+                for coord in slice {
+                    // Level 0 of a reduced texture is the tile at 1/scale (composited at full detail, mipped down). Without
+                    // memory for the reduced copy the tile stays full-size, mipped: its level `level` is the same pixels.
+                    guard let texture = compositor.texture(at: coord) else { continue }
+                    let sourceLevel = texture.width == TileGeometry.size >> level ? 0 : level
+                    guard texture.width >> sourceLevel == TileGeometry.size >> level, sourceLevel < texture.mipmapLevelCount else { continue }
+                    let part = coord.rect.intersection(bounds)
+                    let x0 = part.x / scale, y0 = part.y / scale
+                    let x1 = min(width, (part.maxX + scale - 1) / scale), y1 = min(height, (part.maxY + scale - 1) / scale)
+                    guard x1 > x0, y1 > y0 else { continue }
+                    let src = MTLOrigin(x: x0 - coord.rect.x / scale, y: y0 - coord.rect.y / scale, z: 0)
+                    blit.copy(from: texture, sourceSlice: 0, sourceLevel: sourceLevel, sourceOrigin: src,
+                              sourceSize: MTLSize(width: x1 - x0, height: y1 - y0, depth: 1),
+                              to: buffer, destinationOffset: y0 * bytesPerRow + x0 * TileGeometry.bytesPerPixel,
+                              destinationBytesPerRow: bytesPerRow, destinationBytesPerImage: bytesPerRow * height)
+                }
+                blit.endEncoding()
+            }
+            cb.commit()
+            cb.waitUntilCompleted()
+        }
+        let data = Data(bytesNoCopy: buffer.contents(), count: buffer.length, deallocator: .custom { _, _ in _ = buffer })
+        guard let provider = CGDataProvider(data: data as CFData),
+              let reduced = CGImage(
+                width: width, height: height, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: bytesPerRow,
+                space: ImageImporter.workingColorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.floatComponents.rawValue
+                    | CGBitmapInfo.byteOrder16Little.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { throw RenderError.resourceCreationFailed("preview image") }
+        let srgb = try convert(reduced, options: ExportOptions(format: .png))
+        // The last step down, under 2×, with Core Graphics.
+        let fit = Double(maxSide) / Double(max(width, height))
+        guard fit < 1 else { return srgb }
+        let w = max(1, Int((Double(width) * fit).rounded())), h = max(1, Int((Double(height) * fit).rounded()))
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw RenderError.resourceCreationFailed("preview context")
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(srgb, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let out = ctx.makeImage() else { throw RenderError.resourceCreationFailed("preview image") }
+        return out
+    }
+
     /// One layer on its own (normal blending, full opacity, no mask) over the document bounds.
     public static func layerImageSRGB(_ layer: Layer, in state: DocumentState, context: MetalContext) throws -> CGImage {
         var solo = layer

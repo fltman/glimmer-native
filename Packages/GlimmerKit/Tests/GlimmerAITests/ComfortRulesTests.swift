@@ -466,4 +466,12 @@ import Testing
         #expect(try Self.source("DocumentOpener.swift").contains("!$0.ai.paidResultsOutsideDocument.isEmpty"), "quitting asks too")
         #expect(try Self.source("AIController.swift").contains("jobs[i].resultLayerIDs.insert(copy.id)"), "Add Again counts as in the image")
     }
+
+    /// Autosave's Finder and QuickLook previews and the Navigator get a small composite (ImageExporter.previewSRGB),
+    /// never a full-size flatten scaled down afterwards: on 8000×6000 that flatten took about a gigabyte (2026-11-26).
+    @Test func previewsAreCompositedSmall() throws {
+        let document = try Self.source("GlimmerDocument.swift")
+        #expect(document.contains("ImageExporter.previewSRGB(state, maxSide: 1600") && !document.contains("let full = try? ImageExporter.flattenedSRGB(state"), "autosave's previews")
+        #expect(try Self.source("EditorSession.swift").contains("ImageExporter.previewSRGB(snapshot, maxSide: 480"), "the Navigator")
+    }
 }

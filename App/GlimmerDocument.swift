@@ -165,8 +165,9 @@ final class GlimmerDocument: Document {
 
     /// PNG thumbnail (512 px) and preview (1600 px) for Finder and QuickLook.
     nonisolated static func quickLookImages(_ state: DocumentState) -> (thumbnail: Data, preview: Data)? {
-        guard let metal = MetalContext.shared, let full = try? ImageExporter.flattenedSRGB(state, context: metal),
-              let preview = EditorSession.downscaled(full, maxSide: 1600),
+        // Composited small (ImageExporter.previewSRGB): a full-size flatten here cost an autosave of a big document
+        // about a gigabyte of memory, while a step may be running beside it.
+        guard let metal = MetalContext.shared, let preview = try? ImageExporter.previewSRGB(state, maxSide: 1600, context: metal),
               let thumb = EditorSession.downscaled(preview, maxSide: 512) else { return nil }
         func png(_ image: CGImage) -> Data? {
             let data = NSMutableData()
