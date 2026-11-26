@@ -29,15 +29,30 @@ if [[ -z "$TOOLS" ]]; then
   done
 fi
 LOCKER="$TOOLS/with-gui-lock.sh"
+IDLE="$TOOLS/user-idle.sh"
+# Nobody at the Mac for 90 s before the copy starts (it comes to the front). Waited for first without the GUI lock, so
+# a wait for the Mac to be free never holds up the other apps' runs (2026-11-26: an Allocations run sat under the
+# lock waiting for idle while two siblings queued); then checked again under the lock, briefly.
+idle_for() {   # idle_for <seconds>: 0 once nobody has touched the Mac for 90 s, 1 if that didn't happen within <seconds>
+  [[ -x "$IDLE" ]] || return 0
+  local waited=0
+  until "$IDLE" --atleast 90 >/dev/null 2>&1; do
+    (( waited >= $1 )) && return 1
+    sleep 5; waited=$(( waited + 5 ))
+  done
+  (( waited > 0 )) && echo "▸ waited ${waited} s for an idle Mac"
+  return 0
+}
 if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
+  idle_for "${GLIMMER_IDLE_WAIT:-600}" || { echo "The Mac was in use for ${GLIMMER_IDLE_WAIT:-600} s; the GUI lock was not taken."; exit 75; }
   [[ -n "$TOOLS" && -x "$LOCKER" ]] || { echo "Can't find with-gui-lock.sh: set THE_APPS_TOOLS to the-apps/tools."; exit 1; }
   # Inside the lock, under the series' supervisor: a time limit (GLIMMER_TEST_LIMIT seconds,
   # default 1800), and it ends when whoever started this script is gone, so a stopped agent
   # can't leave the app running on screen. The trap below then stops the test copy by its pid.
   SUPERVISOR="$TOOLS/run-supervised.sh"
   [[ -x "$SUPERVISOR" ]] || { echo "Can't find run-supervised.sh in $TOOLS."; exit 1; }
-  # The supervisor's limit covers the wait for an idle Mac too; the copy's own life is limited below (GLIMMER_TEST_LIMIT).
-  exec "$LOCKER" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$SUPERVISOR" --timeout $(( ${GLIMMER_TEST_LIMIT:-1800} + ${GLIMMER_IDLE_WAIT:-600} + 30 )) --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
+  # The supervisor's limit covers the short idle check under the lock too; the copy's own life is limited below (GLIMMER_TEST_LIMIT).
+  exec "$LOCKER" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$SUPERVISOR" --timeout $(( ${GLIMMER_TEST_LIMIT:-1800} + ${GLIMMER_IDLE_UNDER_LOCK:-30} + 30 )) --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
 fi
 [[ "$(cat /tmp/gui-test.lock/owner 2>/dev/null)" == glimmer ]] || { echo "Not holding the GUI lock; not starting."; exit 75; }
 
@@ -65,17 +80,9 @@ fi
 [[ "${GLIMMER_ARGS:-}" == *"-AppleLanguages"* ]] || GLIMMER_ARGS="-AppleLanguages (en) ${GLIMMER_ARGS:-}"
 # No link journal: a test copy must not open what another run left waiting (the journal has its own test, test-linked-restart.sh).
 [[ "${GLIMMER_ARGS:-}" == *"-linkJournal"* ]] || GLIMMER_ARGS="-linkJournal NONE ${GLIMMER_ARGS:-}"
-# Nobody at the Mac for 90 s before the copy starts (it comes to the front): waited for here, under the GUI lock and
-# before the copy runs, so the wait never eats into the copy's time. Given up after GLIMMER_IDLE_WAIT seconds.
-IDLE="$TOOLS/user-idle.sh"
-if [[ -x "$IDLE" ]]; then
-  waited=0
-  until "$IDLE" --atleast 90 >/dev/null 2>&1; do
-    (( waited >= ${GLIMMER_IDLE_WAIT:-600} )) && { echo "The Mac was in use for ${GLIMMER_IDLE_WAIT:-600} s; the test copy was not started."; exit 75; }
-    sleep 5; waited=$(( waited + 5 ))
-  done
-  (( waited > 0 )) && echo "▸ waited ${waited} s for an idle Mac"
-fi
+# Idle again now that the lock is held (the wait for the lock may have been long): GLIMMER_IDLE_UNDER_LOCK seconds at
+# most, default 30, and then the lock goes back (exit 75) instead of being held while someone works.
+idle_for "${GLIMMER_IDLE_UNDER_LOCK:-30}" || { echo "Someone is using the Mac; the GUI lock is given back and the test copy was not started."; exit 75; }
 env $KEYENV open -n "$APP" --args -skipWelcome -skipAgentSplash -quiet YES -ai.noKeychain YES -ApplePersistenceIgnoreState YES ${=GLIMMER_ARGS:-}
 PORT=""
 for _ in {1..80}; do
