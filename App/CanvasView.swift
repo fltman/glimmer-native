@@ -114,6 +114,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         self.renderer = metal.flatMap { try? CanvasRenderer(context: $0) }
         // One limit on tiles out of view, shared by every open canvas (TileBudget).
         self.compositor = metal.flatMap { try? DocumentCompositor(context: $0, budget: .shared) }
+        compositor?.trimsIdlePool = true   // half the spare textures go after 30 s unused
         super.init(frame: .zero)
         NotificationCenter.default.addObserver(forName: .glimmerPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsRender() }

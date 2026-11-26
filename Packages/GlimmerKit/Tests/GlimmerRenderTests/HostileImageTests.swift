@@ -159,7 +159,7 @@ enum HostileFiles {
 }
 
 @Suite struct HostileImageTests {
-    private static func megabytes() -> Double {
+    static func megabytes() -> Double {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let ok = withUnsafeMutablePointer(to: &info) {
@@ -169,7 +169,7 @@ enum HostileFiles {
     }
 
     /// Opens `data` the way every path into Glimmer does. Returns what happened.
-    private static func open(_ data: Data) -> String {
+    static func open(_ data: Data) -> String {
         do {
             let image = try ImageImporter.image(from: data)
             guard image.width >= 1, image.height >= 1, image.width * image.height <= ImageImporter.maxPixels else {
@@ -193,7 +193,6 @@ enum HostileFiles {
     @Test func brokenFilesAreRefusedOrOpenedButNeverCrashHangOrBalloon() throws {
         let files = try HostileFiles.hostile()
         #expect(files.count > 80)
-        let before = Self.megabytes()
         var slow: [String] = [], odd: [String] = []
         for (name, data) in files {
             let start = Date()
@@ -208,7 +207,7 @@ enum HostileFiles {
         }
         #expect(slow.isEmpty, "\(slow)")
         #expect(odd.isEmpty, "\(odd)")
-        #expect(Self.megabytes() - before < 600, "memory stays bounded over \(files.count) hostile files")
+        // That memory stays bounded: HostileImageMemoryAloneTests, in a process of its own.
     }
 
     @Test func wholeFilesWithSomethingAppendedStillOpen() throws {
@@ -238,12 +237,11 @@ enum HostileFiles {
         // 30 000 × 30 000 pixels in a file of about 100 kB; as RGBA it would take 3.6 GB.
         let bomb = HostileFiles.pngBomb(side: 30_000)
         #expect(bomb.count < 2_000_000, "\(bomb.count) bytes")
-        let before = Self.megabytes()
         let start = Date()
         let result = Self.open(bomb)
         #expect(result.hasPrefix("refused: The image is too large (30000 × 30000"), "\(result)")
         #expect(Date().timeIntervalSince(start) < 2)
-        #expect(Self.megabytes() - before < 200)
+        // That it takes no memory: HostileImageMemoryAloneTests.
     }
 
     @Test func aLargeButAllowedPictureStillOpens() throws {
@@ -276,5 +274,25 @@ extension HostileFiles {
         compress2(&out, &bound, &raw, UInt(raw.count), Z_BEST_SPEED)
         let ihdr = be32(UInt32(width)) + be32(UInt32(height)) + [1, 0, 0, 0, 0]
         return Data(pngSignature + pngChunk("IHDR", ihdr) + pngChunk("IDAT", Array(out.prefix(Int(bound)))) + pngChunk("IEND", []))
+    }
+}
+
+/// The hostile files' memory checks, in a test process of their own (scripts/commit-checked.sh runs the suites named
+/// …AloneTests by themselves, after the others): they measure the whole process's footprint, so suites running beside
+/// them, such as a 96-megapixel picture opened or a styled document composited, counted too and failed them for
+/// nothing (2026-11-26).
+@Suite(.serialized) struct HostileImageMemoryAloneTests {
+    @Test func brokenFilesNeverBalloon() throws {
+        let files = try HostileFiles.hostile()
+        let before = HostileImageTests.megabytes()
+        for (_, data) in files { _ = HostileImageTests.open(data) }
+        #expect(HostileImageTests.megabytes() - before < 600, "memory stays bounded over \(files.count) hostile files")
+    }
+
+    @Test func aDecompressionBombTakesNoMemory() {
+        let bomb = HostileFiles.pngBomb(side: 30_000)
+        let before = HostileImageTests.megabytes()
+        _ = HostileImageTests.open(bomb)
+        #expect(HostileImageTests.megabytes() - before < 200)
     }
 }

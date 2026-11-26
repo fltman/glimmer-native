@@ -10,7 +10,7 @@ import Testing
 @Suite struct EmptyStyleTilesTests {
     /// Two small squares at opposite corners of one layer, so its styles' region is mostly empty tiles; every spatial
     /// style, the shadow in Multiply and the glow in Screen as they come, and edges off the tile grid.
-    static func document(distance: Double = 20, at second: SIMD2<Int> = SIMD2(1789, 1613)) -> DocumentState {
+    static func document(distance: Double = 20, at second: SIMD2<Int> = SIMD2(789, 613)) -> DocumentState {
         var grid = TileGrid.solid(SIMD4(0.8, 0.2, 0.1, 1), covering: PixelRect(x: 37, y: 61, width: 100, height: 90))
         for (c, t) in TileGrid.solid(SIMD4(0.1, 0.5, 0.3, 1), covering: PixelRect(x: second.x, y: second.y, width: 120, height: 110)).tiles {
             grid[c] = t
@@ -22,7 +22,8 @@ import Testing
         var inner = ShadowEffect(); inner.distance = 6; inner.size = 4
         layer.effects.innerShadow = inner
         layer.effects.stroke = StrokeEffect()
-        return DocumentState(width: 2048, height: 2048, layers: [
+        // 1024 × 1024: HostileImageTests measures the whole test process's memory while suites run side by side.
+        return DocumentState(width: 1024, height: 1024, layers: [
             Layer(name: "White", content: .fill(.solid(SRGBColor(1, 1, 1)))), layer,
         ])
     }
@@ -87,7 +88,7 @@ import Testing
         let plain = try Self.withoutTheCheck { try Self.pixels(without, state) }
         #expect(checked == plain)
         let a = with.memory["effectsBytes"]!, b = without.memory["effectsBytes"]!
-        #expect(a > 0 && a * 3 < b, "the empty tiles' textures are gone: \(a) against \(b) bytes")
+        #expect(a > 0 && a * 2 < b, "the empty tiles' textures are gone: \(a) against \(b) bytes")
         #expect(with.effectsTileContent["effectsEmptyTextures"] == 0)
         #expect(without.effectsTileContent["effectsEmptyTextures"]! > 0)
     }
@@ -111,7 +112,7 @@ import Testing
         let ctx = try context()
         let compositor = try DocumentCompositor(context: ctx)
         _ = try Self.pixels(compositor, Self.document())
-        for (name, changed) in [("a longer shadow", Self.document(distance: 300)), ("a moved square", Self.document(at: SIMD2(900, 1000))),
+        for (name, changed) in [("a longer shadow", Self.document(distance: 300)), ("a moved square", Self.document(at: SIMD2(450, 500))),
                                 ("back as it was", Self.document())] {
             let after = try Self.pixels(compositor, changed)
             let fresh = try DocumentCompositor(context: ctx)

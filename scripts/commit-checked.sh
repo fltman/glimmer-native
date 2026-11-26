@@ -26,9 +26,17 @@ run() {   # run <name> <command…>
 # scripts/test-performance.sh is where they are real assertions (before a release, and after
 # any change to the renderer or the compositor). The limits themselves are not loosened.
 TIMED="PerformanceTests"
+# Suites named …AloneTests measure the whole process (its memory footprint): beside other suites they count what those
+# allocate and fail for nothing (HostileImageTests, 2026-11-26). They run after the others, in a process of their own,
+# and decide the commit like any test.
+ALONE="AloneTests"
 tests() {
-  swift test --package-path Packages/GlimmerKit --skip "$TIMED" 2>&1 | tee "$LOGS/tests-full.log" | grep -E "error:|✘|Test run with"
+  swift test --package-path Packages/GlimmerKit --skip "$TIMED" --skip "$ALONE" 2>&1 | tee "$LOGS/tests-full.log" | grep -E "error:|✘|Test run with"
   ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/tests-full.log" && [[ $(grep -c "✔ Test run with" "$LOGS/tests-full.log") -ge 5 ]]
+}
+alone() {
+  swift test --package-path Packages/GlimmerKit --filter "$ALONE" 2>&1 | tee "$LOGS/alone-full.log" | grep -E "error:|✘|Test run with"
+  ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/alone-full.log" && grep -q "✔ Test run with [1-9]" "$LOGS/alone-full.log"
 }
 timed_tests() {
   if swift test --package-path Packages/GlimmerKit --filter "$TIMED" > "$LOGS/timed.log" 2>&1 && ! grep -q "recorded an issue" "$LOGS/timed.log"; then
@@ -74,6 +82,7 @@ run fetching scripts/check-fetching.sh
 run status scripts/check-status.py
 run manual scripts/check-manual.py
 run tests tests
+run alone alone
 timed_tests
 run project project
 run debug-build debug_build

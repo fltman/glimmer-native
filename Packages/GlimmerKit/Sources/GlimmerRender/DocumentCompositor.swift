@@ -138,6 +138,25 @@ public final class DocumentCompositor {
     var cachedTileCount: Int { cache.count }
     private var cache: [TileCoord: Entry] = [:]
     private var pool: [MTLTexture] = []
+    /// How many spare textures the pool holds (for tests).
+    var poolCount: Int { pool.count }
+
+    /// Whether the pool is halved once it has gone unused for `poolIdleSeconds` (the canvas's compositor; one that
+    /// exports or rasterizes lives too briefly to need it). A one-shot check, armed by the first use after a trim
+    /// and moved on by later uses when it comes due: no timer runs while the pool is unused and trimmed, so many
+    /// open documents wake nothing (2026-11-26).
+    public var trimsIdlePool = false
+    static let poolIdleSeconds = 30.0
+    /// The clock and the one-shot scheduler, replaced in tests.
+    var now: () -> Double = { ProcessInfo.processInfo.systemUptime }
+    var schedule: (_ after: Double, _ body: @escaping @Sendable () -> Void) -> Void = { after, body in
+        DispatchQueue.main.asyncAfter(deadline: .now() + after, execute: body)
+    }
+    /// The compositor, carried to the main queue's check: a canvas's compositor is used on the main thread only.
+    private struct MainThreadRef: @unchecked Sendable { weak var compositor: DocumentCompositor? }
+    private var poolLastUse = 0.0
+    /// Whether a check is waiting to come due.
+    private(set) var poolCheckArmed = false
     private var scratch: [MTLTexture] = []
 
     private var effectsCache: [UUID: (key: Int, value: LayerStyleRenderer.Rendered)] = [:]
@@ -476,6 +495,38 @@ public final class DocumentCompositor {
     private func recycle(_ texture: MTLTexture) {
         guard texture.width == TileGeometry.size, pool.count < Self.poolLimit else { return }
         pool.append(texture)
+        notePoolUse()
+    }
+
+    private func notePoolUse() {
+        guard trimsIdlePool else { return }
+        poolLastUse = now()
+        guard !poolCheckArmed else { return }
+        poolCheckArmed = true
+        let ref = MainThreadRef(compositor: self)
+        schedule(Self.poolIdleSeconds) { ref.compositor?.poolCheckComesDue() }
+    }
+
+    /// Used since it was armed: armed again for the rest of the 30 s. Unused: the pool is halved, and nothing is armed
+    /// until it is used again.
+    private func poolCheckComesDue() {
+        let idle = now() - poolLastUse
+        if idle < Self.poolIdleSeconds {
+            let ref = MainThreadRef(compositor: self)
+            schedule(Self.poolIdleSeconds - idle) { ref.compositor?.poolCheckComesDue() }
+            return
+        }
+        poolCheckArmed = false
+        trimPool()
+    }
+
+    /// Halves the pool of spare textures (the newest go); returns the bytes given back.
+    @discardableResult
+    func trimPool() -> Int {
+        let gone = pool.count / 2
+        let bytes = pool.suffix(gone).reduce(0) { $0 + $1.allocatedSize }
+        pool.removeLast(gone)
+        return bytes
     }
 
     /// Detail level for a view showing `zoom` device pixels per document pixel.
@@ -727,7 +778,7 @@ public final class DocumentCompositor {
     /// Nil when there is no memory for it: the tile keeps what it showed, and the shortage is
     /// noted (`GraphicsMemory`). Drawing the screen never ends the app.
     private func makeCompositeTexture() -> MTLTexture? {
-        if let reused = pool.popLast() { return reused }
+        if let reused = pool.popLast() { notePoolUse(); return reused }
         let d = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: TileGeometry.pixelFormat,
             width: TileGeometry.size, height: TileGeometry.size, mipmapped: true)
