@@ -503,4 +503,11 @@ import Testing
         let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
         #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the simulation route is in a Debug-only block")
     }
+
+    /// Every canvas shares one limit on composite tiles out of view, and keeps what is in view (TileBudget).
+    @Test func canvasesShareOneTileBudget() throws {
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("DocumentCompositor(context: $0, budget: .shared)"))
+        #expect(canvas.contains("compositor.keep(DocumentCompositor.withRing(tiles))"))
+    }
 }

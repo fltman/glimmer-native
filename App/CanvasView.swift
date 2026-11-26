@@ -112,7 +112,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         self.session = session
         let metal = MetalContext.shared
         self.renderer = metal.flatMap { try? CanvasRenderer(context: $0) }
-        self.compositor = metal.flatMap { try? DocumentCompositor(context: $0) }
+        // One limit on tiles out of view, shared by every open canvas (TileBudget).
+        self.compositor = metal.flatMap { try? DocumentCompositor(context: $0, budget: .shared) }
         super.init(frame: .zero)
         NotificationCenter.default.addObserver(forName: .glimmerPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsRender() }
@@ -494,6 +495,8 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         let more = compositor.update(state, overrides: session.overrides, coords: tiles, budget: 96,
                                      detailLevel: DocumentCompositor.detailLevel(forZoom: controller.zoom),
                                      commandBuffer: commandBuffer, revision: session.document.revision)
+        // The tiles in view and a ring around them stay; beyond them the shared budget evicts the least recently shown.
+        compositor.keep(DocumentCompositor.withRing(tiles))
         // An edit or this frame found no memory for a piece of the image (never seen in practice;
         // see GraphicsMemoryError). Said once per shortage, with what to do about it.
         if GraphicsMemory.takeShortage(), session.errorMessage == nil {

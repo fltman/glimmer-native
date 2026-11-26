@@ -57,6 +57,8 @@ Kept in plain words; the internal pattern numbers are left out.
 - When macOS says memory is short, Glimmer gives back what it can rebuild, such as parts of the picture out of
   view. Nothing you made is lost, and undo stays. Autosave also keeps less in memory: at most a thirty-second of
   the Mac's memory per document, and nothing while memory is short.
+- Open windows share one limit on the parts of the picture they keep out of view, so panning across a large
+  document no longer fills the memory.
 
 ## Accessibility
 

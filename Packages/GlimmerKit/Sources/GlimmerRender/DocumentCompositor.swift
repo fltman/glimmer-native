@@ -98,6 +98,18 @@ public final class DocumentCompositor {
         /// Mip level the texture starts at: 0 = full 256 px; k = 256 >> k px.
         /// Zoomed-out views keep only the level they show, which saves memory.
         var level = 0
+        /// The texture's size in memory (kept, so the shared budget can add it up every frame).
+        var bytes = 0
+        /// When an update last asked for this tile (`TileBudget`'s clock).
+        var lastUse = 0
+
+        init(signature: Int, texture: MTLTexture?, level: Int = 0, lastUse: Int = 0) {
+            self.signature = signature
+            self.texture = texture
+            self.level = level
+            self.bytes = texture?.allocatedSize ?? 0
+            self.lastUse = lastUse
+        }
     }
 
     /// Released full-size textures kept for reuse (bounded so memory is returned).
@@ -133,12 +145,19 @@ public final class DocumentCompositor {
     private var featherCache: [UUID: (key: Int, value: TileGrid)] = [:]
     private var textCache: [UUID: (key: Int, value: TileGrid)] = [:]
 
-    public init(context: MetalContext) throws {
+    /// The canvases' shared limit on tiles out of view (nil: no limit, as for rasterizing and exporting).
+    private let budget: TileBudget?
+    /// Tiles the budget never evicts: those in view and a ring around them (`keep`).
+    private var kept: Set<TileCoord> = []
+
+    public init(context: MetalContext, budget: TileBudget? = nil) throws {
         self.context = context
+        self.budget = budget
         self.pipelines = try context.tilePipelines()
         self.styles = LayerStyleRenderer(pipelines: pipelines)
         self.smartRenderer = SmartObjectRenderer(pipelines: pipelines)
         self.featherRenderer = MaskFeatherRenderer(pipelines: pipelines)
+        budget?.register(self)
     }
 
     // MARK: Resolving the tree
@@ -377,8 +396,10 @@ public final class DocumentCompositor {
         var done = 0
         var remaining = false
         var mipTargets: [MTLTexture] = []
+        let now = self.budget?.tick() ?? 0   // the shared tile budget, not the parameter
 
         for coord in coords {
+            cache[coord]?.lastUse = now
             if verifiedRevision != nil, verified.contains(coord) { continue }
             signaturesComputed += 1
             var h = Hasher()
@@ -401,7 +422,7 @@ public final class DocumentCompositor {
 
             guard visible else {
                 if let old = cache[coord]?.texture { recycle(old) }
-                cache[coord] = Entry(signature: sig, texture: nil)
+                cache[coord] = Entry(signature: sig, texture: nil, lastUse: now)
                 if verifiedRevision != nil { verified.insert(coord) }
                 continue
             }
@@ -409,7 +430,7 @@ public final class DocumentCompositor {
             guard let texture = reuse ?? makeCompositeTexture() else { continue }
             render(nodes, at: coord, into: texture, clear: true, gamma: gamma, commandBuffer: commandBuffer)
             mipTargets.append(texture)
-            cache[coord] = Entry(signature: sig, texture: texture)
+            cache[coord] = Entry(signature: sig, texture: texture, lastUse: now)
             if verifiedRevision != nil { verified.insert(coord) }
             if level > 0 { reductions.append((coord, texture)) }
         }
@@ -431,6 +452,7 @@ public final class DocumentCompositor {
                 if entry.level == 0 { recycle(full) }
                 entry.texture = small
                 entry.level = level
+                entry.bytes = small.allocatedSize
                 cache[coord] = entry
             }
             blit.endEncoding()
@@ -736,6 +758,39 @@ public final class DocumentCompositor {
         texturesMade += 1
         texture.label = "Group tile"
         return texture
+    }
+
+    // MARK: The shared budget
+
+    /// The canvas, after each update: `coords` (the tiles in view and a ring around them) are never evicted; then
+    /// the shared budget is kept across all canvases (`TileBudget`).
+    public func keep(_ coords: Set<TileCoord>) {
+        kept = coords
+        budget?.enforce()
+    }
+
+    /// `coords` and the tiles around them (a pan's next step is ready, and never evicted).
+    public static func withRing(_ coords: [TileCoord]) -> Set<TileCoord> {
+        var all = Set(coords)
+        for c in coords { for dy in -1...1 { for dx in -1...1 { all.insert(TileCoord(c.x + dx, c.y + dy)) } } }
+        return all
+    }
+
+    /// Bytes of the composite tiles the budget may evict (those not kept).
+    var evictableBytes: Int {
+        cache.reduce(0) { $0 + (kept.contains($1.key) ? 0 : $1.value.bytes) }
+    }
+
+    /// The tiles the budget may evict, with when they were last asked for.
+    func evictable() -> [(coord: TileCoord, lastUse: Int, bytes: Int)] {
+        cache.compactMap { kept.contains($0.key) || $0.value.texture == nil ? nil : ($0.key, $0.value.lastUse, $0.value.bytes) }
+    }
+
+    /// Drops one composite tile; it is composited again when it is next asked for. Never a kept one.
+    func evict(_ coord: TileCoord) {
+        guard !kept.contains(coord) else { return }
+        cache[coord] = nil
+        verified.remove(coord)
     }
 
     // MARK: Memory pressure
