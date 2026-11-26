@@ -495,6 +495,11 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         guard let renderer, let compositor, let metalLayer, bounds.width > 0, bounds.height > 0,
               let drawable = metalLayer.nextDrawable(),
               let commandBuffer = renderer.context.commandQueue.makeCommandBuffer() else { return }
+        #if DEBUG
+        // The measuring aid (GET /api/v1/debug/draw-times): one timestamp here, one write into a fixed ring at the end.
+        let drawBegan = DispatchTime.now().uptimeNanoseconds
+        defer { DrawTimes.shared.add(Double(DispatchTime.now().uptimeNanoseconds - drawBegan) / 1_000_000) }
+        #endif
         let state = session.document.state
         let tiles = controller.visibleTiles(in: state.bounds)
         compositor.purge(outside: state.bounds)

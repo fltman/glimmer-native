@@ -275,6 +275,13 @@ enum AgentRouter {
             if on { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
             EditorSession.debugExportFolder = on ? folder : nil
             return .json(["on": on, "folder": on ? folder.path as Any : NSNull()])
+        case ["api", "v1", "debug", "draw-times"]:
+            // How long the canvas's draw() took on the main thread, the last 600 times, in ms (debug builds only): GET
+            // gives count, maxMs, p95Ms and the list, oldest first; POST {"clear": true} starts afresh. Answered on
+            // the main actor, so a GET's own delay shows how long the main thread was busy. For the GUI rounds.
+            try only("GET", "POST")
+            if r.method == "POST" { DrawTimes.shared.clear(); return .json(["cleared": true]) }
+            return .json(DrawTimes.shared.report)
         case ["api", "v1", "debug", "save-panel"]:
             // The save panel an export presented, seen from inside this copy (debug builds only): GET says whether it is
             // up (from its presentation to its answer, as the app keeps it), with its title and suggested name; POST

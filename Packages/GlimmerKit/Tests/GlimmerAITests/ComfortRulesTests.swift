@@ -499,7 +499,7 @@ import Testing
             #expect(!body.contains(never), "memory pressure touches \(never)")
         }
         let server = try Self.source("AgentServer.swift")
-        for name in ["memory-pressure", "memory", "export-folder", "save-panel"] {   // the simulation, the report, exports without their panel, the panel seen from inside
+        for name in ["memory-pressure", "memory", "export-folder", "save-panel", "draw-times"] {   // the simulation, the report, exports without their panel, the panel seen from inside
             let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"\(name)\"]"))
             let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
             #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the route \(name) is in a Debug-only block")
@@ -510,7 +510,13 @@ import Testing
             #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")
         }
         let release = try String(contentsOf: SiteExportTests.repo.appending(path: "scripts/check-release-outside.sh"), encoding: .utf8)
-        #expect(release.contains("for route in fixture memory-pressure memory export-folder save-panel; do"), "the release check asks for the routes")
+        #expect(release.contains("for route in fixture memory-pressure memory export-folder save-panel draw-times; do"), "the release check asks for the routes")
+        let drawTimes = try Self.source("DrawTimes.swift")
+        #expect(drawTimes.hasPrefix("#if DEBUG\n") && drawTimes.hasSuffix("#endif\n"), "the draw-times aid is compiled only into Debug builds")
+        #expect(drawTimes.contains("private var ring = [Double](repeating: 0, count: kept)"), "a fixed ring: nothing allocated while drawing")
+        let timed = try #require(canvas.range(of: "defer { DrawTimes.shared.add("))
+        let timedStart = try #require(canvas.range(of: "#if DEBUG", options: .backwards, range: canvas.startIndex..<timed.lowerBound))
+        #expect(!canvas[timedStart.upperBound..<timed.lowerBound].contains("#endif"), "draw() is timed only in Debug builds")
         let at = try #require(session.range(of: "static var debugExportFolder: URL?"))
         let debugStart = try #require(session.range(of: "#if DEBUG", options: .backwards, range: session.startIndex..<at.lowerBound))
         #expect(!session[debugStart.upperBound..<at.lowerBound].contains("#endif"), "exports skip their panel only in Debug builds")
