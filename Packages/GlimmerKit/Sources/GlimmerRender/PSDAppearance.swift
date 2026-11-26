@@ -22,6 +22,72 @@ public enum PSDAppearance {
         return difference(a, b)
     }
 
+    /// The share of a text layer's area that may differ visibly from the file's own pixels of it before those
+    /// pixels are kept beside it (`settleText`). Set from the tests (PSDTextSettleTests): Glimmer's own rendering put
+    /// in a file compares at 0 %, and the same text 2 px off differs visibly over 21.7 % of the area.
+    public static let textThreshold = 0.03
+
+    /// Each layer that came in as editable text, drawn alone by Glimmer and compared with the file's own pixels of it
+    /// (2026-11-26). When its font is missing, or more than `textThreshold` of its area differs visibly, the file's
+    /// pixels are kept as a hidden layer right under it, named `asInFile(name)`, and the report says so. Documents
+    /// over `largestCompared` keep the file's pixels for every text layer without comparing.
+    public static func settleText(_ state: inout DocumentState, report: inout PSDImportReport, textPixels: [UUID: PSDImport.TextPixels],
+                                  context: MetalContext, threshold: Double = textThreshold, asInFile: (String) -> String) {
+        guard !textPixels.isEmpty else { return }
+        let measurable = state.width * state.height <= largestCompared
+        func visibleShare(_ text: Layer, _ pixels: TileGrid) -> Double? {
+            guard measurable, case .text(let t) = text.content else { return nil }
+            // The area both cover: the text's box and the file's pixels of it, inside the canvas.
+            var r = t.bounds
+            if let p = pixels.contentBounds(cache: TileBoundsCache()) {
+                let x0 = min(r.x, p.x), y0 = min(r.y, p.y)
+                r = PixelRect(x: x0, y: y0, width: max(r.maxX, p.maxX) - x0, height: max(r.maxY, p.maxY) - y0)
+            }
+            let region = r.intersection(state.bounds)
+            guard !region.isEmpty else { return nil }
+            var alone = text
+            alone.isVisible = true; alone.opacity = 1; alone.blendMode = .normal; alone.mask = nil; alone.effects = LayerEffects(); alone.isClipped = false
+            let file = Layer(name: "file", content: .raster(pixels))
+            func picture(_ layer: Layer) -> [UInt8]? {
+                let one = DocumentState(width: state.width, height: state.height, layers: [layer])
+                return (try? ImageExporter.flattenedSRGB(one, context: context)).flatMap(onWhite)
+            }
+            guard let a = picture(alone), let b = picture(file), a.count == b.count else { return nil }
+            var ca: [UInt8] = [], cb: [UInt8] = []
+            ca.reserveCapacity(region.width * region.height * 4); cb.reserveCapacity(region.width * region.height * 4)
+            for y in region.y..<region.maxY {
+                let start = (y * state.width + region.x) * 4, end = start + region.width * 4
+                ca.append(contentsOf: a[start..<end]); cb.append(contentsOf: b[start..<end])
+            }
+            return difference(ca, cb).shareVisible
+        }
+        func settle(_ layers: inout [Layer]) {
+            var i = 0
+            while i < layers.count {
+                if case .group(var g) = layers[i].content {
+                    settle(&g.children)
+                    layers[i].content = .group(g)
+                } else if let file = textPixels[layers[i].id] {
+                    let share = file.missingFont == nil ? visibleShare(layers[i], file.grid) : nil
+                    if file.missingFont != nil || share.map({ $0 > threshold }) ?? !measurable {
+                        var kept = Layer(name: asInFile(layers[i].name), isVisible: false, opacity: layers[i].opacity, blendMode: layers[i].blendMode,
+                                         isClipped: layers[i].isClipped, content: .raster(file.grid))
+                        kept.mask = layers[i].mask
+                        layers.insert(kept, at: i)   // under it: the list runs bottom to top
+                        i += 1
+                        let detail = share.map { String(format: "%.1f %%", $0 * 100) } ?? ""
+                        report.notes.append(.init(.textKeptAsInFile, layer: layers[i].name, detail: detail))
+                    }
+                }
+                i += 1
+            }
+        }
+        var layers = state.layers   // settle reads `state` while it changes the list
+        settle(&layers)
+        state.layers = layers
+        state.importReport = report
+    }
+
     /// The flattened picture as the file stores it: its colour planes, in the file's profile,
     /// taken as they are. A file with a transparent background stores this picture already laid
     /// on white, with the transparency in a further channel; a general image reader applies

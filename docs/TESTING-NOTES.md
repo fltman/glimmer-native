@@ -197,7 +197,7 @@ Reader and import are Glimmer's own code from Adobe's published specification. A
 - Appearance, measured against the flattened picture each generated file carries (mean per channel on 0…255, share of pixels off by more than 8): one opaque layer, 8 and 16 bit: 0.0 and 0; Multiply over a gradient: 0.04 and 0; a 50 % transparent layer: 0.06 and 0 with the document blending in gamma, 1.27 and 19 % if it blended in linear light. The gamma setting is what keeps the look. (Multiply alone does not show the difference: it is nearly the same in both.)
 - In the running app (`scripts/test-psd-import.sh`, the no-network copy): a file where everything comes through and one with text, a Levels layer and a Lighter Color layer in a group; the report sheet appears, is read through the accessibility API and has no unnamed controls; the answer of the agent API carries the same report; a damaged file is refused with a reason. For the second file the report says the picture differs from the file's (25 % of the pixels), because the Lighter Color layer is drawn as Normal.
 
-Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Not built yet: text as editable text; the contents of smart objects; vector masks on pixel layers; gradient and pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
+Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Text as editable text since 2026-11-26 (below). Not built yet: the contents of smart objects; vector masks on pixel layers; gradient and pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
 
 Photoshop import is behind a build switch, `GLIMMER_PSD` in `Config/Features.xcconfig`, NO for releases until a file saved by Photoshop itself has met the reader (the coordinator's decision, 2026-11-16). Debug builds have it. With NO the reader, the import, the report sheet and the menu item are not compiled in at all (checked in a Release build with `strings`: no "8BPS", no report text), and a Photoshop file opens as before, as the flattened picture macOS reads from it. The manual's section and the agent guide's line follow the switch (`Config/site-features.json`).
 
@@ -1096,4 +1096,19 @@ tiles changes.
   is exactly no tile). Only empty tiles are looked for; a one-colour branch waits for a document that needs it.
 - **Layers' own tiles:** 1,356 textures, 733 MB. None empty and none one colour, so nothing to gain there: 264
   tiles were solid already (`Tile.make` and the fill that stops at the canvas edge). Not built.
+
+## Photoshop text as editable text (2026-11-26)
+
+A type layer ('TySh') comes in as Glimmer's own text (`PSDText`, with `PSDEngineData` reading Photoshop's EngineData
+within bounds: 32 levels, 200,000 values, strings closed, numbers finite). Where Glimmer's text looks different from
+the file's own pixels of it, those pixels are kept as a hidden layer under it, "<name> (as in the file)"
+(`PSDAppearance.settleText`).
+
+- **The threshold:** the file's pixels are kept when more than 3 % of the area (the text's box and the file's pixels
+  of it) differs visibly (by more than 8 of 255 in a channel, over white), or when the font isn't on this Mac.
+  Measured in PSDTextSettleTests: Glimmer's own rendering put in a file compares at 0 %; the same text 2 px off at
+  21.7 %.
+- Tried only with files built byte by byte in the tests, and with Glimmer's own rendering as the file's pixels. Not
+  tried: a type layer written by Photoshop. Its EngineData may hold keys and layouts these tests don't, and Photoshop's
+  own setting of the text will differ from Glimmer's by more than these tests show.
 

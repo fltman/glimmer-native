@@ -12,6 +12,7 @@ public struct PSDImportReport: Sendable, Equatable, Codable {
         case blendModeBecameNormal, pixelsIncomplete, groupEndMissing, groupRecordMissing, layersNotRead
         case curvesMayDiffer, masksMerged
         case effectsNotInGlimmer, effectsDrawnOtherwise, effectsMoreThanOne
+        case textNotKept, textFontMissing, textKeptAsInFile
     }
 
     public struct Note: Sendable, Equatable, Codable {
@@ -71,6 +72,10 @@ extension PSDImportReport.Note {
         case .effectsNotRead: "Its layer effects (shadows, strokes, glows) were not read."
         case .effectsNotInGlimmer: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit."
         case .effectsDrawnOtherwise: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them."
+        case .textNotKept: "It is editable text now. Some of its settings (\(detail)) are not in Glimmer and were left out."
+        case .textFontMissing: "Its font \(detail) is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed."
+        case .textKeptAsInFile: detail.isEmpty ? "The file's own pixels of its text are kept as a hidden layer under it, since the font is missing."
+                                               : "Its text looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it."
         case .effectsMoreThanOne: "It used \(detail) more effects of a kind it already had. Glimmer keeps one of each kind: the first."
         case .vectorMaskNotRead: "Its vector mask was not read; the layer's pixels are shown whole."
         case .blendModeBecameNormal: "The blend mode \(detail) became Normal: Glimmer doesn't have it."

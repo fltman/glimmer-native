@@ -294,6 +294,49 @@ enum HostileFiles {
         #expect(try PSDImport.document(from: w.data()).state.layers.first?.effects.dropShadow?.distance == 12)
     }
 
+    /// A type layer's EngineData, damaged: cut short at many lengths, nested 40 deep, a string never closed, a
+    /// length past the block, a number too large for a Double, a font index past the font list, 300,000 values.
+    /// Each time the file opens at once and the layer comes in as pixels, with the "was text" note.
+    @Test func damagedTextEngineDataLeavesTheLayerAsPixels() throws {
+        typealias W = PSDTestWriter
+        let runs: [(length: Int, font: Int, size: Double, color: (Double, Double, Double), extra: String)] = [(3, 0, 20, (0, 0, 0), "")]
+        let good = W.engineData(text: "Hi\r", runs: runs, fonts: ["Helvetica"])
+        func with(_ text: String) -> Data { Data(text.utf8) }
+        var cases: [(String, Data)] = [
+            ("nested 40 deep", with(String(repeating: "<< /A ", count: 40) + "1" + String(repeating: " >>", count: 40))),
+            ("a string never closed", with("<< /EngineDict << /Editor << /Text (no end")),
+            ("a number too large", with("<< /EngineDict << /StyleRun << /RunArray [ << /StyleSheet << /StyleSheetData << /FontSize 1e400 >> >> >> ] >> >> >>")),
+            ("a font index past the list", W.engineData(text: "Hi\r", runs: [(3, 5, 20, (0, 0, 0), "")], fonts: ["Helvetica"])),
+            ("300,000 values", with("<< /A [ " + String(repeating: "1 ", count: 300_000) + "] >>")),
+        ]
+        for length in stride(from: 0, to: good.count, by: max(1, good.count / 29)) { cases.append(("cut at \(length)", good.prefix(length))) }
+        var blocks = cases.map { ($0.0, W.typeTool("Hi\r", engine: $0.1)) }
+        // EngineData whose own length runs past the block.
+        var long = W.typeTool("Hi\r", engine: good)
+        if let at = long.range(of: Data("tdta".utf8)) { long.replaceSubrange(at.upperBound..<(at.upperBound + 4), with: W.be32(UInt32(good.count + 100_000))) }
+        blocks.append(("a length past the block", long))
+        for (name, block) in blocks {
+            var w = W()
+            var layer = W.Layer(name: "Title", planes: [(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4]), (2, [1, 2, 3, 4])])
+            layer.extraBlocks = [("TySh", block)]
+            w.layers = [layer]
+            w.composite = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+            let start = Date()
+            let (state, report, pixels) = try PSDImport.documentWithTextPixels(from: w.data())
+            #expect(Date().timeIntervalSince(start) < 2, "\(name)")
+            let title = try #require(state.layers.first { $0.name == "Title" }, "\(name)")
+            if case .raster = title.content {} else { Issue.record("\(name): came in as \(title.content.kindName)") }
+            #expect(pixels.isEmpty && report.notes.contains { $0.kind == .wasText && $0.layer == "Title" }, "\(name)")
+        }
+        // The intact EngineData does come in as text: the cases above fail for their damage only.
+        var w = W()
+        var layer = W.Layer(name: "Title", planes: [(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4]), (2, [1, 2, 3, 4])])
+        layer.extraBlocks = [("TySh", W.typeTool("Hi\r", engine: good))]
+        w.layers = [layer]
+        w.composite = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+        #expect(try PSDImport.document(from: w.data()).state.layers.first?.content.kindName == "text")
+    }
+
     /// Writes the fixtures for the live API check when asked to.
     @Test func writesFixturesWhenAsked() throws {
         guard let dir = ProcessInfo.processInfo.environment["GLIMMER_FIXTURE_DIR"], !dir.isEmpty else { return }

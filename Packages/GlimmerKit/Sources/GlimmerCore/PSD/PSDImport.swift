@@ -29,18 +29,33 @@ public enum PSDImport {
     ]
     static let fills: [String: String] = ["SoCo": "solid color", "GdFl": "gradient", "PtFl": "pattern"]
 
+    /// The file's own pixels of a layer that came in as editable text, so the app can keep them beside it where
+    /// Glimmer's text looks different (PSDAppearance.settleText). `missingFont`: the font this Mac doesn't have.
+    public struct TextPixels: Sendable {
+        public var grid: TileGrid
+        public var missingFont: String?
+    }
+
     public static func document(from data: Data, limits: PSDFile.Limits = PSDFile.Limits()) throws -> (state: DocumentState, report: PSDImportReport) {
+        let made = try documentWithTextPixels(from: data, limits: limits)
+        return (made.state, made.report)
+    }
+
+    /// As `document(from:)`, with the file's own pixels of each layer that came in as text, by the layer's id.
+    public static func documentWithTextPixels(from data: Data, limits: PSDFile.Limits = PSDFile.Limits()) throws
+        -> (state: DocumentState, report: PSDImportReport, textPixels: [UUID: TextPixels]) {
         let header = try PSDFile.readHeader(data)
         var report = PSDImportReport(source: describe(header))
+        var textPixels: [UUID: TextPixels] = [:]
         let layered = (header.mode == .rgb || header.mode == .grayscale) && (header.depth == 8 || header.depth == 16)
         guard layered else {
-            return (try flattened(data, header: header, report: &report, why: true), report)
+            return (try flattened(data, header: header, report: &report, why: true), report, [:])
         }
         let file = try PSDFile(data, limits: limits)
         if PSDFile.hasFlattenedPicture(data) == false { report.fileHasNoPicture = true }
         report.layersInFile = file.layers.filter { $0.group != .end }.count
         guard !file.layers.isEmpty else {
-            return (try flattened(data, header: header, report: &report, why: false), report)
+            return (try flattened(data, header: header, report: &report, why: false), report, [:])
         }
         let space = colorSpace(for: file)
         // The file lists layers bottom to top; a group is everything between its end mark and its own record.
@@ -65,7 +80,14 @@ public enum PSDImport {
                 stack[stack.count - 1].append(group)
                 report.groupsKept += 1
             case .none:
-                if let layer = try pixelLayer(source, file: file, space: space, report: &report) {
+                if var layer = try pixelLayer(source, file: file, space: space, report: &report) {
+                    // A type layer becomes Glimmer's editable text; the file's pixels of it go to the app (TextPixels).
+                    if case .raster(let grid) = layer.content, let text = PSDText.read(source, report: &report) {
+                        textPixels[layer.id] = TextPixels(grid: grid, missingFont: text.missingFont)
+                        layer.content = .text(text.layer)
+                        layer.formerText = nil
+                        if let i = report.notes.lastIndex(where: { $0.kind == .wasText && $0.layer == source.name }) { report.notes.remove(at: i) }
+                    }
                     stack[stack.count - 1].append(layer)
                     report.layersKept += 1
                 }
@@ -84,7 +106,7 @@ public enum PSDImport {
         state.layers = stack[0]
         state.activeLayerID = state.layers.last?.id
         state.importReport = report
-        return (state, report)
+        return (state, report, textPixels)
     }
 
     static func describe(_ header: PSDFile.Header) -> String {

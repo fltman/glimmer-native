@@ -70,6 +70,9 @@ Kept in plain words; the internal pattern numbers are left out.
   shadows, outer glows, strokes and color overlays. Glimmer draws them its own way, so they can look slightly
   different; the Import Report says how close the picture is. Bevel and emboss, satin, inner glow, and gradient and
   pattern overlays are left out, and the report names them.
+- **Text** in a Photoshop file comes in as text you can edit, with its fonts, sizes, colors and alignment. Where it
+  looks clearly different in Glimmer, or its font isn't on your Mac, the file's own picture of it is kept as a hidden
+  layer under it.
 
 ## RAW (waits on Anders's test round)
 
@@ -125,7 +128,7 @@ Kept in plain words; the internal pattern numbers are left out.
 - **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning, fönstren och lagerstilarna håller
   mindre, och Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
 - **Photoshop-filer** (väntar på Anders provrunda): lagereffekter (skuggor, yttre glöd, kontur och färgöverlägg) blir
-  Glimmers egna lagerstilar, som går att ändra.
+  Glimmers egna lagerstilar, som går att ändra, och text blir redigerbar text.
 - **RAW** (väntar på Anders provrunda): fönstret som visas medan en RAW-fil framkallas har en Stoppa-knapp.
 - **Fyllning** utan markering slutar vid bildytans kant. Förut nådde den lite utanför, så en större bildyta efteråt
   visade en rand av fyllningen.

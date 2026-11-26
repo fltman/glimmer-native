@@ -304,6 +304,52 @@ public struct PSDTestWriter {
         return d
     }
 
+    /// A string as EngineData writes it: UTF-16 big-endian after a byte-order mark, with ( ) and \ escaped.
+    public static func engineString(_ text: String) -> String {
+        var bytes: [UInt8] = [0xFE, 0xFF]
+        for u in text.utf16 { bytes += [UInt8(u >> 8), UInt8(u & 0xFF)] }
+        var out = "("
+        for b in bytes {
+            if b == 0x28 || b == 0x29 || b == 0x5C { out += "\\" }
+            out += String(UnicodeScalar(b))
+        }
+        return out + ")"
+    }
+
+    /// EngineData for these runs (a font index, a size, a colour 0…1 and more keys), as Photoshop lays it out. `box`:
+    /// left, top, right, bottom of a text box; nil for point text. The text should end with a return, as Photoshop's does.
+    public static func engineData(text: String, runs: [(length: Int, font: Int, size: Double, color: (Double, Double, Double), extra: String)],
+                                  fonts: [String], justification: Int = 0, box: [Double]? = nil) -> Data {
+        func n(_ v: Double) -> String { String(format: "%.4f", v) }
+        let styleRuns = runs.map { r in
+            "<< /StyleSheet << /StyleSheetData << /Font \(r.font) /FontSize \(n(r.size)) /FillColor << /Type 1 /Values [ 1.0 \(n(r.color.0)) \(n(r.color.1)) \(n(r.color.2)) ] >> /Tracking 0 /AutoLeading true \(r.extra) >> >> >>"
+        }.joined(separator: " ")
+        let shape = box.map { b in "<< /ShapeType 1 /Cookie << /Photoshop << /ShapeType 1 /BoxBounds [ \(b.map(n).joined(separator: " ")) ] >> >> >>" }
+            ?? "<< /ShapeType 0 /Cookie << /Photoshop << /ShapeType 0 /PointBase [ 0.0 0.0 ] >> >> >>"
+        let text = """
+        << /EngineDict << /Editor << /Text \(engineString(text)) >> \
+        /ParagraphRun << /RunArray [ << /ParagraphSheet << /Properties << /Justification \(justification) >> >> >> ] /RunLengthArray [ \(text.utf16.count) ] >> \
+        /StyleRun << /RunArray [ \(styleRuns) ] /RunLengthArray [ \(runs.map { String($0.length) }.joined(separator: " ")) ] >> \
+        /Rendered << /Shapes << /Children [ \(shape) ] >> >> >> \
+        /ResourceDict << /FontSet [ \(fonts.map { "<< /Name \(engineString($0)) /Script 0 >>" }.joined(separator: " ")) ] \
+        /StyleSheetSet [ << /StyleSheetData << /Font 0 /FontSize 12.0 >> >> ] >> >>
+        """
+        return Data(text.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
+    }
+
+    /// A type layer's block ('TySh') with EngineData: the transform (xx, xy, yx, yy, tx, ty), the orientation
+    /// ("Hrzn" or "Vrtc") and a warp style ("warpNone", "warpArc" …) with its value.
+    public static func typeTool(_ words: String, engine: Data, transform: [Double] = [1, 0, 0, 1, 0, 0], orientation: String = "Hrzn",
+                                warp: String = "warpNone", warpValue: Double = 0) -> Data {
+        var d = be16(1)
+        for v in transform { d += double(v) }
+        d += be16(50) + be32(16) + descriptor("TxLr", [("Txt ", "TEXT", unicode(words)), ("Ornt", "enum", id("Ornt") + id(orientation)),
+                                                       ("EngineData", "tdta", be32(UInt32(engine.count)) + engine)])
+        d += be16(1) + be32(16) + descriptor("warp", [("warpStyle", "enum", id("warpStyle") + id(warp)), ("warpValue", "doub", double(warpValue))])
+        for v in [0.0, 0, 0, 0] { d += double(v) }
+        return d
+    }
+
     /// A type layer's block ('TySh') holding these words.
     public static func typeTool(_ words: String) -> Data {
         var d = be16(1)

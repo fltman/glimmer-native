@@ -5,6 +5,17 @@
     "%@": {
       "shouldTranslate": false
     },
+    "%@ (as in the file)": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (som i filen)"
+          }
+        }
+      }
+    },
     "%@ (harmonized)": {
       "extractionState": "manual",
       "localizations": {
@@ -437,6 +448,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "En liten kopia av bilden (1024 px) skickas med varje förfrågan, så att inställningarna passar fotot. Kontrollen jämför före och efter."
+          }
+        }
+      }
+    },
+    "a warp Glimmer doesn't have": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en förvrängning som Glimmer inte har"
           }
         }
       }
@@ -3473,6 +3495,28 @@
         }
       }
     },
+    "faux bold": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "falsk fetstil"
+          }
+        }
+      }
+    },
+    "faux italic": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "falsk kursiv"
+          }
+        }
+      }
+    },
     "Feather": {
       "extractionState": "manual",
       "localizations": {
@@ -5010,6 +5054,17 @@
         }
       }
     },
+    "It is editable text now. Some of its settings (%@) are not in Glimmer and were left out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är redigerbar text nu. Vissa inställningar (%@) finns inte i Glimmer och kom inte med."
+          }
+        }
+      }
+    },
     "It used %@ more effects of a kind it already had. Glimmer keeps one of each kind: the first.": {
       "extractionState": "manual",
       "localizations": {
@@ -5028,6 +5083,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Effekterna %@ finns inte i Glimmer och kom inte med. Lagrets övriga effekter är stilar som går att ändra."
+          }
+        }
+      }
+    },
+    "Its font %@ is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typsnittet %@ finns inte på den här datorn, så texten visas med ett annat typsnitt. Namnet sparas: texten använder typsnittet när det är installerat."
+          }
+        }
+      }
+    },
+    "Its text looks different in Glimmer (%@ of the area), so the file's own pixels of it are kept as a hidden layer under it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texten ser annorlunda ut i Glimmer (%@ av ytan), så filens egna pixlar av den finns kvar som ett dolt lager under den."
           }
         }
       }
@@ -5051,6 +5128,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fråga bara"
+          }
+        }
+      }
+    },
+    "justified alignment": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "marginaljustering"
           }
         }
       }
@@ -9428,6 +9516,17 @@
         }
       }
     },
+    "The file's own pixels of its text are kept as a hidden layer under it, since the font is missing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filens egna pixlar av texten finns kvar som ett dolt lager under den, eftersom typsnittet saknas."
+          }
+        }
+      }
+    },
     "The image stays where the anchor is. New room is transparent; what a smaller canvas cuts off is kept outside it.": {
       "extractionState": "manual",
       "localizations": {
@@ -10119,6 +10218,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vertikal förvrängning"
+          }
+        }
+      }
+    },
+    "vertical text": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lodrät text"
           }
         }
       }

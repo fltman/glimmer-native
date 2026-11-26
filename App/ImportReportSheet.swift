@@ -37,7 +37,7 @@ extension PSDImportReport.Note {
         switch kind {
         case .adjustmentLeftOut, .fillLeftOut, .blendModeBecameNormal: detail = PersonMessage.text(detail)
         // A list of Photoshop's effect names or settings: each said in the person's language.
-        case .effectsNotInGlimmer, .effectsDrawnOtherwise: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
+        case .effectsNotInGlimmer, .effectsDrawnOtherwise, .textNotKept: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
         case .layersNotRead: detail = PSDImportReport(source: detail).localizedSource
         default: break
         }
@@ -51,6 +51,10 @@ extension PSDImportReport.Note {
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")
         case .effectsNotInGlimmer: String(localized: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit.")
         case .effectsDrawnOtherwise: String(localized: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them.")
+        case .textNotKept: String(localized: "It is editable text now. Some of its settings (\(detail)) are not in Glimmer and were left out.")
+        case .textFontMissing: String(localized: "Its font \(detail) is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed.")
+        case .textKeptAsInFile: detail.isEmpty ? String(localized: "The file's own pixels of its text are kept as a hidden layer under it, since the font is missing.")
+                                               : String(localized: "Its text looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it.")
         case .effectsMoreThanOne: String(localized: "It used \(detail) more effects of a kind it already had. Glimmer keeps one of each kind: the first.")
         case .vectorMaskNotRead: String(localized: "Its vector mask was not read; the layer's pixels are shown whole.")
         case .blendModeBecameNormal: String(localized: "The blend mode \(detail) became Normal: Glimmer doesn't have it.")
