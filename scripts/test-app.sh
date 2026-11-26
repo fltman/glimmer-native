@@ -133,10 +133,11 @@ if [[ "${GLIMMER_NEEDS_FRONT:-1}" == 1 ]]; then
 fi
 # AppKit's and SwiftUI's own warnings while the copy ran, from its log: a table view's delegate called reentrantly, a
 # view publishing changes while it is being updated, constraints that can't all hold, the Main Thread Checker.
+# /usr/bin/log by its path: in zsh a bare `log` is the builtin that lists logins, and found nothing (2026-11-26).
 STARTED=$(date '+%Y-%m-%d %H:%M:%S')
 warnings() {
   local found
-  found=$(log show --style compact --start "$STARTED" --predicate "processID == $PID" 2>/dev/null \
+  found=$(/usr/bin/log show --style compact --start "$STARTED" --predicate "processID == $PID" 2>/dev/null \
     | grep -E "reentrant operation|Publishing changes from within view updates|Unable to simultaneously satisfy constraints|Main Thread Checker" \
     | sed -E 's/^[^ ]+ [^ ]+ +//' | sort | uniq -c | sort -rn | head -10)
   [[ -n "$found" ]] && { echo "▸ AppKit and SwiftUI warnings from the test copy:"; echo "$found" | sed 's/^/    /'; }

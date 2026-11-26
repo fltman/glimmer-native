@@ -550,6 +550,9 @@ import Testing
             let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
             #expect(!text.contains("application \"System Events\"") && !text.contains("application \\\"System Events\\\""), "\(name) uses System Events")
             #expect(!text.contains("to key code ") && !text.contains("to keystroke "), "\(name) sends AppleScript keys")
+            // In zsh a bare `log` is the builtin that lists logins: macOS's log tool only by its path.
+            #expect(!text.contains("$(log show") && !text.contains(" log show ") && !text.contains("\nlog show") && !text.contains(" log stream "),
+                    "\(name) calls `log` without /usr/bin/")
         }
         let keys = try String(contentsOf: scripts.appending(path: "safekey.swift"), encoding: .utf8)
         #expect(keys.contains("e.postToPid(pid)") && keys.contains("guard inFront() else"), "keys go to the pid, only while it is in front")
