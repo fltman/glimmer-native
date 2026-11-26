@@ -5,8 +5,11 @@
 #   scripts/test-app.sh <command> [args…]
 #   scripts/test-app.sh zsh -c 'curl -s http://127.0.0.1:$GLIMMER_PORT/api/v1/status'
 #
-# The copy is the Debug build, com.brattoo.glimmer.debug: its own container, settings, saved
-# windows and keychain item, so tests never touch the real Glimmer.
+# The copy is the Debug build as a guest (scripts/guest-copy.sh, com.brattoo.glimmer.debug.guest): its own container,
+# settings, saved windows and keychain item, so tests touch neither the real Glimmer nor the Debug build's own data
+# (the Debug id's container is the one a person trying the Debug build uses: 2026-11-26 test runs left autosaved
+# documents there). After the run the guest's container is emptied (scripts/guest-clean.sh). GLIMMER_TEST_APP picks
+# another copy (the offline one); a copy with the plain Debug id is refused.
 # The command gets GLIMMER_PID, GLIMMER_PORT and GLIMMER_APP. GLIMMER_ARGS adds launch arguments.
 # The copy starts without restoring earlier windows, so the test sees only its own.
 # The copy runs without OPENROUTER_API_KEY
@@ -16,9 +19,16 @@
 # default 600). Build first with scripts/test.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-APP="${GLIMMER_TEST_APP:-$PWD/build/DerivedData/Build/Products/Debug/Glimmer.app}"  # GLIMMER_TEST_APP: another copy, e.g. the offline one
-[[ -d "$APP" ]] || { echo "Build first: scripts/test.sh"; exit 1; }
 (( $# > 0 )) || { echo "Usage: $0 <command> [args…]"; exit 1; }
+# The guest copy is made once, before the lock, and handed to the run under it.
+if [[ -z "${GLIMMER_TEST_APP:-}" && "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
+  GLIMMER_TEST_APP=$(scripts/guest-copy.sh | tail -1) || { echo "Couldn't make the guest copy."; exit 1; }
+  export GLIMMER_TEST_APP GLIMMER_TEST_GUEST=1
+fi
+APP="${GLIMMER_TEST_APP:-}"
+[[ -d "$APP" ]] || { echo "No test copy at ${APP:-(none)}: build first (scripts/test.sh)."; exit 1; }
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" 2>/dev/null)" != com.brattoo.glimmer.debug ]] \
+  || { echo "$APP has the Debug build's own id: tests run in a guest or offline copy, never in its container."; exit 1; }
 
 # Re-run this script under the shared lock; everything below runs only while it's held.
 # The series' shared tools: THE_APPS_TOOLS, or the-apps/tools beside this repository, or in ~/Projekt.
@@ -77,6 +87,10 @@ cleanup() {  # stops only this test copy; with-gui-lock.sh releases the lock
   if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
     kill -TERM "$PID"
     for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done
+  fi
+  # The guest's container emptied of what the run left (autosaved documents, window state, link journal), and said.
+  if [[ "${GLIMMER_TEST_GUEST:-}" == 1 && "${GLIMMER_HOLDS_GUI_LOCK:-}" == 1 ]] && { [[ -z "$PID" ]] || ! kill -0 "$PID" 2>/dev/null; }; then
+    scripts/guest-clean.sh 2>&1 | sed 's/^/▸ guest-clean: /'
   fi
 }
 trap cleanup EXIT INT TERM

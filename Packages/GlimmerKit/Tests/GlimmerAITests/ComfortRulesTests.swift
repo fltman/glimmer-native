@@ -558,6 +558,23 @@ import Testing
         #expect(keys.contains("e.postToPid(pid)") && keys.contains("guard inFront() else"), "keys go to the pid, only while it is in front")
     }
 
+    /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
+    /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
+    @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path) where name.hasSuffix(".sh") || name.hasSuffix(".py") {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            #expect(!text.contains("Containers/com.brattoo.glimmer.debug/"), "\(name) reaches into the Debug build's own container")
+        }
+        let app = try String(contentsOf: scripts.appending(path: "test-app.sh"), encoding: .utf8)
+        #expect(app.contains("GLIMMER_TEST_APP=$(scripts/guest-copy.sh | tail -1)"), "test-app.sh runs the guest copy by default")
+        #expect(app.contains("!= com.brattoo.glimmer.debug ]]"), "and refuses a copy with the Debug id")
+        #expect(app.contains("scripts/guest-clean.sh"), "and empties the guest's container afterwards")
+        let restart = try String(contentsOf: scripts.appending(path: "test-linked-restart.sh"), encoding: .utf8)
+        #expect(restart.contains("[[ \"$ID\" == com.brattoo.glimmer.debug.guest ]]"), "test-linked-restart runs only the guest copy")
+        #expect(restart.contains("DATA=\"$HOME/Library/Containers/com.brattoo.glimmer.debug.guest/Data\""), "and empties only its container")
+    }
+
     /// Fill and Pattern Fill without a selection stop at the canvas's edge (PixelOps.fill, Selection.covering).
     @Test func fillsStopAtTheCanvasEdge() throws {
         let tools = try Self.source("EditorSession+Tools.swift"), agent = try Self.source("AIController+Agent.swift")

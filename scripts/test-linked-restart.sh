@@ -12,9 +12,18 @@
 # Exit 0 = every check passed.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-# GLIMMER_APP: another debug copy to test (for instance one signed without an entitlement, to see that this test notices).
-APP="${GLIMMER_APP:-$PWD/build/DerivedData/Build/Products/Debug/Glimmer.app}"
-[[ -d "$APP" ]] || { echo "Build first: scripts/test.sh"; exit 1; }
+# The guest copy (scripts/guest-copy.sh, com.brattoo.glimmer.debug.guest), made before the lock: its own container, which
+# this test empties of its windows' state and link journal. The Debug build's own container is never touched (it is the
+# one a person trying the Debug build uses; until 2026-11-26 this test emptied it). GLIMMER_APP: another guest-id copy to
+# test (for instance one signed without an entitlement, to see that this test notices).
+if [[ -z "${GLIMMER_APP:-}" && "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
+  GLIMMER_APP=$(scripts/guest-copy.sh | tail -1) || { echo "Couldn't make the guest copy."; exit 1; }
+  export GLIMMER_APP
+fi
+APP="${GLIMMER_APP:-}"
+[[ -d "$APP" ]] || { echo "No guest copy: build first (scripts/test.sh)."; exit 1; }
+ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" 2>/dev/null)
+[[ "$ID" == com.brattoo.glimmer.debug.guest ]] || { echo "$APP is $ID: this test empties its copy's container, so it runs only the guest copy."; exit 1; }
 TOOLS="${THE_APPS_TOOLS:-}"
 if [[ -z "$TOOLS" ]]; then
   for candidate in "$PWD/../the-apps/tools" "$HOME/Projekt/the-apps/tools"; do
@@ -70,13 +79,14 @@ PID=""; PORT=""
 stop() { if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then kill -TERM "$PID"; for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done; fi; }
 trap stop EXIT INT TERM
 
-# This debug copy's own leftovers (com.brattoo.glimmer.debug only; nothing of the real app).
-DATA="$HOME/Library/Containers/com.brattoo.glimmer.debug/Data"
+# The guest copy's own leftovers (com.brattoo.glimmer.debug.guest only; nothing of the Debug build or the real app).
+DATA="$HOME/Library/Containers/com.brattoo.glimmer.debug.guest/Data"
+[[ "$DATA" == */Containers/com.brattoo.glimmer.debug.guest/Data ]] || exit 1
 clean() {
   [[ -z "$(running)" ]] || { echo "A debug copy is running; not cleaning its state."; return 1; }
   # Untitled documents the system keeps for restoring windows (with restoration on), their
   # version stores, and what copies started without restoration left in tmp.
-  for d in "$DATA/Library/Autosave Information" "$DATA/tmp/Autosave Information" "$DATA/tmp/com.brattoo.glimmer.debug.savedState" "$DATA/tmp/TemporaryItems" "$DATA/Library/Application Support/LinkJournal" "$DATA/Library/Saved Application State/com.brattoo.glimmer.debug.savedState"; do
+  for d in "$DATA/Library/Autosave Information" "$DATA/tmp/Autosave Information" "$DATA/tmp/com.brattoo.glimmer.debug.guest.savedState" "$DATA/tmp/TemporaryItems" "$DATA/Library/Application Support/LinkJournal" "$DATA/Library/Saved Application State/com.brattoo.glimmer.debug.guest.savedState"; do
     [[ -d "$d" ]] || continue
     chmod -R u+w "$d" 2>/dev/null
     # The folders themselves stay: without "Autosave Information" the next autosave has nowhere to go.
