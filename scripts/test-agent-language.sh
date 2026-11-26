@@ -23,7 +23,7 @@ fi
 LINKDIR="$PWD/build/agent-language-link"; rm -rf "$LINKDIR"; mkdir -p "$LINKDIR"; cp site/source-images/mug.png "$LINKDIR/handed.png"
 open -a "$GLIMMER_APP" "$LINKDIR/handed.png"; sleep 4; rm -rf "$LINKDIR"; sleep 3
 # The menu bar's menus, read by the copy's pid (build/axread --menus: "Menu › Item<TAB>shortcut"), not through System Events.
-[[ build/axread -nt scripts/axread.swift ]] || xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null
+scripts/build-test-tools.sh axread || exit 1   # built before the lock (test-app.sh); here only checked
 SHOWN=$(perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --menus 2>/dev/null | awk -F' › ' '!seen[$1]++ {print $1}' | tr '\n' ',' | sed 's/,$//; s/,/, /g')
 python3 -I - "$GLIMMER_PORT" "$PWD/site/source-images/mug.jpg" "$SHOWN" "$PWD/App/Localizable.xcstrings" <<'PY'
 import json, re, sys, urllib.request, urllib.error

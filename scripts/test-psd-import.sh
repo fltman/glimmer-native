@@ -13,8 +13,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
-  xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null || { echo "Couldn't build scripts/axread.swift"; exit 1; }
-  xcrun swiftc -O -o build/window-shot scripts/window-shot.swift 2>/dev/null || { echo "Couldn't build scripts/window-shot.swift"; exit 1; }
+  scripts/build-test-tools.sh axread window-shot || exit 1   # under the build lock, before the GUI lock
   mkdir -p build/psd-samples
   GLIMMER_PSD_OUT="$PWD/build/psd-samples" swift test --package-path Packages/GlimmerKit --filter PSDSampleFiles >/dev/null 2>&1 || { echo "Couldn't write the sample files."; exit 1; }
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1

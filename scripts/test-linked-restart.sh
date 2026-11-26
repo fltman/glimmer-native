@@ -16,6 +16,8 @@ cd "$(dirname "$0")/.."
 # this test empties of its windows' state and link journal. The Debug build's own container is never touched (it is the
 # one a person trying the Debug build uses; until 2026-11-26 this test emptied it). GLIMMER_APP: another guest-id copy to
 # test (for instance one signed without an entitlement, to see that this test notices).
+# Its helper tools built first, under the build lock if one is stale (never under the GUI lock).
+if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then scripts/build-test-tools.sh handover axread safekey || exit 1; fi
 if [[ -z "${GLIMMER_APP:-}" && "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   GLIMMER_APP=$(scripts/guest-copy.sh | tail -1) || { echo "Couldn't make the guest copy."; exit 1; }
   export GLIMMER_APP
@@ -66,7 +68,7 @@ case "${GLIMMER_RESTORE:-on}" in
 esac
 echo "Window restoration: ${GLIMMER_RESTORE:-on} ($RESTORE)"
 HANDOVER="$PWD/build/handover"
-xcrun swiftc -O -o "$HANDOVER" scripts/handover.swift 2>/dev/null || { echo "Couldn't build scripts/handover.swift"; exit 1; }
+scripts/build-test-tools.sh handover || exit 1   # built before the lock; here only checked
 zmodload zsh/datetime
 
 fails=0

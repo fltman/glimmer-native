@@ -5,8 +5,8 @@
 # - the front: checked, never forced. The copy comes to the front by its own launch (scripts/test-app.sh checks that);
 #   if something else has taken it, the key is not sent and the step says so.
 # - menus: the-apps/tools/safemenu; buttons: build/axread --press; a sheet's texts: build/axread --sheet.
-[[ build/safekey -nt scripts/safekey.swift ]] || xcrun swiftc -O -o build/safekey scripts/safekey.swift 2>/dev/null || { echo "Couldn't build scripts/safekey.swift"; exit 1; }
-[[ build/axread -nt scripts/axread.swift ]] || xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null || { echo "Couldn't build scripts/axread.swift"; exit 1; }
+# The tools are built before the GUI lock (scripts/build-test-tools.sh, under the build lock); here only checked.
+scripts/build-test-tools.sh safekey axread || exit 1
 isfront() { build/safekey --pid "$GUI_PID" front >/dev/null 2>&1; }
 # The old "bring it to the front" is a check now: it says when the copy isn't in front, and the keys after it refuse.
 front() { isfront || echo "▸ the test copy (pid $GUI_PID) isn't in front; keys to it are refused until it is"; sleep 0.3; return 0; }

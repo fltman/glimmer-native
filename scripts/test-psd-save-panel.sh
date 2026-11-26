@@ -20,7 +20,7 @@ fails=0
 ok() { echo "✔ $1"; }
 bad() { echo "✘ $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # builds axread; no keys are sent here
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # checks axread; no keys are sent here
 pressbutton() { perl -e 'alarm 20; exec @ARGV' build/axread $GLIMMER_PID --press AXButton "$1" 2>/dev/null | grep -q pressed; }
 sheet() { perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --sheet 2>/dev/null; }
 folder() { curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/export-folder" -d "{\"on\": $1}"; }

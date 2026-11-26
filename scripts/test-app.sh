@@ -20,6 +20,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 (( $# > 0 )) || { echo "Usage: $0 <command> [args…]"; exit 1; }
+# The helper tools built before any lock is held, under the build lock if one is stale (never under the GUI lock).
+if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then scripts/build-test-tools.sh axread safekey window-shot || exit 1; fi
 # The guest copy is made once, before the lock, and handed to the run under it.
 if [[ -z "${GLIMMER_TEST_APP:-}" && "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   GLIMMER_TEST_APP=$(scripts/guest-copy.sh | tail -1) || { echo "Couldn't make the guest copy."; exit 1; }

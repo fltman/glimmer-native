@@ -14,8 +14,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
-  xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null || { echo "Couldn't build scripts/axread.swift"; exit 1; }
-  xcrun swiftc -O -o build/window-shot scripts/window-shot.swift 2>/dev/null || { echo "Couldn't build scripts/window-shot.swift"; exit 1; }
+  scripts/build-test-tools.sh axread window-shot || exit 1   # under the build lock, before the GUI lock
   # The picture services are hidden until each has been tried; the test copy shows them, with fal chosen and agreed to.
   # GLIMMER_LANG=sv: the same pass with the copy in Swedish. Every text looked for is named as the source
   # names it and resolved through the catalogue (scripts/catalog-text.py), so one script serves both.

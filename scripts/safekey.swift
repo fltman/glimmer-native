@@ -7,7 +7,7 @@
 //   safekey --pid <pid> front                                           → only the check: is that pid in front?
 //
 // Exit status: 0 posted (or in front), 3 refused (the pid isn't the front app; nothing was posted), 2 usage.
-// Built by the scripts that use it: xcrun swiftc -O -o build/safekey scripts/safekey.swift
+// Built by scripts/build-test-tools.sh, under the build lock, before a test takes the GUI lock.
 import AppKit
 import CoreGraphics
 

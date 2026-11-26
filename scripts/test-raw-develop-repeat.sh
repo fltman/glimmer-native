@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 RUNS="${1:-10}"
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
   [[ -f "${GLIMMER_RAW_SAMPLE:-}" ]] || { echo "Set GLIMMER_RAW_SAMPLE to a camera RAW file."; exit 2; }
-  xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null || exit 1
+  scripts/build-test-tools.sh axread || exit 1   # under the build lock, before the GUI lock
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1
   GLIMMER_TEST_LIMIT=540 GLIMMER_TEST_APP="$COPY" exec scripts/test-app.sh "$0" "$RUNS"
 fi

@@ -14,9 +14,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
   [[ -f "${GLIMMER_RAW_SAMPLE:-}" ]] || { echo "Set GLIMMER_RAW_SAMPLE to a camera RAW file."; exit 2; }
-  xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null || { echo "Couldn't build scripts/axread.swift"; exit 1; }
-  xcrun swiftc -O -o build/axread scripts/axread.swift 2>/dev/null
-  xcrun swiftc -O -o build/window-shot scripts/window-shot.swift 2>/dev/null || { echo "Couldn't build scripts/window-shot.swift"; exit 1; }
+  scripts/build-test-tools.sh axread window-shot || exit 1   # under the build lock, before the GUI lock
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1   # GLIMMER_OFFLINE_CONFIG=Release: the release build (build it first)
   GLIMMER_TEST_LIMIT=540 GLIMMER_TEST_APP="$COPY" exec scripts/test-app.sh "$0"
 fi

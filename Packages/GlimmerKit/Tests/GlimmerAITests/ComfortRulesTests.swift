@@ -558,6 +558,24 @@ import Testing
         #expect(keys.contains("e.postToPid(pid)") && keys.contains("guard inFront() else"), "keys go to the pid, only while it is in front")
     }
 
+    /// The test scripts compile their helper tools only through scripts/build-test-tools.sh: under the build lock (every
+    /// build and test run takes it, small compiles too, e570991), never under the GUI lock (the two are never nested),
+    /// and so before a test takes the GUI lock.
+    @Test func testToolsAreCompiledUnderTheBuildLock() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path) where name.hasSuffix(".sh") && name != "build-test-tools.sh" {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            #expect(!text.contains("swiftc"), "\(name) compiles without scripts/build-test-tools.sh")
+        }
+        let tools = try String(contentsOf: scripts.appending(path: "build-test-tools.sh"), encoding: .utf8)
+        #expect(tools.contains("exec scripts/with-build-lock.sh \"$0\""), "it compiles under the build lock")
+        #expect(tools.contains("if [[ \"${GLIMMER_HOLDS_GUI_LOCK:-}\" == 1 ]]; then"), "and never under the GUI lock")
+        let app = try String(contentsOf: scripts.appending(path: "test-app.sh"), encoding: .utf8)
+        #expect(app.contains("then scripts/build-test-tools.sh axread safekey window-shot || exit 1; fi"), "test-app.sh builds them before the lock")
+        let restart = try String(contentsOf: scripts.appending(path: "test-linked-restart.sh"), encoding: .utf8)
+        #expect(restart.contains("then scripts/build-test-tools.sh handover axread safekey || exit 1; fi"), "so does test-linked-restart.sh")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {
