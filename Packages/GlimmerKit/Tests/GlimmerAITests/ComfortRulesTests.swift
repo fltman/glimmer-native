@@ -576,6 +576,21 @@ import Testing
         #expect(restart.contains("then scripts/build-test-tools.sh handover axread safekey || exit 1; fi"), "so does test-linked-restart.sh")
     }
 
+    /// No test script takes a file name from `ls` of a glob: a glob that matches nothing (`(N)`) gives `ls` no names,
+    /// and `ls` then lists the current folder, the repository. test-psd-save-panel.sh's file became the build folder,
+    /// and the step after it ran `rm -f` on it (2026-11-26; rm refused a folder). The glob's own sorting does it.
+    @Test func noTestScriptListsAGlobWithLs() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        let ls = try Regex(#"\bls\b[^|\n]*\(N"#)
+        for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path) where name.hasSuffix(".sh") {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            #expect(!text.contains(ls), "\(name) takes a name from ls of a glob")
+        }
+        let panel = try String(contentsOf: scripts.appending(path: "test-psd-save-panel.sh"), encoding: .utf8)
+        #expect(panel.contains(#"psds=("$OUT"/*.psd(N.om))"#), "the newest saved file, by the glob")
+        #expect(panel.contains(#"[[ -n "$FILE" && "$FILE" == "$OUT"/*.psd ]] && rm -f "$FILE""#), "and removed only inside the export folder")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

@@ -23,6 +23,9 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # checks axread; no keys are sent here
 pressbutton() { perl -e 'alarm 20; exec @ARGV' build/axread $GLIMMER_PID --press AXButton "$1" 2>/dev/null | grep -q pressed; }
 sheet() { perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --sheet 2>/dev/null; }
+# The sheet's Save… is enabled once the file is prepared (a press before that does nothing): waited for, up to 30 s.
+saveready() { local st=""; for _ in {1..60}; do st=$(perl -e 'alarm 10; exec @ARGV' build/axread $GLIMMER_PID --enabled AXButton "Save…" 2>/dev/null); [[ "$st" == enabled ]] && break; sleep 0.5; done; echo "${st:-not found}"; }
+windows() { perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --titles 2>/dev/null | tr '\n' '|'; }
 folder() { curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/export-folder" -d "{\"on\": $1}"; }
 
 ID=$(curl -s --max-time 60 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=panel" | python3 -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
@@ -31,11 +34,13 @@ check "a document with three layers is open" '[[ -n "$ID" ]]'
 # 1. Save… opens the save panel: seen through accessibility, then closed with Cancel. Nothing is written.
 folder false >/dev/null
 curl -s --max-time 10 -o /dev/null -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/fixture" -d '{"name":"psdExport"}'
-sleep 6   # the sheet prepares the file
+SAVE=$(saveready)
+check "the sheet's Save… is enabled, the file prepared ($SAVE)" '[[ "$SAVE" == enabled ]]'
 check "the sheet's Save… is pressed" 'pressbutton "Save…"'
 PANEL=""
 for _ in {1..20}; do PANEL=$(sheet); [[ -n "$PANEL" ]] && break; sleep 0.5; done   # the panel's own process starts first
 check "Save… opens the save panel ($(echo "$PANEL" | head -1))" '[[ -n "$PANEL" ]]'
+[[ -n "$PANEL" ]] || echo "   the copy's windows: $(windows)"
 check "the panel's Cancel is pressed" 'pressbutton Cancel'
 for _ in {1..10}; do [[ -z "$(sheet)" ]] && break; sleep 0.5; done
 check "the panel is gone" '[[ -z "$(sheet)" ]]'
@@ -44,10 +49,14 @@ OUT=$(folder true | python3 -c 'import sys,json;print(json.load(sys.stdin)["fold
 check "the Debug export folder is on: $OUT" '[[ -d "$OUT" ]]'
 rm -f "$OUT"/*.psd(N)
 curl -s --max-time 10 -o /dev/null -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/fixture" -d '{"name":"psdExport"}'
-sleep 6
+SAVE=$(saveready)
+check "the sheet's Save… is enabled again ($SAVE)" '[[ "$SAVE" == enabled ]]'
 check "the sheet's Save… is pressed again" 'pressbutton "Save…"'
 FILE=""
-for _ in {1..20}; do FILE=$(ls -t "$OUT"/*.psd(N) 2>/dev/null | head -1); [[ -n "$FILE" ]] && break; sleep 0.5; done
+# The newest .psd in the folder, by zsh's own glob: `ls` of a glob that matched nothing lists the current folder
+# instead, and the file became the repository's build folder (2026-11-26).
+for _ in {1..20}; do psds=("$OUT"/*.psd(N.om)); FILE=${psds[1]:-}; [[ -n "$FILE" ]] && break; sleep 0.5; done
+[[ -n "$FILE" ]] || echo "   nothing in $OUT; the copy's windows: $(windows)"
 for _ in {1..20}; do [[ -s "$FILE" ]] && break; sleep 0.5; done
 check "the sheet wrote the file ($(stat -f %z "$FILE" 2>/dev/null) bytes)" '[[ -s "$FILE" && "$(head -c 4 "$FILE")" == 8BPS ]]'
 check "macOS reads it ($(sips -g pixelWidth "$FILE" 2>/dev/null | tail -1 | awk "{print \$2}") px wide)" '[[ "$(sips -g pixelWidth "$FILE" 2>/dev/null | tail -1 | awk "{print \$2}")" == 2528 ]]'
@@ -57,6 +66,6 @@ check "Glimmer reads the saved file back with its three layers: $NAMES" '[[ "$NA
 DIFF=$(echo "$R" | python3 -c 'import sys,json;x=json.load(sys.stdin)["document"]["importReport"];print(round(x["differenceFromFile"]["mean"],3), x["differenceFromFile"]["shareVisiblyDifferent"], [n["what"][:60] for n in x["notes"]])' 2>/dev/null)
 check "and its flattened picture matches its layers: $DIFF" 'echo "$R" | python3 -c "import sys,json;x=json.load(sys.stdin)[\"document\"][\"importReport\"][\"differenceFromFile\"];sys.exit(0 if x[\"mean\"]<1.5 and x[\"shareVisiblyDifferent\"]<0.01 else 1)"'
 check "the app is still running" 'kill -0 $GLIMMER_PID'
-rm -f "$FILE"; folder false >/dev/null
+[[ -n "$FILE" && "$FILE" == "$OUT"/*.psd ]] && rm -f "$FILE"; folder false >/dev/null
 echo
 if (( fails == 0 )); then echo "The save panel path passed."; else echo "$fails check(s) failed."; exit 1; fi
