@@ -91,7 +91,12 @@ start() {  # sets PID and PORT; with a file: a cold start for that file
   B=http://127.0.0.1:$PORT/api/v1
   sleep 2.5   # restored windows appear
 }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.6; }
+# Keys to the copy's pid only, the front checked, no System Events. The pid changes with each start, so GUI_PID is set
+# from $PID where it is used.
+GUI_PID=${PID:-}; source scripts/gui-input.sh
+front() { GUI_PID=$PID; isfront || echo "▸ the test copy (pid $PID) isn't in front; keys to it are refused until it is"; sleep 0.3; return 0; }
+# The sheet of the front window, read by the copy's pid: "text fields <n>", then its texts (build/axread --sheet).
+sheet() { perl -e 'alarm 15; exec @ARGV' build/axread $PID --sheet 2>/dev/null; }
 menu() { front; "$MENU" --pid $PID "$@"; }
 hasmenu() { front; "$MENU" --pid $PID --check "$@" >/dev/null 2>&1; }
 # Quit must go through without any question: one that stands in the way is read out and the copy is stopped.
@@ -278,7 +283,7 @@ D=$(docs | grep "^photo.png|")
 check "the window is back and says the file can't be reached: $D" '[[ "$D" == "photo.png|False|Flimmer|"* ]]'
 check "the menu still has Save Back, and no plain Save" 'hasmenu "File" "Save Back to photo.png" && ! hasmenu "File" "Save"'
 menu "File" "Save Back to photo.png" >/dev/null; sleep 1.5
-PANEL=$(perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to get (count of (text fields of sheet 1 of window 1))" 2>/dev/null || echo 0)
+PANEL=$(sheet | sed -n 's/^text fields //p'); PANEL=${PANEL:-0}
 check "Save explains instead of opening Save As (text fields in the sheet: $PANEL)" '[[ "$PANEL" == 0 ]]'
 check "nothing was written where the file was" '[[ ! -e "$FILE" ]]'
 check "the app is still running" 'kill -0 $PID'
@@ -293,17 +298,13 @@ D=$(docs | grep "^photo.png|" | head -1)
 check "2.5 s after the file is removed the document says it can't be saved back: $D" '[[ "$D" == "photo.png|False|Flimmer|"* ]]'
 check "the menu still has Save Back, and no plain Save" 'hasmenu "File" "Save Back to photo.png" && ! hasmenu "File" "Save"'
 menu "File" "Save Back to photo.png" >/dev/null; sleep 1.5
-PANEL=$(perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to get (count of (text fields of sheet 1 of window 1))" 2>/dev/null || echo 0)
-SAID=$(perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to get value of every static text of sheet 1 of window 1" 2>/dev/null)
+SHEET=$(sheet); PANEL=$(echo "$SHEET" | sed -n 's/^text fields //p'); PANEL=${PANEL:-0}
+SAID=$(echo "$SHEET" | sed 1d | tr '\n' ' ')
 check "Save explains and points to Save a Glimmer Copy… (no Save As panel, no bare error): ${SAID:0:120}" '[[ "$PANEL" == 0 && "$SAID" == *"no longer where it was"*"Save a Glimmer Copy"* ]]'
 check "nothing was written where the file was" '[[ ! -e "$FILE" ]]'
 front
 # Only Glimmer's own pid in front gets the key; anything else in front and it is not sent.
-if [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$PID" ]]; then
-  osascript -e "tell application \"System Events\" to key code 36" >/dev/null 2>&1; sleep 1
-else
-  echo "✘ not frontmost (pid $PID): Return not sent"
-fi
+GUI_PID=$PID; press 36 && sleep 1
 cp site/source-images/mug.png "$FILE"; sleep 2.5
 check "2.5 s after the file is put back the document is linked again: $(docs | tr '\n' ' ')" '[[ -n "$(linked)" ]]'
 check "Save Back writes the restored file" 'saveback'

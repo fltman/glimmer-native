@@ -17,10 +17,10 @@ fails=0
 ok() { echo "✔ $1"; }
 bad() { echo "✘ $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
-isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.6; }
-# keys <AppleScript after "to">: typed only when the test copy is frontmost.
-keys() { front; isfront || { bad "the test copy is not frontmost; nothing was typed ($1)"; return 1; }; perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to $1" >/dev/null 2>&1; sleep "${2:-0.8}"; }
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # keys to the copy's pid only, the front checked, no System Events
+# key <pause> <code> [modifiers…] and text <pause> <text>: sent only while the test copy is in front.
+key() { local pause=$1; shift; press "$@" || { bad "the test copy is not in front; key $1 not sent"; return 1; }; sleep "$pause"; }
+text() { typetext "$2" || { bad "the test copy is not in front; nothing was typed"; return 1; }; sleep "$1"; }
 
 OUT="$PWD/build/psd-samples"; NAME="saved-by-panel-$$"; FILE="$OUT/$NAME.psd"; rm -f "$FILE"
 ID=$(curl -s --max-time 60 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=panel" | python3 -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
@@ -28,13 +28,13 @@ curl -s --max-time 60 -o /dev/null -H 'X-Glimmer-Agent: 1' -H 'Content-Type: app
 check "a document with three layers is open" '[[ -n "$ID" ]]'
 curl -s --max-time 10 -o /dev/null -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/fixture" -d '{"name":"psdExport"}'
 sleep 6   # the sheet prepares the file
-keys 'key code 36' 2 || exit 1                                   # Save… (the sheet's default button)
-keys 'keystroke "g" using {command down, shift down}' 1.2 || exit 1   # Go to Folder
-keys "keystroke \"$OUT\"" 1 || exit 1
-keys 'key code 36' 1.5 || exit 1
-keys 'keystroke "a" using {command down}' 0.5 || exit 1
-keys "keystroke \"$NAME\"" 0.8 || exit 1
-keys 'key code 36' 3 || exit 1                                   # Save
+key 2 36 || exit 1                         # Save… (the sheet's default button)
+key 1.2 5 --cmd --shift || exit 1          # ⇧⌘G: Go to Folder
+text 1 "$OUT" || exit 1
+key 1.5 36 || exit 1
+key 0.5 0 --cmd || exit 1                  # ⌘A
+text 0.8 "$NAME" || exit 1
+key 3 36 || exit 1                         # Save
 for _ in {1..20}; do [[ -s "$FILE" ]] && break; sleep 0.5; done
 check "the save panel wrote the file ($(stat -f %z "$FILE" 2>/dev/null) bytes)" '[[ -s "$FILE" && "$(head -c 4 "$FILE")" == 8BPS ]]'
 check "macOS reads it ($(sips -g pixelWidth "$FILE" 2>/dev/null | tail -1 | awk "{print \$2}") px wide)" '[[ "$(sips -g pixelWidth "$FILE" 2>/dev/null | tail -1 | awk "{print \$2}")" == 2528 ]]'

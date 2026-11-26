@@ -38,7 +38,7 @@ H=(-H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json')
 fails=0
 ok() { echo "✔ $1"; }
 bad() { echo "✘ $1"; fails=$((fails + 1)); }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.5; }
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # keys to the copy's pid only, the front checked, no System Events
 fixture() { [[ "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' $H -X POST "$B/debug/fixture" -d "{\"name\":\"$1\"}")" == 200 ]]; }
 steps() { curl -s --max-time 60 -o /dev/null $H -X POST "$B/documents/$ID/steps" -d "{\"steps\":[$1]}"; }
 # read_state <name> <text that must be among what was read> [seconds to wait first]
@@ -65,9 +65,6 @@ read_state() {
   shots=$((shots + 1)); build/window-shot $GLIMMER_PID $SHOTS "$(printf '%02d' $shots)-$(echo "$1" | tr -c 'A-Za-z0-9' '-' | cut -c1-48)" >/dev/null 2>&1
   if (( code == 0 )); then ok "$1 ($seen; $(echo "$audit" | tail -1 | cut -d: -f1))"; else bad "$1: $(echo "$audit" | grep -E "UNNAMED|WEAK|OPAQUE|VALUE|SILENT|SAMEID" | head -3 | tr '\n' ' ')"; fi
 }
-isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
-# A key goes to whatever app is in front, whatever the script names: only Glimmer's own pid in front gets one (checked before each key).
-press() { isfront || { echo "✘ not frontmost (pid $GLIMMER_PID): key $1 not sent"; return 1; }; osascript -e "tell application \"System Events\" to key code $1" >/dev/null 2>&1; sleep 0.6; }
 
 ID=$(curl -s --max-time 60 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=accessibility" | python3 -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
 [[ -n "$ID" ]] || { echo "Couldn't open a document."; exit 1; }
@@ -122,7 +119,7 @@ front; press 53
 
 # Settings › AI with a model list loaded from the service.
 front; "$MENU" --pid $GLIMMER_PID "Glimmer" "$(M "Settings…")" >/dev/null 2>&1; sleep 1.5
-osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to click (first button of toolbar 1 of window 1 whose description is \"AI\" or title is \"AI\")" >/dev/null 2>&1
+perl -e 'alarm 20; exec @ARGV' build/axread $GLIMMER_PID --press AXButton AI >/dev/null 2>&1   # the Settings toolbar's AI tab
 sleep 5
 if [[ "${GLIMMER_NETWORK_TESTS:-0}" == 1 ]]; then
 # The chosen model is one Berget doesn't have, so "(no longer listed)" shows only once the

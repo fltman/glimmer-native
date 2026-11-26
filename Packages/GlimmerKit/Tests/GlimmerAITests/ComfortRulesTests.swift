@@ -536,6 +536,22 @@ import Testing
         }
     }
 
+    /// No test script drives the Mac through System Events: its keys go to whatever app is in front and its
+    /// "set frontmost" reaches any app (2026-11-26). Keys go through scripts/safekey.swift to the copy's own pid, checked
+    /// in front before every key; menus through safemenu, buttons and sheets through axread.
+    @Test func noTestScriptUsesSystemEvents() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        let names = try FileManager.default.contentsOfDirectory(atPath: scripts.path).filter { $0.hasSuffix(".sh") || $0.hasSuffix(".py") }
+        #expect(names.count > 20)
+        for name in names {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            #expect(!text.contains("application \"System Events\"") && !text.contains("application \\\"System Events\\\""), "\(name) uses System Events")
+            #expect(!text.contains("to key code ") && !text.contains("to keystroke "), "\(name) sends AppleScript keys")
+        }
+        let keys = try String(contentsOf: scripts.appending(path: "safekey.swift"), encoding: .utf8)
+        #expect(keys.contains("e.postToPid(pid)") && keys.contains("guard inFront() else"), "keys go to the pid, only while it is in front")
+    }
+
     /// Fill and Pattern Fill without a selection stop at the canvas's edge (PixelOps.fill, Selection.covering).
     @Test func fillsStopAtTheCanvasEdge() throws {
         let tools = try Self.source("EditorSession+Tools.swift"), agent = try Self.source("AIController+Agent.swift")

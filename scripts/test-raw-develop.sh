@@ -29,8 +29,7 @@ ok() { echo "✔ $1"; }
 bad() { echo "✘ $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 read_all() { perl -e 'alarm 60; exec @ARGV' build/axread $GLIMMER_PID 2>&1; }
-isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.6; }
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # keys to the copy's pid only, the front checked, no System Events
 NAME=$(basename "$GLIMMER_RAW_SAMPLE")
 
 zmodload zsh/datetime; t0=$EPOCHREALTIME
@@ -86,7 +85,7 @@ check "As Shot goes back ($(echo "$SEEN" | grep -E "stops$" | head -1), $(echo "
 # Develop (the default button) puts the new development in the layer as one undo step.
 front
 if isfront; then
-  osascript -e "tell application \"System Events\" to key code 36" >/dev/null 2>&1
+  press 36
   d0=$EPOCHREALTIME
   for _ in {1..200}; do SEEN=$(read_all); echo "$SEEN" | grep -qF "Preview of the developed picture" || break; sleep 1; done
   check "Develop closes the sheet when the layer is developed ($(printf '%.0f' $(( EPOCHREALTIME - d0 ))) s)" '! echo "$SEEN" | grep -qF "Preview of the developed picture"'
@@ -102,7 +101,7 @@ if "$TOOLS/safemenu/safemenu" --pid $GLIMMER_PID --check "Layer" "Develop…" >/
   front; "$TOOLS/safemenu/safemenu" --pid $GLIMMER_PID "Layer" "Develop…" >/dev/null 2>&1; sleep 2; SEEN=$(read_all)
   check "after a filter on the layer, the sheet warns that developing again replaces the change" 'echo "$SEEN" | grep -qF "Developing again replaces those changes."'
   shot changed-warning
-  front; isfront && osascript -e "tell application \"System Events\" to key code 53" >/dev/null 2>&1; sleep 1
+  front; press 53; sleep 1
 else
   bad "after a filter the layer is no longer a RAW layer (Develop… is not enabled)"
 fi

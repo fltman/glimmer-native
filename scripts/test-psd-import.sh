@@ -30,10 +30,7 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 open_psd() { curl -s --max-time 60 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: image/vnd.adobe.photoshop' -X POST --data-binary @"$1" "$B/documents?name=$2"; }
 field() { python3 -c "import sys,json;d=json.load(sys.stdin)['document'];print($1)" 2>/dev/null; }
 shot() { build/window-shot $GLIMMER_PID build/psd-shots "${GLIMMER_OFFLINE_CONFIG:-Debug}-$1" >/dev/null 2>&1 || bad "no picture of $1"; }
-isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
-# A key goes to whatever app is in front, whatever the script names: only Glimmer's own pid in front gets one (checked before each key).
-press() { isfront || { echo "✘ not frontmost (pid $GLIMMER_PID): key $1 not sent"; return 1; }; osascript -e "tell application \"System Events\" to key code $1" >/dev/null 2>&1; sleep 0.6; }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.5; }
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # keys to the copy's pid only, the front checked, no System Events
 
 # A file where everything comes through.
 R=$(open_psd build/psd-samples/clean.psd clean)

@@ -21,8 +21,7 @@ B=http://127.0.0.1:$GLIMMER_PORT/api/v1
 H=(-H 'X-Glimmer-Agent: 1')
 zmodload zsh/datetime
 read_all() { perl -e 'alarm 60; exec @ARGV' build/axread $GLIMMER_PID 2>&1; }
-isfront() { [[ "$(perl -e 'alarm 10; exec @ARGV' osascript -e 'tell application "System Events" to get unix id of first process whose frontmost is true' 2>/dev/null)" == "$GLIMMER_PID" ]]; }
-front() { perl -e 'alarm 15; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose unix id is $GLIMMER_PID) to set frontmost to true" >/dev/null 2>&1; sleep 0.5; }
+GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # keys to the copy's pid only, the front checked, no System Events
 load() { sysctl -n vm.loadavg | awk '{print $2}'; }
 # Memory beside each run: 40 megapixels at full depth on a Mac with little free memory may be paging, not computing.
 mem() { echo "swap used $(sysctl -n vm.swapusage | sed 's/.*used = \([0-9.]*M\).*/\1/'), free $(memory_pressure -Q 2>/dev/null | awk -F': ' '/free percentage/ {print $2}'), app $(( $(ps -o rss= -p $GLIMMER_PID) / 1024 )) MB"; }
@@ -36,7 +35,7 @@ for run in {1..$RUNS}; do
   for _ in {1..60}; do read_all | grep -qF "The picture shows the settings as they are." && break; sleep 0.5; done
   front; isfront || { echo "✘ run $run: the test copy is not frontmost; stopped"; exit 1; }
   t0=$EPOCHREALTIME
-  osascript -e "tell application \"System Events\" to key code 36" >/dev/null 2>&1
+  press 36
   closed=0
   while (( EPOCHREALTIME - t0 < LIMIT )); do read_all | grep -qF "Preview of the developed picture" || { closed=1; break; }; sleep 0.5; done
   took=$(printf '%.1f' $(( EPOCHREALTIME - t0 )))
@@ -46,7 +45,7 @@ for run in {1..$RUNS}; do
     stuck=$((stuck + 1)); echo "✘ run $run: NOT closed after $LIMIT s (load $(load)); the app says: ${trace:-nothing yet}"
     sample $GLIMMER_PID 2 -file build/raw-develop-stuck-$run.txt >/dev/null 2>&1 && echo "    where it was: build/raw-develop-stuck-$run.txt"
     # Cancel must work at this moment.
-    front; isfront && osascript -e "tell application \"System Events\" to key code 53" >/dev/null 2>&1; sleep 2
+    front; press 53; sleep 2
     read_all | grep -qF "Preview of the developed picture" && echo "    ✘ Cancel did not close the sheet" || echo "    ✔ Cancel closed the sheet"
     sleep 20
   fi
