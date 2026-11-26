@@ -282,11 +282,13 @@ final class GlimmerDocument: Document {
         let shown = String(localized: String.LocalizationValue(actionName))
         // As it reads after "Ångra"/"Gör om" (lowercase in Swedish); the English is kept for agents below.
         undoManager.setActionName(UndoName.forMenu(shown, language: UndoName.appLanguage))
-        // What an agent is told stays English: the API answers undo and redo with the name as written here.
-        if shown != actionName {
-            Self.englishActionNames[shown] = actionName
-            Self.englishActionNames[UndoName.forMenu(shown, language: UndoName.appLanguage)] = actionName
-        }
+        // What an agent is told stays English: the API answers undo and redo with the name as written here, or with
+        // the English that stepName noted for an already-translated name. The menu's lowercase form maps back too:
+        // "lägg till bild" reached an agent after Swedish undo names went lowercase (d370c2d, 2026-11-26).
+        let english = Self.englishActionNames[shown] ?? actionName
+        let menu = UndoName.forMenu(shown, language: UndoName.appLanguage)
+        if shown != english { Self.englishActionNames[shown] = english }
+        if menu != english { Self.englishActionNames[menu] = english }
     }
 
     /// Moves the oldest in-memory snapshots to disk until the rest fit the memory budget.
