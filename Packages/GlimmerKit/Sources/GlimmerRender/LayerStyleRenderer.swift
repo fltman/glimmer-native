@@ -22,7 +22,18 @@ final class LayerStyleRenderer {
     struct Rendered {
         var below: [EffectGrid] = []
         var above: [EffectGrid] = []
+
+        var grids: [TileGrid] { (below + above).map(\.grid) }
+        /// Puts back `grids` in the order `grids` gave them.
+        mutating func setGrids(_ grids: [TileGrid]) {
+            for i in below.indices { below[i].grid = grids[i] }
+            for i in above.indices { above[i].grid = grids[below.count + i] }
+        }
     }
+
+    /// Whether the rendered styles' tiles that show nothing are left out (`EmptyTileCheck`): two thirds of them in a
+    /// large test document, 142 MB (2026-11-26). Off only in the tests that compare the bytes with and without it.
+    @TaskLocal static var leavesOutEmptyTiles = true
 
     private let pipelines: TilePipelines
     private var device: MTLDevice { pipelines.context.device }
@@ -123,9 +134,13 @@ final class LayerStyleRenderer {
             result.above.append(EffectGrid(grid: grid, mode: st.blendMode))
         }
 
+        // Checked in the same command buffer, after the styles are drawn; applied to these grids only, before anyone
+        // else has them, so no newer tile can be in a checked one's place.
+        let check = Self.leavesOutEmptyTiles ? EmptyTileCheck(result.grids, pipelines: pipelines, commandBuffer: cb) : nil
         cb.commit()
         cb.waitUntilCompleted()
         if let error = cb.error { throw error }
+        if let check { result.setGrids(check.apply(to: result.grids)) }
         return result
     }
 

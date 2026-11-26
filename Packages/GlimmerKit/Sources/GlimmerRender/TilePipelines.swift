@@ -62,6 +62,7 @@ final class TilePipelines: @unchecked Sendable {
     let effectAlpha: MTLComputePipelineState
     let effectBinary: MTLComputePipelineState
     let effectColorize: MTLComputePipelineState
+    let tileCheck: MTLComputePipelineState
 
     private let lock = NSLock()
     private var solids: [SIMD4<Float>: MTLTexture] = [:]
@@ -106,6 +107,7 @@ final class TilePipelines: @unchecked Sendable {
         effectAlpha = try compute("effect_alpha")
         effectBinary = try compute("effect_binary")
         effectColorize = try compute("effect_colorize")
+        tileCheck = try compute("tile_check")
     }
 
     // MARK: Shared textures

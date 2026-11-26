@@ -59,6 +59,8 @@ Kept in plain words; the internal pattern numbers are left out.
   the Mac's memory per document, and nothing while memory is short.
 - Open windows share one limit on the parts of the picture they keep out of view, so panning across a large
   document no longer fills the memory.
+- Layer styles (shadows, glows, strokes) keep no memory for the parts of the layer where they show nothing. In a
+  large test document that was two thirds of what the styles kept.
 - **Fill** without a selection stops at the edge of the canvas. It used to reach a little past it, so making the
   canvas bigger afterwards showed a stripe of the fill. A fill of the whole layer also takes almost no memory.
 
@@ -107,8 +109,8 @@ Kept in plain words; the internal pattern numbers are left out.
   du skriver. Ett avstängt kommando säger varför. Ett litet fönster klipper aldrig bort verktyg, och myrorna
   blinkar lugnare.
 - **Svenska och tillgänglighet.** "Ångra nytt lager" som i Apples svenska, och alla sifferfält har namn för VoiceOver.
-- **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning och fönstren håller mindre, och
-  Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
+- **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning, fönstren och lagerstilarna håller
+  mindre, och Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
 - **Fyllning** utan markering slutar vid bildytans kant. Förut nådde den lite utanför, så en större bildyta efteråt
   visade en rand av fyllningen.
 - **Drömmer** är ett nytt syskon: redigera en bild åt Drömmer och spara tillbaka med ⌘S.

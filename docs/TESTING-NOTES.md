@@ -197,7 +197,7 @@ Reader and import are Glimmer's own code from Adobe's published specification. A
 - Appearance, measured against the flattened picture each generated file carries (mean per channel on 0…255, share of pixels off by more than 8): one opaque layer, 8 and 16 bit: 0.0 and 0; Multiply over a gradient: 0.04 and 0; a 50 % transparent layer: 0.06 and 0 with the document blending in gamma, 1.27 and 19 % if it blended in linear light. The gamma setting is what keeps the look. (Multiply alone does not show the difference: it is nearly the same in both.)
 - In the running app (`scripts/test-psd-import.sh`, the no-network copy): a file where everything comes through and one with text, a Levels layer and a Lighter Color layer in a group; the report sheet appears, is read through the accessibility API and has no unnamed controls; the answer of the agent API carries the same report; a damaged file is refused with a reason. For the second file the report says the picture differs from the file's (25 % of the pixels), because the Lighter Color layer is drawn as Normal.
 
-Not built yet: text strings and font names kept on the layer; the contents of smart objects kept in the document; adjustment, fill and shape layers; layer effects and vector masks; the three missing blend modes; writing Photoshop files. The report's lines are in English only, and the report is not saved with the document.
+Not built yet: text strings and font names kept on the layer; the contents of smart objects kept in the document; adjustment, fill and shape layers; layer effects and vector masks; the three missing blend modes. (Writing Photoshop files has been built since: File › Export… › Photoshop File…, bb4210b.) The report's lines are in English only, and the report is not saved with the document.
 
 Photoshop import is behind a build switch, `GLIMMER_PSD` in `Config/Features.xcconfig`, NO for releases until a file saved by Photoshop itself has met the reader (the coordinator's decision, 2026-11-16). Debug builds have it. With NO the reader, the import, the report sheet and the menu item are not compiled in at all (checked in a Release build with `strings`: no "8BPS", no report text), and a Photoshop file opens as before, as the flattened picture macOS reads from it. The manual's section and the agent guide's line follow the switch (`Config/site-features.json`).
 
@@ -383,10 +383,10 @@ Built: a RAW file opens (File › Open…, drag) as a document with one RAW laye
 Not verified:
 - **Dragging a slider** in the app: the script does not move one. The draft's speed in the app, on a quiet Mac with both locks held, is still to be measured; the status stays "met on five of six once warm, not met on the 50-megapixel file or during warm-up".
 - The grey-point click, As Shot, and the warning for a painted-on layer: built, not exercised by a script.
-- Opening blocks the main thread while the file is developed (10.8 s here in debug). It needs to move off the main thread with a progress line.
+- Opening blocked the main thread while the file was developed (10.8 s here in debug). Moved off it the same day (23010d6, below: a small window says "Developing <name>…"). Still missing: a Stop in that window, and a progress line (the system's decoder reports none).
 - The other five cameras' files in the app; only the Panasonic file was run.
 - The manual text for RAW is written (Config/site-features.json, "raw") but not on the site: it follows the switch.
-- Not built yet: the RAW file's size in the document's size estimate, the megapixel check shown before decoding, anything in the agent API.
+- Not built yet: the RAW file's size in the document's size estimate, and the megapixel check shown before decoding. (The agent API has been built since: a RAW layer's `raw` in the document, and GET …/layers/<id>/raw/info.)
 
 ## Large Photoshop files (2026-11-16)
 
@@ -1084,3 +1084,16 @@ collected GUI check after the list, under the GUI lock, with a budget set first.
   not found), then pressed through AXPress. The row read Canceled 0.07 s after the press. CPU: 99.2 % in the
   second before, 48.2 % in the second that held the press, then 0.0 % in every sample for 9 s. The run before it
   pressed nothing (wrong role) and stayed at 99–101 % for six more seconds, which shows that the drop comes from Stop.
+
+## Tiles that need no texture, counted (2026-11-26)
+
+Counted in a 4000 × 3000 document with 31 layers, 12 of them with styles, through the Debug build's
+GET /api/v1/debug/memory?tiles=1 (guest copy, 20:08). Not to be measured again unless the code that makes these
+tiles changes.
+
+- **Layer styles' tiles:** 390 textures of 540,672 bytes, 210.9 MB. 262 of them showed nothing (every alpha zero),
+  and none was one colour all over. Now left out on the GPU (`EmptyTileCheck`, compared as bits, so a tile left out
+  is exactly no tile). Only empty tiles are looked for; a one-colour branch waits for a document that needs it.
+- **Layers' own tiles:** 1,356 textures, 733 MB. None empty and none one colour, so nothing to gain there: 264
+  tiles were solid already (`Tile.make` and the fill that stops at the canvas edge). Not built.
+

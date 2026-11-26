@@ -557,6 +557,17 @@ kernel void effect_colorize(texture2d<float, access::read> field [[texture(0)]],
     out.write(float4(u.color.rgb * k, k), gid);
 }
 
+// ── Empty tile check ────────────────────────────────────────────────────────
+
+/// Whether a 256×256 tile shows anything, by its bits (EmptyTileCheck.swift): `shows` becomes 1 when any pixel has
+/// any bit set, and stays 0 for a tile of zero bits, which draws exactly as no tile. One dispatch per tile.
+kernel void tile_check(texture2d<half, access::read> src [[texture(0)]],
+                       device atomic_uint *shows [[buffer(0)]],
+                       uint2 gid [[thread_position_in_grid]]) {
+    bool set = any(as_type<ushort4>(src.read(gid)) != ushort4(0));
+    if (simd_any(set) && simd_is_first()) atomic_fetch_or_explicit(shows, 1u, memory_order_relaxed);
+}
+
 // ── Presentation ────────────────────────────────────────────────────────────
 
 // Must match `PresentUniforms` in CanvasRenderer.swift.
