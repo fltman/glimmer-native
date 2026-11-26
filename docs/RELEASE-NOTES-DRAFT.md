@@ -54,6 +54,9 @@ Kept in plain words; the internal pattern numbers are left out.
 - Auto Color, Auto Enhance, the Smart panel and Straighten Document look at a small copy of the picture, so
   Auto Enhance from the menu and the Smart panel's suggestion agree. On very fine detail the result can differ
   slightly from before.
+- When macOS says memory is short, Glimmer gives back what it can rebuild, such as parts of the picture out of
+  view. Nothing you made is lost, and undo stays. Autosave also keeps less in memory: at most a thirty-second of
+  the Mac's memory per document, and nothing while memory is short.
 
 ## Accessibility
 

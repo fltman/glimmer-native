@@ -738,6 +738,8 @@ final class AIController {
     // MARK: Depth lens blur
 
     @ObservationIgnored private(set) var depthCache: (key: Int, depth: [Float])?
+    /// Memory pressure: the depth map is estimated again when it is next needed.
+    func dropDepthCache() { depthCache = nil }
 
     func documentKey(_ state: DocumentState) -> Int {
         var h = Hasher()

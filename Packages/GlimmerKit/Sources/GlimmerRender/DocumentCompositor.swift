@@ -738,6 +738,37 @@ public final class DocumentCompositor {
         return texture
     }
 
+    // MARK: Memory pressure
+
+    /// Bytes of the textures the compositor holds: composite tiles, pooled and scratch textures.
+    public var heldBytes: Int {
+        cache.values.reduce(0) { $0 + ($1.texture?.allocatedSize ?? 0) }
+            + pool.reduce(0) { $0 + $1.allocatedSize } + scratch.reduce(0) { $0 + $1.allocatedSize }
+    }
+
+    /// How many layers' rendered styles, smart objects, feathered masks and texts are kept (for tests).
+    var sideCacheCount: Int { effectsCache.count + smartCache.count + featherCache.count + textCache.count }
+
+    /// Gives back what can be rebuilt, when the Mac runs short of memory: composite tiles outside `keeping`, the
+    /// pooled and scratch textures, and what is kept for layers not in `liveLayers` (rendered styles, smart objects,
+    /// feathered masks, text). Nothing of the document is touched: a dropped tile is composited again when it is
+    /// asked for, and looks the same. Returns the texture bytes given back.
+    @discardableResult
+    public func shed(keeping: Set<TileCoord>, liveLayers: Set<UUID>) -> Int {
+        let before = heldBytes
+        for coord in Array(cache.keys) where !keeping.contains(coord) {
+            cache[coord] = nil
+            verified.remove(coord)   // never "current" without a texture
+        }
+        pool.removeAll()
+        scratch.removeAll()
+        effectsCache = effectsCache.filter { liveLayers.contains($0.key) }
+        smartCache = smartCache.filter { liveLayers.contains($0.key) }
+        featherCache = featherCache.filter { liveLayers.contains($0.key) }
+        textCache = textCache.filter { liveLayers.contains($0.key) }
+        return before - heldBytes
+    }
+
     // MARK: Rasterizing
 
     /// Renders `layer` on its own (normal blending, full opacity, no mask, no

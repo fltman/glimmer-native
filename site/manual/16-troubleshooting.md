@@ -131,7 +131,7 @@ Batch Process runs the same code as Shortcuts, without a window. Steps from a sa
 
 ### Glimmer uses a lot of memory
 
-Undo history keeps the pixels that each step changed. Lower **Settings › Performance › History memory** to keep less history. Large documents with many layers also need more memory.
+Undo history keeps the pixels that each step changed. Lower **Settings › Performance › History memory** to keep less history. Large documents with many layers also need more memory. When macOS reports that memory is running short, Glimmer gives back what it can rebuild: parts of the picture out of view, and the copies it keeps to make autosaving quicker. Your layers, unsaved changes and undo history are kept.
 
 ### The app feels slow on very large images
 

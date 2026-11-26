@@ -20,9 +20,9 @@ final class GlimmerDocument: Document {
     /// it hasn't found current at this revision.
     @ObservationIgnored private(set) var revision = 0
 
-    /// Saving re-encodes only the layers that changed. The cache may use an eighth of the
-    /// Mac's memory, so a big document's unchanged layers stay encoded between autosaves.
-    @ObservationIgnored let encodedLayers = EncodedLayerCache(byteLimit: Int(ProcessInfo.processInfo.physicalMemory / 8))
+    /// Saving re-encodes only the layers that changed. The cache may use a thirty-second of the Mac's memory, at most
+    /// 1 GB (EncodedLayerCache.documentBudget), so a big document's unchanged layers stay encoded between autosaves.
+    @ObservationIgnored let encodedLayers = EncodedLayerCache(byteLimit: EncodedLayerCache.documentBudget(physicalMemory: ProcessInfo.processInfo.physicalMemory))
 
     /// Names of the undoable steps since the document was opened (History panel),
     /// and how many of them are applied (the rest can be redone).

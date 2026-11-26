@@ -117,6 +117,10 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         NotificationCenter.default.addObserver(forName: .glimmerPreferencesChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsRender() }
         }
+        NotificationCenter.default.addObserver(forName: MemoryPressure.changed, object: nil, queue: .main) { [weak self] note in
+            let level = MemoryPressure.level(of: note)
+            MainActor.assumeIsolated { self?.shedMemory(level) }
+        }
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         registerForDraggedTypes([.fileURL, .png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier)])
@@ -462,6 +466,21 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         let flipped = path.copy(using: &flip)
         marqueeBase.path = flipped
         marqueeDashes.path = flipped
+    }
+
+    /// Memory pressure (MemoryPressure): the composite tiles in view stay, with a ring of one tile around them on a
+    /// warning; the rest is composited again when it comes into view. What is kept for layers that are gone goes too,
+    /// and on critical also for hidden layers.
+    private func shedMemory(_ level: MemoryPressure.Level) {
+        guard level != .normal, let compositor else { return }
+        let state = session.document.state
+        var keep = Set(controller.visibleTiles(in: state.bounds))
+        if level == .warning {
+            for c in Array(keep) { for dy in -1...1 { for dx in -1...1 { keep.insert(TileCoord(c.x + dx, c.y + dy)) } } }
+        }
+        let live = Set(state.allLayers.filter { level == .warning || $0.isVisible }.map(\.id))
+        MemoryPressure.shared.freedBytes += compositor.shed(keeping: keep, liveLayers: live)
+        setNeedsRender()
     }
 
     private func draw() {

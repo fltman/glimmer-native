@@ -350,6 +350,24 @@ final class EditorSession {
             guard let document else { return }
             AgentRegistry.shared.sessions.first { $0.document === document }?.afterStep()
         }
+        NotificationCenter.default.addObserver(forName: MemoryPressure.changed, object: nil, queue: .main) { [weak self] note in
+            let level = MemoryPressure.level(of: note)
+            MainActor.assumeIsolated { self?.memoryPressure(level) }
+        }
+    }
+
+    /// Memory pressure (MemoryPressure): the encoded layers kept between autosaves go, and none are kept until
+    /// pressure is normal again (a save then encodes what it writes); a Navigator image nobody sees goes; on critical
+    /// also the AI's depth map. The layer thumbnails stay: about 27 KB a layer, and dropping them would blank the
+    /// Layers panel for nothing. Pixels, undo and anything unsaved are never touched.
+    func memoryPressure(_ level: MemoryPressure.Level) {
+        let encoded = document.encodedLayers
+        encoded.isPaused = level != .normal
+        guard level != .normal else { return }
+        MemoryPressure.shared.freedBytes += encoded.byteCount
+        encoded.removeAll()
+        if !showNavigator { navigatorImage = nil }
+        if level == .critical { ai.dropDepthCache() }
     }
 
     var state: DocumentState { document.state }

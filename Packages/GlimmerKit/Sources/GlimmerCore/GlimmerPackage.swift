@@ -242,13 +242,32 @@ public final class EncodedLayerCache: Sendable {
         self.byteLimit = byteLimit
     }
 
+    /// The budget for one document's cache: a thirty-second of the Mac's memory, at most 1 GB (512 MB on 16 GB).
+    /// It was an eighth, per document: three open documents could keep 6 GB of encoded layers on a 16 GB Mac that
+    /// already swapped (2026-11-26). 512 MB still holds about five unchanged 24-megapixel layers between autosaves.
+    public static func documentBudget(physicalMemory: UInt64) -> Int {
+        Int(min(physicalMemory / 32, 1 << 30))
+    }
+
     /// Encoded bytes held right now.
     public var byteCount: Int { entries.withLock { $0.values.reduce(0) { $0 + $1.count } } }
+
+    private let paused = Mutex(false)
+
+    /// While the Mac is short of memory nothing new is kept (a save then encodes every layer it writes).
+    public var isPaused: Bool {
+        get { paused.withLock { $0 } }
+        set { paused.withLock { $0 = newValue } }
+    }
+
+    /// Drops everything kept (memory pressure). Saving still works; it encodes again.
+    public func removeAll() { entries.withLock { $0.removeAll() } }
 
     public func data(for tiles: TileGrid) throws -> Data {
         let key = tiles.contentSignature
         if let hit = entries.withLock({ $0[key] }) { return hit }
         let data = try TileCodec.encode(tiles)
+        guard !isPaused else { return data }
         entries.withLock { dict in
             if dict.count >= limit || dict.values.reduce(data.count, { $0 + $1.count }) > byteLimit { dict.removeAll() }
             // A layer bigger than the whole budget isn't kept at all.

@@ -90,6 +90,31 @@ func assertSamePixels(_ a: TileGrid, _ b: TileGrid) {
         #expect(total > 200, "the layers together are more than the budget")
     }
 
+    @Test func encodedLayerCacheBudgetIsAThirtySecondUpTo1GB() {
+        let gb: UInt64 = 1 << 30
+        #expect(EncodedLayerCache.documentBudget(physicalMemory: 16 * gb) == 512 << 20)
+        #expect(EncodedLayerCache.documentBudget(physicalMemory: 8 * gb) == 256 << 20)
+        #expect(EncodedLayerCache.documentBudget(physicalMemory: 32 * gb) == 1 << 30)
+        #expect(EncodedLayerCache.documentBudget(physicalMemory: 128 * gb) == 1 << 30, "never more than 1 GB")
+    }
+
+    /// Memory pressure (App/MemoryPressure.swift): everything kept goes, and while paused nothing new is kept;
+    /// the encoded bytes are the same either way.
+    @Test func encodedLayerCacheEmptiesAndPausesUnderMemoryPressure() throws {
+        let cache = EncodedLayerCache()
+        let grid = sampleState().layers[1].tiles
+        let first = try cache.data(for: grid)
+        #expect(cache.byteCount == first.count)
+        cache.removeAll()
+        #expect(cache.byteCount == 0)
+        cache.isPaused = true
+        #expect(try cache.data(for: grid) == first)
+        #expect(cache.byteCount == 0, "nothing kept while paused")
+        cache.isPaused = false
+        _ = try cache.data(for: grid)
+        #expect(cache.byteCount == first.count, "kept again once pressure is normal")
+    }
+
     @Test func rejectsNewerFormat() throws {
         let json = #"{"formatVersion": 99, "width": 10, "height": 10, "colorSpace": "sRGB", "blendSpace": "linear", "layers": []}"#
         #expect(throws: GlimmerPackageError.unsupportedFormatVersion(99)) {

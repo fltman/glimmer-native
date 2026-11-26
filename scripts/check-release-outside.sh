@@ -27,6 +27,8 @@ for feature in HEAL PSD RAW; do
     else echo "✘ $feature is $( (( on )) && echo on || echo off ) but $( (( has )) && echo present in || echo absent from ) the release's $where"; fails=$((fails + 1)); fi
   done
 done
-[[ "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H 'X-Glimmer-Agent: 1' -X POST $B/api/v1/debug/fixture -d '{}')" == 404 ]] && echo "✔ the release has no debug routes" || { echo "✘ a debug route answers in the release"; fails=$((fails + 1)); }
+for route in fixture memory-pressure; do
+  [[ "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H 'X-Glimmer-Agent: 1' -X POST $B/api/v1/debug/$route -d '{}')" == 404 ]] && echo "✔ the release has no debug route $route" || { echo "✘ the debug route $route answers in the release"; fails=$((fails + 1)); }
+done
 echo "  ($(echo "$OPS" | grep -o '"name"' | wc -l | tr -d ' ') operations listed; the guide is $(echo "$GUIDE" | wc -c | tr -d ' ') bytes)"
 (( fails == 0 )) && echo "The release matches its switches, from the outside." || { echo "$fails mismatch(es)."; exit 1; }

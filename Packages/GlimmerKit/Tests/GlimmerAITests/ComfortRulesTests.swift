@@ -482,4 +482,25 @@ import Testing
         #expect(smart.contains("let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048"), "Straighten Document's search")
         #expect(!(try Self.source("Intents.swift")).contains("flattenedSRGB"), "Auto Color and Auto Enhance")
     }
+
+    /// Memory pressure reaches whatever can give memory back, and never what can't be rebuilt (App/MemoryPressure.swift).
+    @Test func memoryPressureGivesBackOnlyWhatCanBeRebuilt() throws {
+        let pressure = try Self.source("MemoryPressure.swift")
+        #expect(pressure.contains("makeMemoryPressureSource(eventMask: [.normal, .warning, .critical]"))
+        #expect(try Self.source("DocumentOpener.swift").contains("MemoryPressure.shared.start()"), "listening from launch")
+        let canvas = try Self.source("CanvasView.swift")
+        #expect(canvas.contains("forName: MemoryPressure.changed") && canvas.contains("compositor.shed(keeping: keep"), "the canvas")
+        let session = try Self.source("EditorSession.swift")
+        #expect(session.contains("forName: MemoryPressure.changed") && session.contains("encoded.removeAll()"), "the document's encoded layers")
+        let start = try #require(session.range(of: "func memoryPressure("))
+        let end = try #require(session.range(of: "\n    }\n", range: start.upperBound..<session.endIndex))
+        let body = String(session[start.lowerBound..<end.lowerBound])
+        for never in ["undoManager", "document.edit", "document.state =", "history"] {
+            #expect(!body.contains(never), "memory pressure touches \(never)")
+        }
+        let server = try Self.source("AgentServer.swift")
+        let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"memory-pressure\"]"))
+        let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
+        #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the simulation route is in a Debug-only block")
+    }
 }

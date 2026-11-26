@@ -246,6 +246,13 @@ enum AgentRouter {
                           // Which services have a key (never the key): paid steps need the one they use.
                           "providerKeys": Self.providerKeys(), "linkJournal": LinkJournal.shared.summary])
         #if DEBUG
+        case ["api", "v1", "debug", "memory-pressure"]:
+            // What a memory-pressure event from the system does (debug builds only): {"level": "warning", "critical"
+            // or "normal"}. Answers with the bytes the canvases and documents gave back.
+            try only("POST")
+            let name = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["level"] as? String ?? ""
+            guard let level = MemoryPressure.Level(rawValue: name) else { throw APIError.badRequest("level: normal, warning or critical") }
+            return .json(["level": level.rawValue, "freedBytes": MemoryPressure.shared.post(level)])
         case ["api", "v1", "debug", "journal-idle"]:
             // Whether the link journal has written everything asked of it (debug builds only: the restart test
             // stops the app hard "after a step", and must know that the step's write is done, not guess with a sleep).
