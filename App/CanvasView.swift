@@ -122,6 +122,9 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
             let level = MemoryPressure.level(of: note)
             MainActor.assumeIsolated { self?.shedMemory(level) }
         }
+        #if DEBUG
+        session.canvasMemory = { [weak self] in self?.compositor?.memory ?? [:] }
+        #endif
         wantsLayer = true
         layerContentsRedrawPolicy = .never
         registerForDraggedTypes([.fileURL, .png, .tiff, NSPasteboard.PasteboardType(UTType.jpeg.identifier)])

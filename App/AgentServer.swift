@@ -253,6 +253,18 @@ enum AgentRouter {
             let name = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["level"] as? String ?? ""
             guard let level = MemoryPressure.Level(rawValue: name) else { throw APIError.badRequest("level: normal, warning or critical") }
             return .json(["level": level.rawValue, "freedBytes": MemoryPressure.shared.post(level)])
+        case ["api", "v1", "debug", "memory"]:
+            // Where the memory is, in bytes by kind (debug builds only): each window's layer textures, composite tiles,
+            // side caches, encoded layers, thumbnails; and the process's Metal total and footprint, so what no window
+            // accounts for (undo, the AI's caches, drawables) shows as the difference.
+            try only("GET")
+            let windows = AgentRegistry.shared.sessions.map { $0.memoryReport() }
+            var process: [String: Any] = ["metalAllocatedBytes": MetalContext.shared?.device.currentAllocatedSize ?? 0]
+            var info = task_vm_info_data_t(), count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+            if withUnsafeMutablePointer(to: &info, { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }) == KERN_SUCCESS {
+                process["footprintBytes"] = Int(info.phys_footprint)
+            }
+            return .json(["windows": windows, "process": process])
         case ["api", "v1", "debug", "journal-idle"]:
             // Whether the link journal has written everything asked of it (debug builds only: the restart test
             // stops the app hard "after a step", and must know that the step's write is done, not guess with a sleep).

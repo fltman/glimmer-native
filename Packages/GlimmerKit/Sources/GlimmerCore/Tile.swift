@@ -246,6 +246,11 @@ public struct TileGrid: Sendable {
     public var isEmpty: Bool { tiles.isEmpty }
     public var count: Int { tiles.count }
 
+    /// The textures of this grid's texture tiles (solid tiles have none), for counting memory.
+    public var textures: [TileTexture] {
+        tiles.values.compactMap { if case .texture(let t) = $0 { t } else { nil } }
+    }
+
     /// The coverage (alpha) of one pixel, reading only that pixel: what is under the pointer.
     public func alpha(at p: SIMD2<Int>) -> Float {
         let s = TileGeometry.size

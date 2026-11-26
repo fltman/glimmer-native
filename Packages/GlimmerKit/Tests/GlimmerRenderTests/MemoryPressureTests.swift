@@ -59,6 +59,27 @@ import Testing
         #expect(coords.allSatisfy { compositor.texture(at: $0) != nil }, "every tile is back")
     }
 
+    /// The Debug build's memory report (`memory`, GET /api/v1/debug/memory) adds up to what the compositor holds,
+    /// and what shed gives back counts the side caches too (they were left out: a warning reported 68 MB while the
+    /// footprint fell 150 MB, 2026-11-26).
+    @Test func theMemoryReportAddsUpAndWhatGoesCountsTheSideCaches() throws {
+        let ctx = try context()
+        let state = Self.document()
+        let compositor = try DocumentCompositor(context: ctx)
+        _ = try Self.pixels(compositor, state)
+        let m = compositor.memory
+        #expect(m["compositeTiles"] == 16)
+        #expect(m["compositeBytes"]! + m["poolBytes"]! + m["scratchBytes"]! == compositor.heldBytes)
+        let side = compositor.sideCacheBytes
+        #expect(side > 0, "the shadow and the blurred smart object")
+        #expect(m["effectsBytes"]! + m["smartObjectsBytes"]! + m["featheredMasksBytes"]! + m["textBytes"]! == side)
+        #expect(m["effectsBytes"]! > 0 && m["smartObjectsBytes"]! > 0)
+        let held = compositor.heldBytes
+        let freed = compositor.shed(keeping: [], liveLayers: [])
+        #expect(freed == held + side, "everything given back is counted")
+        #expect(compositor.memory.values.allSatisfy { $0 == 0 })
+    }
+
     @Test func whatIsKeptForLayersThatAreGoneGoes() throws {
         let ctx = try context()
         let state = Self.document()

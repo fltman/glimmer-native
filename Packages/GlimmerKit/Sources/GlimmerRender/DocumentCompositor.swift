@@ -804,13 +804,46 @@ public final class DocumentCompositor {
     /// How many layers' rendered styles, smart objects, feathered masks and texts are kept (for tests).
     var sideCacheCount: Int { effectsCache.count + smartCache.count + featherCache.count + textCache.count }
 
+    /// Bytes of the textures kept beside the tiles for each layer: rendered styles, smart objects, feathered masks
+    /// and text, each texture counted once.
+    public var sideCacheBytes: Int { sideCaches.values.reduce(0, +) }
+
+    /// The side caches' bytes by kind, each texture counted once across them.
+    private var sideCaches: [String: Int] {
+        var seen = Set<ObjectIdentifier>()
+        func bytes(_ grids: [TileGrid]) -> Int {
+            grids.reduce(0) { sum, grid in
+                sum + grid.tiles.values.reduce(0) { s, tile in
+                    guard case .texture(let t) = tile, seen.insert(ObjectIdentifier(t.texture)).inserted else { return s }
+                    return s + t.texture.allocatedSize
+                }
+            }
+        }
+        return ["effects": bytes(effectsCache.values.flatMap { ($0.value.below + $0.value.above).map(\.grid) }),
+                "smartObjects": bytes(smartCache.values.map(\.value)),
+                "featheredMasks": bytes(featherCache.values.map(\.value)),
+                "text": bytes(textCache.values.map(\.value))]
+    }
+
+    /// What this compositor holds, in bytes by kind, for the Debug build's GET /api/v1/debug/memory (2026-11-26).
+    public var memory: [String: Int] {
+        var m = sideCaches.mapKeys { "\($0)Bytes" }
+        m["compositeTiles"] = cache.values.filter { $0.texture != nil }.count
+        m["compositeBytes"] = cache.values.reduce(0) { $0 + ($1.texture?.allocatedSize ?? 0) }
+        m["poolBytes"] = pool.reduce(0) { $0 + $1.allocatedSize }
+        m["scratchBytes"] = scratch.reduce(0) { $0 + $1.allocatedSize }
+        m["layersWithStyles"] = effectsCache.count
+        return m
+    }
+
     /// Gives back what can be rebuilt, when the Mac runs short of memory: composite tiles outside `keeping`, the
     /// pooled and scratch textures, and what is kept for layers not in `liveLayers` (rendered styles, smart objects,
     /// feathered masks, text). Nothing of the document is touched: a dropped tile is composited again when it is
-    /// asked for, and looks the same. Returns the texture bytes given back.
+    /// asked for, and looks the same. Returns the texture bytes given back, the side caches' included (they were
+    /// left out of the count, 2026-11-26).
     @discardableResult
     public func shed(keeping: Set<TileCoord>, liveLayers: Set<UUID>) -> Int {
-        let before = heldBytes
+        let before = heldBytes + sideCacheBytes
         for coord in Array(cache.keys) where !keeping.contains(coord) {
             cache[coord] = nil
             verified.remove(coord)   // never "current" without a texture
@@ -821,7 +854,7 @@ public final class DocumentCompositor {
         smartCache = smartCache.filter { liveLayers.contains($0.key) }
         featherCache = featherCache.filter { liveLayers.contains($0.key) }
         textCache = textCache.filter { liveLayers.contains($0.key) }
-        return before - heldBytes
+        return before - heldBytes - sideCacheBytes
     }
 
     // MARK: Rasterizing
@@ -915,4 +948,8 @@ public final class DocumentCompositor {
         }
         return (buffer, bytesPerRow, rect)
     }
+}
+
+private extension Dictionary {
+    func mapKeys<K: Hashable>(_ f: (Key) -> K) -> [K: Value] { Dictionary<K, Value>(uniqueKeysWithValues: map { (f($0.key), $0.value) }) }
 }

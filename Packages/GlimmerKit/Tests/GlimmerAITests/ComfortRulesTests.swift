@@ -499,9 +499,18 @@ import Testing
             #expect(!body.contains(never), "memory pressure touches \(never)")
         }
         let server = try Self.source("AgentServer.swift")
-        let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"memory-pressure\"]"))
-        let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
-        #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the simulation route is in a Debug-only block")
+        for name in ["memory-pressure", "memory"] {   // the simulation, and the report of where the memory is
+            let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"\(name)\"]"))
+            let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
+            #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the route \(name) is in a Debug-only block")
+        }
+        for (file, text, marker) in [("EditorSession", session, "func memoryReport()"), ("CanvasView", canvas, "session.canvasMemory =")] {
+            let at = try #require(text.range(of: marker), "\(file): \(marker)")
+            let debugStart = try #require(text.range(of: "#if DEBUG", options: .backwards, range: text.startIndex..<at.lowerBound))
+            #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")
+        }
+        let release = try String(contentsOf: SiteExportTests.repo.appending(path: "scripts/check-release-outside.sh"), encoding: .utf8)
+        #expect(release.contains("for route in fixture memory-pressure memory; do"), "the release check asks for both routes")
     }
 
     /// Every canvas shares one limit on composite tiles out of view, and keeps what is in view (TileBudget).

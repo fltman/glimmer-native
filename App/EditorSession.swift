@@ -370,6 +370,41 @@ final class EditorSession {
         if level == .critical { ai.dropDepthCache() }
     }
 
+    #if DEBUG
+    /// The canvas's compositor, by kind (set by the canvas), for GET /api/v1/debug/memory.
+    @ObservationIgnored var canvasMemory: (() -> [String: Int])?
+
+    /// What this window holds, in bytes by kind (debug builds, GET /api/v1/debug/memory, 2026-11-26). Layer textures
+    /// are counted once each, however many layers or grids share them; what undo keeps beyond the document as it is
+    /// now isn't reachable here, and shows in the process's Metal total instead.
+    func memoryReport() -> [String: Any] {
+        var seen = Set<UInt64>(), bytes = 0, textures = 0, solid = 0
+        func add(_ grid: TileGrid) {
+            for tile in grid.tiles.values {
+                switch tile {
+                case .solid: solid += 1
+                case .texture(let t): if seen.insert(t.id).inserted { bytes += t.texture.allocatedSize; textures += 1 }
+                }
+            }
+        }
+        for layer in state.allLayers {
+            switch layer.content {
+            case .raster(let grid): add(grid)
+            case .smart(let s): add(s.source)
+            default: break
+            }
+            if let mask = layer.mask { add(mask.tiles) }
+        }
+        if let selection = state.selection { add(selection.tiles) }
+        func imageBytes(_ image: CGImage?) -> Int { image.map { $0.bytesPerRow * $0.height } ?? 0 }
+        return ["id": agentID, "width": state.width, "height": state.height, "layers": state.allLayers.count,
+                "layerTextureBytes": bytes, "layerTextures": textures, "layerSolidTiles": solid,
+                "encodedCacheBytes": document.encodedLayers.byteCount,
+                "thumbnailBytes": thumbnails.values.reduce(0) { $0 + imageBytes($1) }, "navigatorBytes": imageBytes(navigatorImage),
+                "canvas": canvasMemory?() ?? [:]]
+    }
+    #endif
+
     var state: DocumentState { document.state }
     var activeLayer: Layer? { state.activeLayer }
 
