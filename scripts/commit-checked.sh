@@ -38,6 +38,18 @@ timed_tests() {
     grep "recorded an issue" "$LOGS/timed.log" | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200 | sed 's/^/    /'
   fi
 }
+# The project is generated from project.yml and not in git: generated here, every time, so a new file under App/ is
+# always in the build. Then every Swift file under App/ must be in it. (2026-11-26: a new App/MemoryPressure.swift was
+# outside a stale generated project, and only the build's "cannot find 'MemoryPressure'" said so.)
+project() {
+  command -v xcodegen >/dev/null || { echo "xcodegen is not installed: the project can't be generated from project.yml"; return 1; }
+  xcodegen generate --quiet || return 1
+  local f missing=0
+  for f in App/**/*.swift(N); do
+    grep -qF "/* ${f:t} in Sources */" Glimmer.xcodeproj/project.pbxproj || { echo "✘ $f is not in the generated project's sources"; missing=1; }
+  done
+  return $missing
+}
 # Offline: Sparkle is used as it is checked out; when it is not there the build stops instead of fetching (scripts/packages-offline.sh).
 debug_build() { local flags; flags=$(scripts/packages-offline.sh build/DerivedData) || return 1; xcodebuild ${=flags} -project Glimmer.xcodeproj -scheme Glimmer -configuration Debug -derivedDataPath build/DerivedData build 2>&1 | grep -E "error:|BUILD" | tee /dev/stderr | grep -q "BUILD SUCCEEDED"; }
 release_build() {
@@ -63,6 +75,7 @@ run status scripts/check-status.py
 run manual scripts/check-manual.py
 run tests tests
 timed_tests
+run project project
 run debug-build debug_build
 [[ "${GLIMMER_COMMIT_RELEASE:-0}" == 1 ]] && run release-build release_build
 run site site
