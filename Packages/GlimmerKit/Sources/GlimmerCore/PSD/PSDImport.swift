@@ -155,7 +155,8 @@ public enum PSDImport {
 
     private static func noteExtras(_ source: PSDFile.Layer, isGroup: Bool, report: inout PSDImportReport) {
         let keys = Set(source.extraKeys)
-        if !keys.isDisjoint(with: ["lfx2", "lrFX", "lmfx"]) {
+        // A layer's effects are read (PSDEffects); a group's are not: Glimmer draws styles on layers only.
+        if isGroup, !keys.isDisjoint(with: ["lfx2", "lrFX", "lmfx"]) {
             report.notes.append(.init(.effectsNotRead, layer: source.name, changesLook: true))
         }
         if !isGroup, !keys.isDisjoint(with: ["vmsk", "vsms"]), keys.isDisjoint(with: Set(fills.keys)) {
@@ -194,6 +195,7 @@ public enum PSDImport {
         layer.mask = mask(source)
         layer.formerText = text(source)
         noteExtras(source, isGroup: false, report: &report)
+        layer.effects = PSDEffects.effects(source, globalAngle: file.globalAngle, report: &report) ?? LayerEffects()
         if source.rect.width > 0, source.rect.height > 0 {
             guard let image = image(source, gray: file.header.mode == .grayscale, space: space) else {
                 report.notes.append(.init(.pixelsIncomplete, layer: source.name, changesLook: source.isVisible))
@@ -340,9 +342,7 @@ public enum PSDImport {
                 layer.vectorMask = path
             }
         }
-        if !Set(source.extraKeys).isDisjoint(with: ["lfx2", "lrFX", "lmfx"]) {
-            report.notes.append(.init(.effectsNotRead, layer: source.name, changesLook: true))
-        }
+        layer.effects = PSDEffects.effects(source, globalAngle: file.globalAngle, report: &report) ?? LayerEffects()
         return layer
     }
 

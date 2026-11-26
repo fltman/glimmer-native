@@ -35,6 +35,8 @@ public struct PSDTestWriter {
     public var composite: [[UInt16]] = []
     public var compositeCompression: UInt16 = 0
     public var iccProfile: Data?
+    /// The global light angle in degrees (image resource 1037), when set.
+    public var globalAngle: Int32?
 
     public static func be16(_ v: UInt16) -> Data { Data([UInt8(v >> 8), UInt8(v & 0xFF)]) }
     public static func be32(_ v: UInt32) -> Data { be16(UInt16(v >> 16)) + be16(UInt16(v & 0xFFFF)) }
@@ -156,6 +158,9 @@ public struct PSDTestWriter {
         var d = header()
         d += Self.be32(0)                                        // colour mode data
         var resources = Data()
+        if let angle = globalAngle {
+            resources += Data("8BIM".utf8) + Self.be16(1037) + Data([0, 0]) + Self.be32(4) + Self.be32(UInt32(bitPattern: angle))
+        }
         if let icc = iccProfile {
             resources += Data("8BIM".utf8) + Self.be16(1039) + Data([0, 0]) + Self.be32(UInt32(icc.count)) + icc
             if icc.count % 2 == 1 { resources.append(0) }

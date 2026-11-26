@@ -26,6 +26,9 @@ public enum PSDWriter {
         out += be16(UInt16(colorChannels)) + be32(UInt32(header.height)) + be32(UInt32(header.width)) + be16(UInt16(header.depth)) + be16(header.mode.rawValue)
         out += be32(0)                                            // colour mode data
         var resources = Data()
+        if let angle = file.globalAngle {   // the global light angle (1037), which effects may use
+            resources += Data("8BIM".utf8) + be16(1037) + Data([0, 0]) + be32(4) + be32(UInt32(bitPattern: Int32(angle.rounded())))
+        }
         if let icc = file.iccProfile, !icc.isEmpty {
             resources += Data("8BIM".utf8) + be16(1039) + Data([0, 0]) + be32(UInt32(icc.count)) + icc
             if icc.count % 2 == 1 { resources.append(0) }

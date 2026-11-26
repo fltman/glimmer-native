@@ -11,6 +11,7 @@ public struct PSDImportReport: Sendable, Equatable, Codable {
         case wasText, wasSmartObject, adjustmentLeftOut, fillLeftOut, effectsNotRead, vectorMaskNotRead
         case blendModeBecameNormal, pixelsIncomplete, groupEndMissing, groupRecordMissing, layersNotRead
         case curvesMayDiffer, masksMerged
+        case effectsNotInGlimmer, effectsDrawnOtherwise, effectsMoreThanOne
     }
 
     public struct Note: Sendable, Equatable, Codable {
@@ -68,6 +69,9 @@ extension PSDImportReport.Note {
         case .adjustmentLeftOut: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out."
         case .fillLeftOut: "It was a \(detail) fill or shape layer. That kind is not read in this version, so it was left out."
         case .effectsNotRead: "Its layer effects (shadows, strokes, glows) were not read."
+        case .effectsNotInGlimmer: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit."
+        case .effectsDrawnOtherwise: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them."
+        case .effectsMoreThanOne: "It used \(detail) more effects of a kind it already had. Glimmer keeps one of each kind: the first."
         case .vectorMaskNotRead: "Its vector mask was not read; the layer's pixels are shown whole."
         case .blendModeBecameNormal: "The blend mode \(detail) became Normal: Glimmer doesn't have it."
         case .pixelsIncomplete: "Its pixels are incomplete in the file, so the layer came in empty."

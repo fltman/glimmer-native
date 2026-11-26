@@ -36,6 +36,8 @@ extension PSDImportReport.Note {
         var detail = detail ?? ""
         switch kind {
         case .adjustmentLeftOut, .fillLeftOut, .blendModeBecameNormal: detail = PersonMessage.text(detail)
+        // A list of Photoshop's effect names or settings: each said in the person's language.
+        case .effectsNotInGlimmer, .effectsDrawnOtherwise: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
         case .layersNotRead: detail = PSDImportReport(source: detail).localizedSource
         default: break
         }
@@ -47,6 +49,9 @@ extension PSDImportReport.Note {
         case .adjustmentLeftOut: String(localized: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out.")
         case .fillLeftOut: String(localized: "It was a fill or shape layer (\(detail)). That kind is not read in this version, so it was left out.")
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")
+        case .effectsNotInGlimmer: String(localized: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit.")
+        case .effectsDrawnOtherwise: String(localized: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them.")
+        case .effectsMoreThanOne: String(localized: "It used \(detail) more effects of a kind it already had. Glimmer keeps one of each kind: the first.")
         case .vectorMaskNotRead: String(localized: "Its vector mask was not read; the layer's pixels are shown whole.")
         case .blendModeBecameNormal: String(localized: "The blend mode \(detail) became Normal: Glimmer doesn't have it.")
         case .pixelsIncomplete: String(localized: "Its pixels are incomplete in the file, so the layer came in empty.")

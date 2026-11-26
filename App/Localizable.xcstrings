@@ -1298,6 +1298,17 @@
         }
       }
     },
+    "Bevel & Emboss": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avfasning och relief"
+          }
+        }
+      }
+    },
     "Bit depth": {
       "localizations": {
         "sv": {
@@ -2177,6 +2188,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sammanhängande"
+          }
+        }
+      }
+    },
+    "contour": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "konturkurva"
           }
         }
       }
@@ -4063,6 +4085,17 @@
         }
       }
     },
+    "glow technique": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "glödteknik"
+          }
+        }
+      }
+    },
     "GPU": {
       "localizations": {
         "sv": {
@@ -4340,6 +4373,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Övertoningskarta"
+          }
+        }
+      }
+    },
+    "gradient or pattern stroke": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kontur med övertoning eller mönster"
+          }
+        }
+      }
+    },
+    "Gradient Overlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Övertoningsöverlägg"
           }
         }
       }
@@ -4858,6 +4913,17 @@
         }
       }
     },
+    "Inner Glow": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inre glöd"
+          }
+        }
+      }
+    },
     "Inner Shadow": {
       "extractionState": "manual",
       "localizations": {
@@ -4940,6 +5006,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invertera markeringen"
+          }
+        }
+      }
+    },
+    "It used %@ more effects of a kind it already had. Glimmer keeps one of each kind: the first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret hade %@ effekter till av ett slag det redan hade. Glimmer behåller en av varje slag: den första."
+          }
+        }
+      }
+    },
+    "Its effects %@ are not in Glimmer and were left out. Its other effects are styles you can edit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effekterna %@ finns inte i Glimmer och kom inte med. Lagrets övriga effekter är stilar som går att ändra."
           }
         }
       }
@@ -6159,6 +6247,17 @@
         }
       }
     },
+    "noise": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brus"
+          }
+        }
+      }
+    },
     "None": {
       "extractionState": "manual",
       "localizations": {
@@ -6480,6 +6579,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Täcka över"
+          }
+        }
+      }
+    },
+    "Pattern Overlay": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mönsteröverlägg"
           }
         }
       }
@@ -8039,6 +8149,17 @@
         }
       }
     },
+    "Satin": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satin"
+          }
+        }
+      }
+    },
     "Saturation": {
       "extractionState": "manual",
       "localizations": {
@@ -8871,6 +8992,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enfärgad…"
+          }
+        }
+      }
+    },
+    "Some settings of its effects (%@) are not in Glimmer: the effects are drawn as Glimmer draws them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vissa inställningar i effekterna (%@) finns inte i Glimmer: effekterna ritas som Glimmer ritar dem."
           }
         }
       }

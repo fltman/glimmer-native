@@ -78,6 +78,8 @@ public struct PSDFile: Sendable {
     /// The flattened image the file carries: planes in channel order, when it could be read.
     public var composite: [Data]
     public var iccProfile: Data?
+    /// The file's global light angle in degrees (image resource 1037), which effects set to "use global light" take.
+    public var globalAngle: Double?
 
     /// A file from its parts, for the writer.
     public init(header: Header, layers: [Layer], composite: [Data], iccProfile: Data?) {
@@ -106,7 +108,7 @@ public struct PSDFile: Sendable {
     }
 
     /// The additional-information blocks whose contents the import reads.
-    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh"]
+    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh", "lfx2", "lmfx"]
 
     /// The header alone: cheap, and enough to refuse a file before anything else is read.
     public static func readHeader(_ data: Data) throws -> Header {
@@ -136,6 +138,7 @@ public struct PSDFile: Sendable {
         try r.skip(26)
         try r.skip(Int(try r.u32()))                              // colour mode data
         var resources = try r.slice(Int(try r.u32()))             // image resources
+        self.globalAngle = Self.globalAngle(in: resources)
         self.iccProfile = Self.iccProfile(in: &resources)
         var budget = limits.maxDecodedBytes
         let deadline = Date().addingTimeInterval(limits.seconds)
@@ -164,6 +167,22 @@ public struct PSDFile: Sendable {
             if id == 1057 {
                 guard (try? body.skip(4)) != nil, let flag = try? body.u8() else { return nil }
                 return flag != 0
+            }
+        }
+        return nil
+    }
+
+    /// Image resource 1037: a signed 32-bit angle in degrees. Nil when absent, short or out of range.
+    private static func globalAngle(in resources: PSDBytes) -> Double? {
+        var r = resources
+        while r.remaining >= 12 {
+            guard (try? r.ascii(4)) == "8BIM", let id = try? r.u16(), let nameLength = try? r.u8(),
+                  (try? r.skip(Int(nameLength) + (nameLength % 2 == 0 ? 1 : 0))) != nil, let length = try? r.u32(),
+                  var body = try? r.slice(Int(length)) else { return nil }
+            if length % 2 == 1 { _ = try? r.skip(1) }
+            if id == 1037 {
+                guard length >= 4, let angle = try? body.i32(), (-360...360).contains(angle) else { return nil }
+                return Double(angle)
             }
         }
         return nil

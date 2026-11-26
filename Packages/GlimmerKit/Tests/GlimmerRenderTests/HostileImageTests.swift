@@ -3,6 +3,7 @@ import Foundation
 @testable import GlimmerCore
 @testable import GlimmerRender
 import ImageIO
+import PSDTestSupport
 import Testing
 import UniformTypeIdentifiers
 import zlib
@@ -250,6 +251,47 @@ enum HostileFiles {
         #expect(side.0 * side.1 <= ImageImporter.maxPixels)
         let image = try ImageImporter.image(from: HostileFiles.pngClaimingFlat(width: side.0, height: side.1))
         #expect(image.width == 12_000 && image.height == 8_000)
+    }
+
+    /// A Photoshop layer's effects block ('lfx2'), damaged: cut short at many lengths, a length inside it running far
+    /// past its end, nested too deep, an item count past the budget, a value of the wrong kind, a wrong version. Each
+    /// time the file opens at once, the layer is there without effects, and the report says they weren't read.
+    @Test func damagedLayerEffectsAreSkippedWithANote() throws {
+        typealias W = PSDTestWriter
+        func head(_ descriptor: Data, version: UInt32 = 16) -> Data { W.be32(0) + W.be32(version) + descriptor }
+        let rgb = W.descriptor("RGBC", [("Rd  ", "doub", W.double(10)), ("Grn ", "doub", W.double(20)), ("Bl  ", "doub", W.double(30))])
+        let shadow = W.descriptor("DrSh", [("enab", "bool", Data([1])), ("Clr ", "Objc", rgb), ("Dstn", "UntF", Data("#Pxl".utf8) + W.double(12))])
+        let good = head(W.descriptor("null", [("DrSh", "Objc", shadow)]))
+        var nested = W.descriptor("deep", [])
+        for _ in 0..<30 { nested = W.descriptor("deep", [("in  ", "Objc", nested)]) }
+        var cases: [(String, Data)] = [
+            ("nested 30 deep", head(nested)),
+            ("an item count past the budget", head(W.unicode("") + W.id("null") + W.be32(1_000_000))),
+            ("a name a million characters long", head(W.be32(1_000_000) + W.id("null") + W.be32(0))),
+            ("a distance that is text", head(W.descriptor("null", [("DrSh", "Objc", W.descriptor("DrSh", [("Dstn", "TEXT", W.unicode("far"))]))]))),
+            ("a wrong descriptor version", head(W.descriptor("null", [("DrSh", "Objc", shadow)]), version: 7)),
+        ]
+        for length in stride(from: 0, to: good.count, by: max(1, good.count / 23)) { cases.append(("cut at \(length)", good.prefix(length))) }
+        for (name, block) in cases {
+            var w = W()
+            var layer = W.Layer(name: "Styled", planes: [(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4]), (2, [1, 2, 3, 4])])
+            layer.extraBlocks = [("lfx2", Data(block))]
+            w.layers = [layer]
+            w.composite = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+            let start = Date()
+            let (state, report) = try PSDImport.document(from: w.data())
+            #expect(Date().timeIntervalSince(start) < 2, "\(name)")
+            let styled = try #require(state.layers.first { $0.name == "Styled" }, "\(name)")
+            #expect(styled.effects == LayerEffects(), "\(name)")
+            #expect(report.notes.contains { $0.kind == .effectsNotRead && $0.layer == "Styled" }, "\(name)")
+        }
+        // And the whole block, as a check that the cases above fail for their damage only.
+        var w = W()
+        var layer = W.Layer(name: "Styled", planes: [(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4]), (2, [1, 2, 3, 4])])
+        layer.extraBlocks = [("lfx2", good)]
+        w.layers = [layer]
+        w.composite = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+        #expect(try PSDImport.document(from: w.data()).state.layers.first?.effects.dropShadow?.distance == 12)
     }
 
     /// Writes the fixtures for the live API check when asked to.
