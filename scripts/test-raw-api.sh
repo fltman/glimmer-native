@@ -26,7 +26,11 @@ steps() { CODE=$(curl -s --max-time 180 -o $OUT/r.json -w '%{http_code}' $H -H '
 reason() { py 'd["error"].get("reason") or [r.get("reason") for r in d.get("results",[]) if r.get("reason")]'; }
 brightness() { curl -s --max-time 60 $H "$B/documents/$1/image?maxSide=64&format=png" -o $OUT/i.png; sips -s format bmp $OUT/i.png --out $OUT/i.bmp >/dev/null 2>&1; python3 -I -c "
 d=open('$OUT/i.bmp','rb').read(); off=int.from_bytes(d[10:14],'little'); px=d[off:]; print(round(sum(px)/len(px)))"; }
-PAN=$(ls "$GLIMMER_RAW_SAMPLES"/Panasonic*.RW2 | head -1); IPH=$(ls "$GLIMMER_RAW_SAMPLES"/Apple*.DNG | head -1); NIK=$(ls "$GLIMMER_RAW_SAMPLES"/Nikon*.NEF | head -1)
+# The first of each by zsh's own glob, in name order as ls gave them (ls of a glob that matched nothing lists the
+# current folder instead; COMFORT.md, 2026-11-26).
+pan=("$GLIMMER_RAW_SAMPLES"/Panasonic*.RW2(N)); iph=("$GLIMMER_RAW_SAMPLES"/Apple*.DNG(N)); nik=("$GLIMMER_RAW_SAMPLES"/Nikon*.NEF(N))
+PAN=${pan[1]:-}; IPH=${iph[1]:-}; NIK=${nik[1]:-}
+[[ -n "$PAN" && -n "$IPH" && -n "$NIK" ]] || { echo "$GLIMMER_RAW_SAMPLES needs a Panasonic*.RW2, an Apple*.DNG and a Nikon*.NEF."; exit 2; }
 
 open_raw "$PAN"; DOC=$(py 'd["document"]["id"]'); LAYER=$(py 'd["document"]["layers"][0]["id"]')
 check "a RAW file opens as a document ($CODE; $(py 'str(d["document"]["width"])+" × "+str(d["document"]["height"])'))" '[[ $CODE == 201 && -n "$DOC" ]]'

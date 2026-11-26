@@ -581,10 +581,11 @@ import Testing
     /// and the step after it ran `rm -f` on it (2026-11-26; rm refused a folder). The glob's own sorting does it.
     @Test func noTestScriptListsAGlobWithLs() throws {
         let scripts = SiteExportTests.repo.appending(path: "scripts")
-        let ls = try Regex(#"\bls\b[^|\n]*\(N"#)
+        // `ls` of a (N) glob, or a name taken from `$(ls …*…)`: without (N) zsh stops on no match, but the form is the same.
+        let ls = try Regex(#"\bls\b[^|\n]*\(N"#), taken = try Regex(#"\$\(ls\b[^|)\n]*\*"#)
         for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path) where name.hasSuffix(".sh") {
             let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
-            #expect(!text.contains(ls), "\(name) takes a name from ls of a glob")
+            #expect(!text.contains(ls) && !text.contains(taken), "\(name) takes a name from ls of a glob")
         }
         let panel = try String(contentsOf: scripts.appending(path: "test-psd-save-panel.sh"), encoding: .utf8)
         #expect(panel.contains(#"psds=("$OUT"/*.psd(N.om))"#), "the newest saved file, by the glob")
