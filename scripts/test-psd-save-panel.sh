@@ -45,9 +45,9 @@ for _ in {1..20}; do PANEL=$(panel); [[ "$PANEL" == True* ]] && break; sleep 0.5
 check "Save… opens the save panel, named for the document ($PANEL)" '[[ "$PANEL" == "True panel.psd" ]]'
 [[ "$PANEL" == True* ]] || echo "   the copy's windows: $(windows)"
 CANCEL=$(curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/save-panel" -d '{"cancel": true}' | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["canceled"])' 2>/dev/null)
-check "the panel's own Cancel closes it ($CANCEL)" '[[ "$CANCEL" == True ]]'
+check "the panel's own Cancel is asked for ($CANCEL)" '[[ "$CANCEL" == True ]]'
 for _ in {1..10}; do [[ "$(panel)" == False* ]] && break; sleep 0.5; done
-check "the panel is gone" '[[ "$(panel)" == False* ]]'
+check "the panel answered Cancel and is gone" '[[ "$(panel)" == False* ]]'
 # 2. The sheet writes the file: the Debug export folder answers for the panel.
 OUT=$(folder true | python3 -c 'import sys,json;print(json.load(sys.stdin)["folder"])')
 check "the Debug export folder is on: $OUT" '[[ -d "$OUT" ]]'

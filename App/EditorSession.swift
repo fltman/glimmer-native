@@ -1439,6 +1439,9 @@ final class EditorSession {
     /// panel service, another process that tests neither read nor press, so the app itself says whether its panel is up
     /// and closes it with the panel's own Cancel (2026-11-26).
     static weak var debugSavePanel: NSSavePanel?
+    /// Whether that panel is up: from its presentation to its answer. Kept by the app, because the panel object of a
+    /// sandboxed app is a stand-in whose isVisible stays false while the real panel shows (test run 20:27, 2026-11-26).
+    static var debugSavePanelUp = false
     #endif
 
     func runExportPanel(_ panel: NSSavePanel, kind: String, ext: String, completion: @escaping @MainActor (URL) -> Void) {
@@ -1453,12 +1456,16 @@ final class EditorSession {
         let key = "export.folder.\(kind)"
         if let path = UserDefaults.standard.string(forKey: key) { panel.directoryURL = URL(fileURLWithPath: path, isDirectory: true) }
         let done: (NSApplication.ModalResponse) -> Void = { response in
+            #if DEBUG
+            MainActor.assumeIsolated { Self.debugSavePanelUp = false }
+            #endif
             guard response == .OK, let url = panel.url else { return }
             UserDefaults.standard.set(url.deletingLastPathComponent().path, forKey: key)
             MainActor.assumeIsolated { completion(url) }
         }
         #if DEBUG
         Self.debugSavePanel = panel
+        Self.debugSavePanelUp = true
         #endif
         if let window = canvasWindow { panel.beginSheetModal(for: window, completionHandler: done) } else { panel.begin(completionHandler: done) }
     }

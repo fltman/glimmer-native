@@ -277,10 +277,11 @@ enum AgentRouter {
             return .json(["on": on, "folder": on ? folder.path as Any : NSNull()])
         case ["api", "v1", "debug", "save-panel"]:
             // The save panel an export presented, seen from inside this copy (debug builds only): GET says whether it is
-            // up, with its title and suggested name; POST {"cancel": true} closes it with its own Cancel, as its button
-            // would. scripts/test-psd-save-panel.sh. (The panel is drawn by another process, which tests don't touch.)
+            // up (from its presentation to its answer, as the app keeps it), with its title and suggested name; POST
+            // {"cancel": true} asks it to close with its own Cancel, as its button would, and GET then says whether it
+            // did. scripts/test-psd-save-panel.sh. (The panel is drawn by another process, which tests don't touch.)
             try only("GET", "POST")
-            let panel = EditorSession.debugSavePanel, shown = panel?.isVisible == true
+            let panel = EditorSession.debugSavePanel, shown = panel != nil && EditorSession.debugSavePanelUp
             if r.method == "POST" {
                 let cancel = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["cancel"] as? Bool ?? false
                 if cancel, shown { panel?.cancel(nil) }
