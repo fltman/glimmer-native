@@ -5,10 +5,12 @@
 #
 #   scripts/test-psd-save-panel.sh
 #
-# Nothing is typed. The save panel is another process, so it is only looked at through the copy's
-# accessibility (that it opened) and closed with its Cancel button; for the file, the Debug build's
-# export folder (POST /debug/export-folder) stands in for the panel's answer, and the sheet writes
-# there with its own code. Buttons are pressed with axread --press (AXPress), by the copy's pid.
+# Nothing is typed. The save panel is drawn by macOS's panel service, another process, which the test
+# neither reads nor presses (input goes to the copy's own pid only): the copy says from inside whether
+# its panel is up and closes it with the panel's own Cancel (GET and POST /debug/save-panel). For the
+# file, the Debug build's export folder (POST /debug/export-folder) stands in for the panel's answer,
+# and the sheet writes there with its own code. The sheet's buttons are pressed with axread --press
+# (AXPress), by the copy's pid.
 # Budget: 5 minutes (the supervisor ends it).
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -22,7 +24,8 @@ bad() { echo "✘ $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 GUI_PID=$GLIMMER_PID; source scripts/gui-input.sh   # checks axread; no keys are sent here
 pressbutton() { perl -e 'alarm 20; exec @ARGV' build/axread $GLIMMER_PID --press AXButton "$1" 2>/dev/null | grep -q pressed; }
-sheet() { perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --sheet 2>/dev/null; }
+# The copy's own save panel, as it reports it: "True panel.psd" when up, "False …" when not.
+panel() { curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' "$B/debug/save-panel" | python3 -I -c 'import sys,json;d=json.load(sys.stdin);print(d["shown"], d["name"])' 2>/dev/null; }
 # The sheet's Save… is enabled once the file is prepared (a press before that does nothing): waited for, up to 30 s.
 saveready() { local st=""; for _ in {1..60}; do st=$(perl -e 'alarm 10; exec @ARGV' build/axread $GLIMMER_PID --enabled AXButton "Save…" 2>/dev/null); [[ "$st" == enabled ]] && break; sleep 0.5; done; echo "${st:-not found}"; }
 windows() { perl -e 'alarm 15; exec @ARGV' build/axread $GLIMMER_PID --titles 2>/dev/null | tr '\n' '|'; }
@@ -38,12 +41,13 @@ SAVE=$(saveready)
 check "the sheet's Save… is enabled, the file prepared ($SAVE)" '[[ "$SAVE" == enabled ]]'
 check "the sheet's Save… is pressed" 'pressbutton "Save…"'
 PANEL=""
-for _ in {1..20}; do PANEL=$(sheet); [[ -n "$PANEL" ]] && break; sleep 0.5; done   # the panel's own process starts first
-check "Save… opens the save panel ($(echo "$PANEL" | head -1))" '[[ -n "$PANEL" ]]'
-[[ -n "$PANEL" ]] || echo "   the copy's windows: $(windows)"
-check "the panel's Cancel is pressed" 'pressbutton Cancel'
-for _ in {1..10}; do [[ -z "$(sheet)" ]] && break; sleep 0.5; done
-check "the panel is gone" '[[ -z "$(sheet)" ]]'
+for _ in {1..20}; do PANEL=$(panel); [[ "$PANEL" == True* ]] && break; sleep 0.5; done   # the panel's own process starts first
+check "Save… opens the save panel, named for the document ($PANEL)" '[[ "$PANEL" == "True panel.psd" ]]'
+[[ "$PANEL" == True* ]] || echo "   the copy's windows: $(windows)"
+CANCEL=$(curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/save-panel" -d '{"cancel": true}' | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["canceled"])' 2>/dev/null)
+check "the panel's own Cancel closes it ($CANCEL)" '[[ "$CANCEL" == True ]]'
+for _ in {1..10}; do [[ "$(panel)" == False* ]] && break; sleep 0.5; done
+check "the panel is gone" '[[ "$(panel)" == False* ]]'
 # 2. The sheet writes the file: the Debug export folder answers for the panel.
 OUT=$(folder true | python3 -c 'import sys,json;print(json.load(sys.stdin)["folder"])')
 check "the Debug export folder is on: $OUT" '[[ -d "$OUT" ]]'

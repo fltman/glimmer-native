@@ -27,7 +27,7 @@ for feature in HEAL PSD RAW; do
     else echo "✘ $feature is $( (( on )) && echo on || echo off ) but $( (( has )) && echo present in || echo absent from ) the release's $where"; fails=$((fails + 1)); fi
   done
 done
-for route in fixture memory-pressure memory export-folder; do
+for route in fixture memory-pressure memory export-folder save-panel; do
   [[ "$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H 'X-Glimmer-Agent: 1' -X POST $B/api/v1/debug/$route -d '{}')" == 404 ]] && echo "✔ the release has no debug route $route" || { echo "✘ the debug route $route answers in the release"; fails=$((fails + 1)); }
 done
 echo "  ($(echo "$OPS" | grep -o '"name"' | wc -l | tr -d ' ') operations listed; the guide is $(echo "$GUIDE" | wc -c | tr -d ' ') bytes)"

@@ -1435,6 +1435,10 @@ final class EditorSession {
     /// Debug builds: a folder every export goes to without its save panel (POST /api/v1/debug/export-folder), so a test
     /// checks what an export writes without typing into the save panel, which is another process (2026-11-26). nil: the panel.
     static var debugExportFolder: URL?
+    /// The save panel an export last presented, for GET and POST /api/v1/debug/save-panel. The panel is drawn by macOS's
+    /// panel service, another process that tests neither read nor press, so the app itself says whether its panel is up
+    /// and closes it with the panel's own Cancel (2026-11-26).
+    static weak var debugSavePanel: NSSavePanel?
     #endif
 
     func runExportPanel(_ panel: NSSavePanel, kind: String, ext: String, completion: @escaping @MainActor (URL) -> Void) {
@@ -1453,6 +1457,9 @@ final class EditorSession {
             UserDefaults.standard.set(url.deletingLastPathComponent().path, forKey: key)
             MainActor.assumeIsolated { completion(url) }
         }
+        #if DEBUG
+        Self.debugSavePanel = panel
+        #endif
         if let window = canvasWindow { panel.beginSheetModal(for: window, completionHandler: done) } else { panel.begin(completionHandler: done) }
     }
 
