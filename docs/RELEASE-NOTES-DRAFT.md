@@ -51,6 +51,9 @@ Kept in plain words; the internal pattern numbers are left out.
   copy of the whole layer while they work.
 - Autosaving a large document no longer builds a full-size picture for its Finder preview, and neither does
   the Navigator.
+- Auto Color, Auto Enhance, the Smart panel and Straighten Document look at a small copy of the picture, so
+  Auto Enhance from the menu and the Smart panel's suggestion agree. On very fine detail the result can differ
+  slightly from before.
 
 ## Accessibility
 

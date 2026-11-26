@@ -51,7 +51,7 @@ enum HeadlessEditor {
 
     /// Auto Color: a Color Balance layer that removes the cast, if there is one.
     static func autoColor(_ state: DocumentState) throws -> DocumentState {
-        let image = try ImageExporter.flattenedSRGB(state, context: metal)
+        let image = try ImageExporter.previewSRGB(state, maxSide: 1024, context: metal)   // the cast is measured at 256 px
         guard let cast = SmartAnalysis.colorCast(image), SmartAnalysis.isNoticeableCast(cast, threshold: 0.012) else { return state }
         var state = state
         state.activeLayerID = state.layers.last?.id
@@ -62,7 +62,7 @@ enum HeadlessEditor {
     /// Auto Enhance as editable adjustment layers. Returns the state unchanged
     /// when the image needs nothing.
     static func autoEnhance(_ state: DocumentState) throws -> DocumentState {
-        let image = try ImageExporter.flattenedSRGB(state, context: metal)
+        let image = try ImageExporter.previewSRGB(state, maxSide: 1024, context: metal)   // the size the Smart panel's recipe uses
         let recipe = SmartAnalysis.enhanceRecipe(for: image)
         guard recipe.isNoticeable else { return state }
         var state = state

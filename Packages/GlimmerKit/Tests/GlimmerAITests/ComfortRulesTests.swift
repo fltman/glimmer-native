@@ -474,4 +474,12 @@ import Testing
         #expect(document.contains("ImageExporter.previewSRGB(state, maxSide: 1600") && !document.contains("let full = try? ImageExporter.flattenedSRGB(state"), "autosave's previews")
         #expect(try Self.source("EditorSession.swift").contains("ImageExporter.previewSRGB(snapshot, maxSide: 480"), "the Navigator")
     }
+
+    /// Analyses that look at a small picture get a small composite too (a deliberate change: SmallAnalysisTests).
+    @Test func analysesLookAtASmallComposite() throws {
+        let smart = try Self.source("AIController+Smart.swift")
+        #expect(smart.contains("SmartAnalysis.insights(of: try ImageExporter.previewSRGB(snapshot, maxSide: 1024"), "the Smart panel's analysis")
+        #expect(smart.contains("let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048"), "Straighten Document's search")
+        #expect(!(try Self.source("Intents.swift")).contains("flattenedSRGB"), "Auto Color and Auto Enhance")
+    }
 }

@@ -15,7 +15,8 @@ extension AIController {
         let snapshot = session.state
         let metal = try self.metal
         let found = try await Task.detached(priority: .userInitiated) {
-            SmartAnalysis.insights(of: try ImageExporter.flattenedSRGB(snapshot, context: metal))
+            // The analysis works on 1024 px at most: composited small, never flattened at full size first.
+            SmartAnalysis.insights(of: try ImageExporter.previewSRGB(snapshot, maxSide: 1024, context: metal))
         }.value
         insights = found
         insightsKey = key
@@ -210,8 +211,13 @@ extension AIController {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<CGImage?, Error> in
                 Result {
                     let full = try ImageExporter.flatten(snapshot, context: metal)
-                    let probe = try ImageExporter.flattenedSRGB(snapshot, context: metal)
-                    guard let quad = DocumentDetection.quad(in: probe) else { return nil }
+                    // Found on a small composite (Vision looks at far fewer pixels anyway), straightened from the full one.
+                    let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048, context: metal)
+                    guard let found = DocumentDetection.quad(in: probe) else { return nil }
+                    let kx = Double(full.width) / Double(probe.width), ky = Double(full.height) / Double(probe.height)
+                    func up(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * kx, y: p.y * ky) }
+                    let quad = DocumentDetection.Quad(topLeft: up(found.topLeft), topRight: up(found.topRight),
+                                                      bottomRight: up(found.bottomRight), bottomLeft: up(found.bottomLeft))
                     return DocumentDetection.corrected(full, quad: quad)
                 }
             }.value

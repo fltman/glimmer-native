@@ -28,6 +28,8 @@ Choose **Image › Auto Color** (⇧⌘B) to remove a color cast, such as the ye
 
 Auto Enhance only corrects a clear cast. Use Auto Color for subtler ones. If there is no cast worth correcting, Glimmer tells you and adds nothing.
 
+Auto Enhance and Auto Color measure a copy of the image at most 1024 pixels on its long side, the same copy the Smart panel uses, so their results agree with its suggestions. Detail finer than a few pixels is averaged in that copy.
+
 ### Auto Straighten
 
 Choose **Image › Auto Straighten** to level a tilted horizon. Glimmer looks for a horizon tilted between 0.4° and 20°. A steeper line is more likely a diagonal in the scene than a crooked camera, so Glimmer leaves it alone.

@@ -62,7 +62,7 @@ let package = Package(
         .target(name: "PSDTestSupport", dependencies: ["GlimmerCore"], path: "Tests/Support/PSDTestSupport"),
 
         .testTarget(name: "GlimmerCoreTests", dependencies: ["GlimmerCore", "NetworkGuard", "PSDTestSupport"]),
-        .testTarget(name: "GlimmerRenderTests", dependencies: ["GlimmerRender", "NetworkGuard", "PSDTestSupport"]),
+        .testTarget(name: "GlimmerRenderTests", dependencies: ["GlimmerRender", "GlimmerAI", "NetworkGuard", "PSDTestSupport"]),
         .testTarget(name: "GlimmerAITests", dependencies: ["GlimmerAI", "NetworkGuard"]),
         .testTarget(name: "GlimmerToolsTests", dependencies: ["GlimmerTools", "NetworkGuard"]),
         .testTarget(name: "GlimmerHealTests", dependencies: ["GlimmerHeal", "NetworkGuard"], swiftSettings: healSettings),
