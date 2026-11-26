@@ -23,11 +23,26 @@ if [[ -z "$TOOLS" ]]; then
 fi
 [[ -n "$TOOLS" && -x "$TOOLS/with-gui-lock.sh" && -x "$TOOLS/safemenu/safemenu" ]] || { echo "Can't find the-apps/tools (with-gui-lock.sh, safemenu): set THE_APPS_TOOLS."; exit 1; }
 if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
+  # As scripts/test-app.sh: a locked screen waited out, then nobody at the Mac for 90 s, both before the GUI lock is
+  # taken, so neither wait holds up the other apps' runs.
+  locked=0
+  while ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked; do
+    (( locked >= ${GLIMMER_LOCKED_WAIT:-3600} )) && { echo "The screen stayed locked; the GUI lock was not taken."; exit 75; }
+    sleep 10; locked=$(( locked + 10 ))
+  done
+  waited=0
+  until "$TOOLS/user-idle.sh" --atleast 90 >/dev/null 2>&1; do
+    (( waited >= ${GLIMMER_IDLE_WAIT:-600} )) && { echo "The Mac was in use; the GUI lock was not taken."; exit 75; }
+    sleep 5; waited=$(( waited + 5 ))
+  done
   # Under the series' supervisor: a time limit, and it ends when whoever started it is gone; the trap stops the test copy by its pid.
   [[ -x "$TOOLS/run-supervised.sh" ]] || { echo "Can't find run-supervised.sh in $TOOLS."; exit 1; }
   exec "$TOOLS/with-gui-lock.sh" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$TOOLS/run-supervised.sh" --timeout "${GLIMMER_TEST_LIMIT:-1800}" --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
 fi
 [[ "$(cat /tmp/gui-test.lock/owner 2>/dev/null)" == glimmer ]] || { echo "Not holding the GUI lock; not starting."; exit 75; }
+# Idle again under the lock (the wait for it may have been long), 30 s at most, and then the lock goes back.
+for _ in {1..6}; do "$TOOLS/user-idle.sh" --atleast 90 >/dev/null 2>&1 && break; sleep 5; done
+"$TOOLS/user-idle.sh" --atleast 90 >/dev/null 2>&1 || { echo "Someone is using the Mac; the GUI lock is given back."; exit 75; }
 MENU="$TOOLS/safemenu/safemenu"
 # How the copy stands to the system's window restoration. The link must survive in all three (SIBLINGS.md §6):
 #   GLIMMER_RESTORE=on (default here)  windows are restored, as when "Close windows when quitting an application" is off
