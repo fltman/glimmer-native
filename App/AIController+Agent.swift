@@ -737,9 +737,9 @@ extension AIController {
 
     private func fillSelection(_ color: SRGBColor) throws {
         guard let metal = MetalContext.shared, let layer = session.state.activeLayer else { return }
-        let bounds = session.state.selection?.bounds(in: session.state.bounds) ?? session.state.bounds
-        let tiles = try PixelOps(context: metal).run(.paint, on: layer.tiles, selection: session.state.selection,
-                                                     coords: bounds.tileCoords, color: SIMD4(color.linear, 1))
+        // Inside the selection, or the canvas: never past its edge (PixelOps.fill).
+        let tiles = try PixelOps(context: metal).fill(layer.tiles, color: color.linear, selection: session.state.selection,
+                                                      canvas: session.state.bounds)
         session.edit("Fill") { $0.updateLayer(layer.id) { $0.tiles = tiles } }
     }
 
@@ -766,7 +766,7 @@ extension AIController {
         let layer = Layer(name: name, content: .text(text))
         session.addLayer(layer, actionName: "Add Text")
         var info: [String: Any] = ["layer": layer.id.uuidString]
-        if let b = AgentRouter.layerBounds(layer) { info["bounds"] = ["x": b.x, "y": b.y, "width": b.width, "height": b.height] }
+        info.merge(AgentRouter.boundsInfo(layer, canvas: session.state.bounds)) { _, new in new }   // as GET document gives them
         stepInfo = info
     }
 

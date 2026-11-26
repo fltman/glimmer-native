@@ -258,10 +258,9 @@ extension EditorSession {
             return
         }
         do {
-            let area = state.selection.flatMap { $0.bounds(in: state.bounds) } ?? state.bounds
-            let filled = try PixelOps(context: metal).run(.paint, on: layer.tiles, selection: state.selection,
-                                                          coords: area.tileCoords, color: SIMD4(color.linear, 1),
-                                                          opacity: Float(brush.opacity * opacity))
+            // Inside the selection, or the canvas: never past its edge (PixelOps.fill).
+            let filled = try PixelOps(context: metal).fill(layer.tiles, color: color.linear, opacity: Float(brush.opacity * opacity),
+                                                           selection: state.selection, canvas: state.bounds)
             let id = layer.id
             edit(name) { $0.updateLayer(id) { $0.tiles = filled } }
         } catch {
@@ -278,7 +277,8 @@ extension EditorSession {
             return
         }
         do {
-            let pattern = Layer(name: layerName("Pattern"), mask: state.selection?.asMask,
+            // Inside the selection, or the canvas when there is none: never past its edge (see PixelOps.fill).
+            let pattern = Layer(name: layerName("Pattern"), mask: (state.selection ?? .covering(state.bounds)).asMask,
                                 content: .fill(.pattern(PatternFill(kind: kind ?? patternKind, scale: scale ?? patternScale,
                                                                     foreground: fg ?? foreground, background: bg ?? background))))
             let pixels = Layer(name: layerName("Pixels"), content: .raster(layer.tiles))

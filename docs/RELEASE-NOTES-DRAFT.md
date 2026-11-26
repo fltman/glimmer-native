@@ -59,6 +59,8 @@ Kept in plain words; the internal pattern numbers are left out.
   the Mac's memory per document, and nothing while memory is short.
 - Open windows share one limit on the parts of the picture they keep out of view, so panning across a large
   document no longer fills the memory.
+- **Fill** without a selection stops at the edge of the canvas. It used to reach a little past it, so making the
+  canvas bigger afterwards showed a stripe of the fill. A fill of the whole layer also takes almost no memory.
 
 ## Accessibility
 
@@ -86,6 +88,8 @@ Kept in plain words; the internal pattern numbers are left out.
 - Export also writes a web project (`"format": "aips"`).
 - `GET /documents/{id}` now also gives an adjustment layer's settings, a fill layer's kind and the document's paths.
 - Every number a step takes has its range in the operation's schema (`minimum`, `maximum`).
+- A layer's `bounds` are the same in every answer (GET document, `add_image`, `add_text`, `transform_layer`), and
+  `overflowsCanvas: true` says when they reach past the canvas. A masked layer's bounds used to differ between them.
 - A request is checked in a fixed order before anything runs: unknown names (400), values outside their range
   (422 `out_of_range`), a missing model (`model_missing`), then the price (402). A value can be put right without
   installing anything first.
@@ -105,6 +109,8 @@ Kept in plain words; the internal pattern numbers are left out.
 - **Svenska och tillgänglighet.** "Ångra nytt lager" som i Apples svenska, och alla sifferfält har namn för VoiceOver.
 - **Stora dokument** tar mindre minne: fyllning och sammanslagning, autosparning och fönstren håller mindre, och
   Glimmer lämnar tillbaka det som går att bygga om när datorn har ont om minne.
+- **Fyllning** utan markering slutar vid bildytans kant. Förut nådde den lite utanför, så en större bildyta efteråt
+  visade en rand av fyllningen.
 - **Drömmer** är ett nytt syskon: redigera en bild åt Drömmer och spara tillbaka med ⌘S.
 - **För agenter:** en agent når nu allt som menyerna och panelerna gör, utom att måla med pensel. Varje tal har sitt
   intervall i schemat, och en förfrågan kontrolleras i en fast ordning innan något körs.

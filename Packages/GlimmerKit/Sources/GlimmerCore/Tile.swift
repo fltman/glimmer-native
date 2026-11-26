@@ -66,6 +66,12 @@ public struct PixelRect: Equatable, Hashable, Sendable {
         return PixelRect(x: x0, y: y0, width: max(0, x1 - x0), height: max(0, y1 - y0))
     }
 
+    /// Whether this rect reaches past `canvas` on any side (an empty rect never does): the agent's
+    /// `overflowsCanvas`, for content that hangs over the edge and isn't seen (2026-11-26).
+    public func overflows(_ canvas: PixelRect) -> Bool {
+        !isEmpty && (x < canvas.x || y < canvas.y || maxX > canvas.maxX || maxY > canvas.maxY)
+    }
+
     public func offsetBy(_ dx: Int, _ dy: Int) -> PixelRect {
         PixelRect(x: x + dx, y: y + dy, width: width, height: height)
     }
@@ -254,6 +260,15 @@ public struct TileGrid: Sendable {
                                                              from: MTLRegionMake2D(x, y, 1, 1), mipmapLevel: 0) }
             return Float(px[3])
         }
+    }
+
+    /// This grid with the tiles at `coords` replaced by solid tiles of `color`: what a fill at full strength makes of
+    /// a tile it covers whole, the same pixels with no texture, and bounds that need no reading (2026-11-26). `color`
+    /// must be the very value a painted texture holds (PixelOps.fill reads it from one painted tile).
+    public func filled(solid color: SIMD4<Float>, at coords: [TileCoord]) -> TileGrid {
+        var grid = self
+        for coord in coords { grid[coord] = .solid(color) }
+        return grid
     }
 
     /// A grid filled with one colour over every tile touching `rect`.

@@ -510,4 +510,28 @@ import Testing
         #expect(canvas.contains("DocumentCompositor(context: $0, budget: .shared)"))
         #expect(canvas.contains("compositor.keep(DocumentCompositor.withRing(tiles))"))
     }
+
+    /// A layer's bounds come one way in every answer (AgentRouter.boundsInfo: after the mask, uncut, with
+    /// overflowsCanvas): GET document and transform_layer's step info disagreed for a masked layer (2026-11-26).
+    @Test func everyAnswerGivesALayersBoundsOneWay() throws {
+        let server = try Self.source("AgentServer.swift"), agent = try Self.source("AIController+Agent.swift"),
+            transform = try Self.source("AIController+Transform.swift")
+        #expect(server.components(separatedBy: "[\"bounds\": [\"x\"").count - 1 == 1, "only boundsInfo writes a layer's bounds")
+        #expect(server.contains("d.merge(boundsInfo(layer, canvas: canvas))"), "GET document")
+        #expect(server.contains("info.merge(boundsInfo(layer, canvas: session.state.bounds))"), "add_image")
+        #expect(agent.contains("AgentRouter.boundsInfo(layer, canvas: session.state.bounds)"), "add_text")
+        #expect(transform.contains("AgentRouter.boundsInfo(after, canvas: s.state.bounds)"), "transform_layer")
+        for (name, text) in [("AIController+Agent", agent), ("AIController+Transform", transform)] {
+            #expect(!text.contains("layerBounds("), "\(name) gives bounds of its own")
+            #expect(!text.contains("[\"bounds\": [\"x\""), "\(name) writes bounds of its own")
+        }
+    }
+
+    /// Fill and Pattern Fill without a selection stop at the canvas's edge (PixelOps.fill, Selection.covering).
+    @Test func fillsStopAtTheCanvasEdge() throws {
+        let tools = try Self.source("EditorSession+Tools.swift"), agent = try Self.source("AIController+Agent.swift")
+        #expect(tools.contains("PixelOps(context: metal).fill(layer.tiles"))
+        #expect(tools.contains("(state.selection ?? .covering(state.bounds)).asMask"))
+        #expect(agent.contains("PixelOps(context: metal).fill(layer.tiles"))
+    }
 }

@@ -410,7 +410,7 @@ enum AgentRouter {
     static func detail(_ session: EditorSession) -> [String: Any] {
         var d = summary(session)
         let st = session.state
-        d["layers"] = st.layers.reversed().map(describe)
+        d["layers"] = st.layers.reversed().map { describe($0, canvas: st.bounds) }
         d["activeLayer"] = st.activeLayer.map { ["id": $0.id.uuidString, "name": $0.name] } ?? NSNull()
         if let sel = st.selection?.bounds(in: st.bounds) { d["selectionBounds"] = ["x": sel.x, "y": sel.y, "width": sel.width, "height": sel.height] }
         // The vector paths (the Paths panel), for the path steps: each with its anchor points.
@@ -472,10 +472,20 @@ enum AgentRouter {
         return Selection(tiles: m.tiles).bounds(in: r) ?? r
     }
 
-    static func describe(_ layer: Layer) -> [String: Any] {
+    /// A layer's `bounds` as every answer gives them (GET document, add_image, transform_layer's step info): where its
+    /// visible content is, after its mask, uncut, so it is the rectangle transform_layer works in; with
+    /// `overflowsCanvas: true` when that reaches past the canvas (2026-11-26).
+    static func boundsInfo(_ layer: Layer, canvas: PixelRect) -> [String: Any] {
+        guard let r = visibleBounds(layer) else { return [:] }
+        var d: [String: Any] = ["bounds": ["x": r.x, "y": r.y, "width": r.width, "height": r.height]]
+        if r.overflows(canvas) { d["overflowsCanvas"] = true }
+        return d
+    }
+
+    static func describe(_ layer: Layer, canvas: PixelRect) -> [String: Any] {
         var d: [String: Any] = ["id": layer.id.uuidString, "name": layer.name, "visible": layer.isVisible,
                                 "opacity": layer.opacity, "blendMode": layer.blendMode.rawValue, "hasMask": layer.mask != nil]
-        if let r = visibleBounds(layer) { d["bounds"] = ["x": r.x, "y": r.y, "width": r.width, "height": r.height] }
+        d.merge(boundsInfo(layer, canvas: canvas)) { _, new in new }
         // The words of a layer that was text in an imported file and is pixels now.
         if let words = layer.formerText { d["formerText"] = words }
         #if GLIMMER_RAW
@@ -505,7 +515,7 @@ enum AgentRouter {
                     return o
                 }
             }
-        case .group(let g): d["kind"] = "group"; d["children"] = g.children.reversed().map(describe)
+        case .group(let g): d["kind"] = "group"; d["children"] = g.children.reversed().map { describe($0, canvas: canvas) }
         case .fill(let f):
             d["kind"] = "fill"
             switch f {   // which fill, by add_fill_layer's type
@@ -831,7 +841,7 @@ enum AgentRouter {
         }
         showRequester(r, in: session)
         var info: [String: Any] = ["id": layer.id.uuidString, "name": layer.name]
-        if let b = layerBounds(layer) { info["bounds"] = ["x": b.x, "y": b.y, "width": b.width, "height": b.height] }
+        info.merge(boundsInfo(layer, canvas: session.state.bounds)) { _, new in new }
         return .json(["layer": info, "document": detail(session)], status: 201)
     }
 

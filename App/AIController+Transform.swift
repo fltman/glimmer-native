@@ -69,8 +69,9 @@ extension AIController {
         }
         let id = layer.id
         s.commitTransform(confirmed: true)
-        if let after = s.state.layer(id: id), let b = AgentRouter.layerBounds(after) {
-            stepInfo = ["bounds": ["x": b.x, "y": b.y, "width": b.width, "height": b.height]]
+        if let after = s.state.layer(id: id) {   // as GET document gives them (AgentRouter.boundsInfo)
+            let info = AgentRouter.boundsInfo(after, canvas: s.state.bounds)
+            if !info.isEmpty { stepInfo = info }
         }
     }
 }

@@ -105,6 +105,31 @@ public final class PixelOps {
         return result
     }
 
+    /// Edit › Fill and the agent's `fill`: one colour over the selection, or over the canvas when there is none, and
+    /// never past the canvas's edge. (Whole tiles were painted, so a fill reached up to 255 px past the edge: a later
+    /// Canvas Size showed a stripe of it, and the agent's bounds were the tiles', not the canvas, 2026-11-26. Pixels
+    /// already past the edge stay: those are the person's.) At full strength without a selection the tiles wholly
+    /// inside the canvas become solid tiles, the same pixels with no texture, and only the edge tiles are painted.
+    public func fill(_ source: TileGrid, color: SIMD3<Float>, opacity: Float = 1, selection: Selection?, canvas: PixelRect) throws -> TileGrid {
+        if let selection {
+            let area = selection.bounds(in: canvas) ?? canvas
+            return try run(.paint, on: source, selection: selection, coords: area.tileCoords, color: SIMD4(color, 1), opacity: opacity)
+        }
+        let all = canvas.tileCoords
+        let clip = Selection.covering(canvas)
+        guard opacity >= 1 else { return try run(.paint, on: source, selection: clip, coords: all, color: SIMD4(color, 1), opacity: opacity) }
+        let inner = all.filter { $0.rect.intersection(canvas) == $0.rect }
+        let edge = all.filter { $0.rect.intersection(canvas) != $0.rect }
+        var grid = source
+        if let probe = inner.first {
+            // The colour exactly as the GPU writes it (its rounding to Float16 is its own), from one painted tile.
+            let painted = try run(.paint, on: TileGrid(), selection: nil, coords: [probe], color: SIMD4(color, 1))
+            let p = painted[probe]!.pixels()
+            grid = grid.filled(solid: SIMD4(Float(p[0]), Float(p[1]), Float(p[2]), Float(p[3])), at: inner)
+        }
+        return edge.isEmpty ? grid : try run(.paint, on: grid, selection: clip, coords: edge, color: SIMD4(color, 1))
+    }
+
     /// Coverage textures from a selection-like grid (e.g. a flood-fill mask), for `run`.
     public func coverage(from selection: Selection, coords: [TileCoord]) -> [TileCoord: MTLTexture] {
         var out: [TileCoord: MTLTexture] = [:]

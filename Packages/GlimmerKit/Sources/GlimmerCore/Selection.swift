@@ -29,6 +29,18 @@ public struct Selection: Sendable {
         }
     }
 
+    /// All of `r` (whole pixels): solid tiles where it covers a tile whole, so selecting the canvas costs only its
+    /// edge tiles (what a fill without a selection is kept inside).
+    public static func covering(_ r: PixelRect) -> Selection {
+        var grid = TileGrid()
+        for coord in r.tileCoords {
+            let part = coord.rect.intersection(r)
+            if part == coord.rect { grid[coord] = .solid(SIMD4(repeating: 1)); continue }
+            if let tile = rasterize(bounds: part, { _, _ in 1 }).tiles.tiles[coord] { grid[coord] = tile }
+        }
+        return Selection(tiles: grid)
+    }
+
     public static func ellipse(in r: CGRectLike) -> Selection {
         let cx = (r.minX + r.maxX) / 2, cy = (r.minY + r.maxY) / 2
         let rx = max((r.maxX - r.minX) / 2, 1e-6), ry = max((r.maxY - r.minY) / 2, 1e-6)
