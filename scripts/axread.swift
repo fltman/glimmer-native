@@ -15,9 +15,15 @@ import Foundation
 //   axread <pid> --frame <role> <name>   → prints that element's place on screen as "x y width height" (points), for the-apps/tools/safepointer
 //   axread <pid> --select <role> <text>  → selects the list row that element is in (AXSelected) and gives its list the focus,
 //                                          without a click (a row may be off screen); a text that contains <text> is enough
+//   axread <pid> --sheet                 → for the sheet of the app's first window: "text fields <n>", then each static
+//                                          text in it, one per line (nothing when there is no sheet)
+//   axread <pid> --window-frame <x> <y> <width> <height> → moves and sizes that app's first window (AXPosition, AXSize, in
+//                                          points), and only that app's: a test places its own copy's window by its pid, never
+//                                          through System Events, which reaches every app (2026-11-26)
 let arguments = CommandLine.arguments
-guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu", "--select"].contains(arguments[2])), let pid = pid_t(arguments[1]) else {
-    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name> | --select <role> <text>]"); exit(2)
+guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus", "--sheet"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu", "--select"].contains(arguments[2]))
+        || (arguments.count == 7 && arguments[2] == "--window-frame" && arguments[3...].allSatisfy { Double($0) != nil }), let pid = pid_t(arguments[1]) else {
+    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name> | --select <role> <text> | --window-frame <x> <y> <width> <height> | --sheet]"); exit(2)
 }
 func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
     var value: AnyObject?
@@ -46,6 +52,32 @@ func read(_ element: AXUIElement, depth: Int) {
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 5)
 let windows = attribute(app, kAXWindowsAttribute as String) as? [AXUIElement] ?? []
+if arguments.count == 3, arguments[2] == "--sheet" {
+    guard let window = windows.first,
+          let sheet = (attribute(window, kAXChildrenAttribute as String) as? [AXUIElement] ?? [])
+            .first(where: { attribute($0, kAXRoleAttribute as String) as? String == "AXSheet" }) else { exit(0) }
+    var fields = 0, texts: [String] = []
+    func walk(_ e: AXUIElement, depth: Int) {
+        let role = attribute(e, kAXRoleAttribute as String) as? String
+        if role == "AXTextField" { fields += 1 }
+        if role == "AXStaticText", let v = attribute(e, kAXValueAttribute as String) as? String, !v.isEmpty { texts.append(v.replacingOccurrences(of: "\n", with: " ")) }
+        guard depth < 60 else { return }
+        for c in attribute(e, kAXChildrenAttribute as String) as? [AXUIElement] ?? [] { walk(c, depth: depth + 1) }
+    }
+    walk(sheet, depth: 0)
+    print("text fields \(fields)")
+    texts.forEach { print($0) }
+    exit(0)
+}
+if arguments.count == 7, arguments[2] == "--window-frame" {
+    guard let window = windows.first else { print("no window"); exit(1) }
+    let n = arguments[3...].compactMap(Double.init)
+    var origin = CGPoint(x: n[0], y: n[1]), size = CGSize(width: n[2], height: n[3])
+    let moved = AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &origin)!)
+    let sized = AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &size)!)
+    guard moved == .success, sized == .success else { print("couldn't place the window (position \(moved.rawValue), size \(sized.rawValue))"); exit(1) }
+    exit(0)
+}
 if arguments.count == 3, arguments[2] == "--menus" {
     /// "⇧⌘S" from the item's key and modifier bits (0 is ⌘ alone; 1 ⇧, 2 ⌥, 4 ⌃, 8 means no ⌘).
     func shortcut(_ item: AXUIElement) -> String {

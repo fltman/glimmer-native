@@ -43,7 +43,16 @@ idle_for() {   # idle_for <seconds>: 0 once nobody has touched the Mac for 90 s,
   (( waited > 0 )) && echo "▸ waited ${waited} s for an idle Mac"
   return 0
 }
+# A locked screen (it locks itself when nobody is at the Mac) lets no app come to the front: waited out here, without
+# the lock, for up to GLIMMER_LOCKED_WAIT seconds (default 3600), and not counted against the idle wait.
+screen_locked() { ioreg -n Root -d1 | grep -q CGSSessionScreenIsLocked; }
 if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
+  locked=0
+  while screen_locked; do
+    (( locked >= ${GLIMMER_LOCKED_WAIT:-3600} )) && { echo "The screen stayed locked for ${GLIMMER_LOCKED_WAIT:-3600} s; the GUI lock was not taken."; exit 75; }
+    (( locked == 0 )) && echo "▸ the screen is locked; waiting until it isn't"
+    sleep 10; locked=$(( locked + 10 ))
+  done
   idle_for "${GLIMMER_IDLE_WAIT:-600}" || { echo "The Mac was in use for ${GLIMMER_IDLE_WAIT:-600} s; the GUI lock was not taken."; exit 75; }
   [[ -n "$TOOLS" && -x "$LOCKER" ]] || { echo "Can't find with-gui-lock.sh: set THE_APPS_TOOLS to the-apps/tools."; exit 1; }
   # Inside the lock, under the series' supervisor: a time limit (GLIMMER_TEST_LIMIT seconds,
@@ -59,6 +68,7 @@ fi
 PID=""
 cleanup() {  # stops only this test copy; with-gui-lock.sh releases the lock
   [[ -n "${COPY_WATCH:-}" ]] && kill "$COPY_WATCH" 2>/dev/null
+  [[ -n "$PID" && -n "${STARTED:-}" ]] && warnings
   if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
     kill -TERM "$PID"
     for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done
@@ -108,4 +118,23 @@ if [[ -n "$ENVKEYS" ]]; then
   else echo "The test copy has an OpenRouter key in its environment."; exit 1; fi
 fi
 echo "▸ Test copy pid $PID on port $PORT"
+# The copy must come to the front by its own launch. macOS may refuse it (cooperative activation, or the screen locked
+# meanwhile): then the run stops at once instead of sending input to another app. Checked without AppleScript, by the
+# front app's pid (lsappinfo). GLIMMER_NEEDS_FRONT=0 for a run that only talks to the copy's API.
+front_pid() { lsappinfo list | awk '/\(in front\)/{f=1} f && /pid = /{match($0,/pid = [0-9]+/); print substr($0,RSTART+6,RLENGTH-6); exit}'; }
+if [[ "${GLIMMER_NEEDS_FRONT:-1}" == 1 ]]; then
+  for _ in {1..20}; do [[ "$(front_pid)" == "$PID" ]] && break; sleep 0.25; done
+  [[ "$(front_pid)" == "$PID" ]] || { echo "The test copy didn't come to the front (pid $(front_pid) is); stopped before any input."; exit 75; }
+fi
+# AppKit's and SwiftUI's own warnings while the copy ran, from its log: a table view's delegate called reentrantly, a
+# view publishing changes while it is being updated, constraints that can't all hold, the Main Thread Checker.
+STARTED=$(date '+%Y-%m-%d %H:%M:%S')
+warnings() {
+  local found
+  found=$(log show --style compact --start "$STARTED" --predicate "processID == $PID" 2>/dev/null \
+    | grep -E "reentrant operation|Publishing changes from within view updates|Unable to simultaneously satisfy constraints|Main Thread Checker" \
+    | sed -E 's/^[^ ]+ [^ ]+ +//' | sort | uniq -c | sort -rn | head -10)
+  [[ -n "$found" ]] && { echo "▸ AppKit and SwiftUI warnings from the test copy:"; echo "$found" | sed 's/^/    /'; }
+  return 0
+}
 GLIMMER_PID=$PID GLIMMER_PORT=$PORT GLIMMER_APP=$APP "$@"
