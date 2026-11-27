@@ -1112,3 +1112,16 @@ the file's own pixels of it, those pixels are kept as a hidden layer under it, "
   tried: a type layer written by Photoshop. Its EngineData may hold keys and layouts these tests don't, and Photoshop's
   own setting of the text will differ from Glimmer's by more than these tests show.
 
+## Every build and test in scripts/ under the build lock; uitest.sh retired (2026-11-26)
+
+- `scripts/test-psd-import.sh` wrote its sample files with `swift test` outside the build lock, and so did
+  `export-agents-guide.sh` and `test-disk-full.sh` for their own tests. All three take the lock now.
+  `evaluate-models.sh` builds its tests under the build lock and lets it go, then runs them under the model lock
+  with `--skip-build`: the two locks are never held at once. A ComfortRules rule keeps it so.
+- `scripts/uitest.sh` is retired and refuses to start. XCUITest moved the real pointer and typed system-wide,
+  outside the series' safe input, which sends keys only to the test copy's pid, checked in front. It built and drove
+  the app under neither lock. Its flows are covered by the GUI scripts, all but one: new document, undo, save and
+  export (`test-accessibility.sh`, `test-psd-save-panel.sh`, `test-psd-import.sh`, `test-agent-coverage.sh`,
+  `test-linked-restart.sh`; painting through paths in `test-agent-coverage.sh`). **Not covered any more: painting with
+  the brush by the pointer.** No GUI script drags the brush. The UI test target stays in the project, unused.
+

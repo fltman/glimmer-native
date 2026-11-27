@@ -1,18 +1,9 @@
 #!/bin/zsh
-# UI tests for the critical flows (new document, paint, undo, save, export).
-# They drive the real app with the mouse and keyboard; don't use the Mac meanwhile.
-# macOS asks once to allow UI automation (password or Touch ID). To skip that prompt on
-# a dedicated test Mac: sudo automationmodetool enable-automationmode-without-authentication
-set -euo pipefail
-# Never spend money in tests: apps and tests run without an OpenRouter key in the
-# environment, and no test sends "allowPaid": true to a real provider. Debug builds
-# read OPENROUTER_API_KEY from the environment, so a key left there would make paid
-# steps real. (GLIMMER_LIVE_AI=1 is the only opt-in, for deliberate live runs.)
-if [[ "${GLIMMER_LIVE_AI:-0}" != 1 ]]; then unset OPENROUTER_API_KEY; fi
-cd "$(dirname "$0")/.."
-xcodegen generate --quiet
-PACKAGE_FLAGS=$(scripts/packages-offline.sh "${GLIMMER_DERIVED_DATA:-build/DerivedData}") || exit 1   # never fetches Sparkle by itself
-xcodebuild test ${=PACKAGE_FLAGS} -project Glimmer.xcodeproj -scheme GlimmerUITests -destination 'platform=macOS' \
-  -derivedDataPath build/DerivedData "$@"
-# The sandboxed runner can't delete what the app saved.
-rm -rf /private/tmp/GlimmerUITest-*
+# Retired (2026-11-26, the coordinator's decision): the XCUITest flows (new document, paint, undo, save, export) moved
+# the real pointer and typed system-wide, outside the series' safe input (keys only to the test copy's pid, checked in
+# front), and built and drove the app with neither the build lock nor the GUI lock. The GUI scripts cover its flows
+# in a guest copy, all but painting with the brush by the pointer: test-accessibility.sh, test-psd-save-panel.sh,
+# test-psd-import.sh, test-agent-coverage.sh, test-linked-restart.sh. The UI test target stays in the project,
+# unused (docs/TESTING-NOTES.md).
+echo "scripts/uitest.sh is retired: XCUITest moves the real pointer and types system-wide. The GUI scripts cover its flows except brush painting: test-accessibility.sh, test-psd-save-panel.sh, test-psd-import.sh, test-agent-coverage.sh, test-linked-restart.sh."
+exit 2

@@ -382,7 +382,7 @@ Anders, via samordnaren: "ok glimmer kan sätta igång med PSD med lager, RAW-fr
   - **Ångra-historik med minnesbudget** (Inställningar › Prestanda, standard 2 GB): varje steg belastas för de tiles bara det håller vid liv, och de äldsta släpps när budgeten överskrids. Äldre steg flyttas numera till disk (se förnyelsen nedan).
   - **Real-ESRGAN på datorn** (realesr-general-x4v3, BSD-3) konverterad med `scripts/convert-models/realesrgan.py`, 2,4 MB i appen. 4K → 2× tar ~24 s i debug-bygget. Licenser i `Credits.html`.
   - **Golden images:** 51 referenser (alla blend modes, justeringar, filter och effekter), jämförda i CIELAB (medel-ΔE < 0,5, 99 % < 2).
-  - **UI-tester** (`scripts/uitest.sh`): nytt dokument, måla, ångra, spara, exportera. Kräver att macOS får slå på automationsläget (lösenord eller Touch ID en gång).
+  - **UI-tester** (`scripts/uitest.sh`): nytt dokument, måla, ångra, spara, exportera. Pensionerade 2026-11-26: XCUITest flyttar den riktiga pekaren och skriver i hela systemet, utanför seriens säkra inmatning. GUI-skripten täcker flödena (docs/TESTING-NOTES.md).
   - **Profilering med xctrace** (Time Profiler på release-byggda prestandatester): CPU-tiden domineras av processladdning; komposit och filter körs på GPU:n och Real-ESRGAN i Core ML. Inga CPU-hotspots i redigeringskoden.
 
 - **Förnyelse (2026-11-13, sent):**

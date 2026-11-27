@@ -16,6 +16,9 @@ for candidate in "$PWD/../the-apps/tools" "$HOME/Projekt/the-apps/tools"; do [[ 
 KIND="${1:-}"
 if [[ -z "${GLIMMER_HOLDS_MODEL_LOCK:-}" ]]; then
   [[ "$KIND" == ollama && -n "${2:-}" || "$KIND" == on-device ]] || { sed -n 2,7p "$0"; exit 2; }
+  # The tests are built first, under the build lock, which is then let go: the two locks are never held at once
+  # (e570991). Under the model lock they only run (--skip-build).
+  scripts/with-build-lock.sh swift build --package-path Packages/GlimmerKit --build-tests 2>&1 | grep -E "error:" && { echo "The tests didn't build."; exit 1; }
   exec "$TOOLS/with-model-lock.sh" glimmer --wait "${GLIMMER_LOCK_WAIT:-900}" -- \
     "$TOOLS/run-supervised.sh" --timeout "${GLIMMER_TEST_LIMIT:-900}" --watch "$PPID" -- env GLIMMER_HOLDS_MODEL_LOCK=1 "$0" "$@"
 fi
@@ -25,10 +28,10 @@ if [[ "$KIND" == ollama ]]; then
   unload() { for m in ${(s:,:)MODELS}; do curl -s --max-time 20 -o /dev/null http://127.0.0.1:11434/api/generate -d "{\"model\":\"$m\",\"keep_alive\":0}"; done }
   trap unload EXIT INT TERM
   rm -f build/evaluation.log
-  GLIMMER_LOCAL_EVAL="$MODELS" GLIMMER_LOCAL_EVAL_LOG="$PWD/build/evaluation.log" swift test --package-path Packages/GlimmerKit --filter evaluateInstalledModels 2>&1 | grep -E "Test run with|error:"
+  GLIMMER_LOCAL_EVAL="$MODELS" GLIMMER_LOCAL_EVAL_LOG="$PWD/build/evaluation.log" swift test --skip-build --package-path Packages/GlimmerKit --filter evaluateInstalledModels 2>&1 | grep -E "Test run with|error:"
   cat build/evaluation.log 2>/dev/null
   unload
   echo "Loaded in Ollama afterwards: $(curl -s --max-time 5 http://127.0.0.1:11434/api/ps | python3 -c 'import sys,json;print([m["name"] for m in json.load(sys.stdin).get("models",[])])' 2>/dev/null)"
 else
-  GLIMMER_ON_DEVICE_TESTS=1 swift test --package-path Packages/GlimmerKit --filter LiveOnDeviceRouterTests 2>&1 | grep -E "→|✘ Test|✔ Test [a-zA-Z]+\(\) passed|Test run with" | sed 's/\x1b\[[0-9;]*m//g'
+  GLIMMER_ON_DEVICE_TESTS=1 swift test --skip-build --package-path Packages/GlimmerKit --filter LiveOnDeviceRouterTests 2>&1 | grep -E "→|✘ Test|✔ Test [a-zA-Z]+\(\) passed|Test run with" | sed 's/\x1b\[[0-9;]*m//g'
 fi

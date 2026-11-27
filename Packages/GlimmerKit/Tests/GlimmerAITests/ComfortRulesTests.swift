@@ -613,6 +613,28 @@ import Testing
         #expect(raw.components(separatedBy: "try Task.checkCancellation()").count - 1 == 2, "before the decoder, and before the tiles")
     }
 
+    /// Every build and test run in scripts/ takes the build lock (e570991): a script that runs swift test, swift build
+    /// or xcodebuild either runs itself under scripts/with-build-lock.sh, or sends that line through it. Tests built
+    /// under the lock may run later without building (--skip-build: evaluate-models.sh, under the model lock, the two
+    /// never held at once). uitest.sh is retired: XCUITest moved the real pointer and typed system-wide (2026-11-26).
+    @Test func everyBuildAndTestInScriptsTakesTheBuildLock() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        let xcodebuild = try Regex(#"\bxcodebuild +(-|\$|archive|test|build)"#)
+        for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path)
+        where name.hasSuffix(".sh") && !["with-build-lock.sh", "uitest.sh", "check-fetching.sh"].contains(name) {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            let locksItself = text.contains("with-build-lock.sh\" \"$0\"") || text.contains("with-build-lock.sh\" \"${0:A}\"")
+            for line in text.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).hasPrefix("#") {
+                guard line.contains("swift test") || line.contains("swift build") || line.contains(xcodebuild) else { continue }
+                #expect(locksItself || line.contains("with-build-lock.sh") || line.contains("--skip-build"), "\(name): \(line.prefix(140))")
+            }
+        }
+        let evaluate = try String(contentsOf: scripts.appending(path: "evaluate-models.sh"), encoding: .utf8)
+        #expect(evaluate.contains("scripts/with-build-lock.sh swift build --package-path Packages/GlimmerKit --build-tests"), "built under the build lock first")
+        let retired = try String(contentsOf: scripts.appending(path: "uitest.sh"), encoding: .utf8)
+        #expect(retired.contains("is retired") && retired.contains("exit 2") && !retired.contains("xcodebuild test"), "uitest.sh refuses to start")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

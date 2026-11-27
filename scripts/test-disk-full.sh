@@ -9,6 +9,8 @@
 # deletes the image again. No real volume is ever filled.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# A test run: under the series' build lock (scripts/with-build-lock.sh), like every build and test (e570991).
+[[ "${GLIMMER_BUILD_LOCKED:-0}" == 1 ]] || exec "${0:A:h}/with-build-lock.sh" "${0:A}" "$@"
 # Under the series' supervisor (a time limit, and it ends when whoever started it is gone); the
 # trap below detaches the disk image.
 if [[ "${GLIMMER_SUPERVISED:-}" != 1 ]]; then
