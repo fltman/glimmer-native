@@ -463,6 +463,61 @@
         }
       }
     },
+    "It is a smart object linked to a file outside the document. That file is not opened: the layer is the file's own pixels of it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är ett smart objekt länkat till en fil utanför dokumentet. Den filen öppnas inte: lagret är filens egna pixlar av det."
+          }
+        }
+      }
+    },
+    "It is a smart object whose placed file Glimmer doesn't open (not a PNG, JPEG, TIFF, HEIC or Photoshop picture, or too large): the layer is the file's own pixels of it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är ett smart objekt vars inplacerade fil Glimmer inte öppnar (inte en PNG-, JPEG-, TIFF-, HEIC- eller Photoshop-bild, eller för stor): lagret är filens egna pixlar av det."
+          }
+        }
+      }
+    },
+    "It is a smart object you can transform now. Some of its settings (%@) are not in Glimmer and were left out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är ett smart objekt som du kan omforma nu. Vissa av dess inställningar (%@) finns inte i Glimmer och utelämnades."
+          }
+        }
+      }
+    },
+    "It looks different in Glimmer (%@ of the area), so the file's own pixels of it are kept as a hidden layer under it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det ser annorlunda ut i Glimmer (%@ av ytan), så filens egna pixlar av det finns kvar som ett dolt lager under det."
+          }
+        }
+      }
+    },
+    "It was a smart object and is now pixels: the file placed in it isn't in the document, or couldn't be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det var ett smart objekt och är nu pixlar: filen som låg i det finns inte i dokumentet, eller gick inte att läsa."
+          }
+        }
+      }
+    },
     "Its gradient is %@ in Photoshop. Glimmer's gradients are linear or radial, so it is linear now.": {
       "extractionState": "manual",
       "localizations": {
@@ -10310,6 +10365,17 @@
         }
       }
     },
+    "smart filters": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "smarta filter"
+          }
+        }
+      }
+    },
     "vertical text": {
       "extractionState": "manual",
       "localizations": {
@@ -10886,6 +10952,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "vintagekänsla"
+          }
+        }
+      }
+    },
+    "warp": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "förvrängning"
           }
         }
       }
@@ -11925,17 +12002,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Det var text och är nu pixlar: orden går inte att redigera som text."
-          }
-        }
-      }
-    },
-    "It was a smart object and is now pixels. The file placed in it is not kept in this version.": {
-      "extractionState": "manual",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det var ett smart objekt och är nu pixlar. Filen som låg i det sparas inte i den här versionen."
           }
         }
       }

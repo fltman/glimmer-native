@@ -37,7 +37,7 @@ extension PSDImportReport.Note {
         switch kind {
         case .adjustmentLeftOut, .fillLeftOut, .blendModeBecameNormal: detail = PersonMessage.text(detail)
         // A list of Photoshop's effect names or settings: each said in the person's language.
-        case .effectsNotInGlimmer, .effectsDrawnOtherwise, .textNotKept, .gradientStyleBecameLinear, .gradientDrawnOtherwise: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
+        case .effectsNotInGlimmer, .effectsDrawnOtherwise, .textNotKept, .gradientStyleBecameLinear, .gradientDrawnOtherwise, .smartObjectNotAllKept: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
         case .layersNotRead: detail = PSDImportReport(source: detail).localizedSource
         default: break
         }
@@ -45,7 +45,11 @@ extension PSDImportReport.Note {
         case .wasText: detail.isEmpty ? String(localized: "It was text and is now pixels: the words can't be edited as text.")
                                       : String(localized: "It was text (“\(detail)”) and is now pixels: the words can't be edited as text.")
         case .curvesMayDiffer: String(localized: "It is a Curves adjustment with the same points. Between the points the curve may run a little differently than in Photoshop.")
-        case .wasSmartObject: String(localized: "It was a smart object and is now pixels. The file placed in it is not kept in this version.")
+        case .wasSmartObject: String(localized: "It was a smart object and is now pixels: the file placed in it isn't in the document, or couldn't be read.")
+        case .smartObjectLinked: String(localized: "It is a smart object linked to a file outside the document. That file is not opened: the layer is the file's own pixels of it.")
+        case .smartObjectNotOpened: String(localized: "It is a smart object whose placed file Glimmer doesn't open (not a PNG, JPEG, TIFF, HEIC or Photoshop picture, or too large): the layer is the file's own pixels of it.")
+        case .smartObjectNotAllKept: String(localized: "It is a smart object you can transform now. Some of its settings (\(detail)) are not in Glimmer and were left out.")
+        case .smartObjectKeptAsInFile: String(localized: "It looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it.")
         case .adjustmentLeftOut: String(localized: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out.")
         case .fillLeftOut: String(localized: "It was a fill or shape layer (\(detail)). That kind is not read in this version, so it was left out.")
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")

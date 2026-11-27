@@ -211,6 +211,13 @@ struct PSDRealFiles {
                 state.importReport = report
                 print("PSDREAL \(url.lastPathComponent) | \(header.width)×\(header.height) \(report.source) | \(String(format: "%.2f", Date().timeIntervalSince(start))) s | layers \(report.layersKept)/\(report.layersInFile) | blends \(blends) | blocks \(keys)")
                 for line in report.lines { print("PSDREAL    \(line)") }
+                // Each layer that came in as text or a smart object, measured alone against the file's pixels of it.
+                var (each, eachReport, kept) = try PSDImport.documentWithFilePixels(from: data)
+                if !kept.isEmpty {
+                    PSDAppearance.settleFilePixels(&each, report: &eachReport, filePixels: kept, context: try context(), threshold: 0) { $0 }
+                    let differing = eachReport.notes.filter { $0.kind == .textKeptAsInFile || $0.kind == .smartObjectKeptAsInFile }
+                    print("PSDREAL    alone: \(kept.count) layers, \(kept.count - differing.count) the same; " + differing.map { "“\($0.layer ?? "-")” \($0.detail ?? "")" }.joined(separator: ", "))
+                }
             } catch {
                 print("PSDREAL \(url.lastPathComponent) | REFUSED: \((error as? LocalizedError)?.errorDescription ?? "\(error)")")
             }

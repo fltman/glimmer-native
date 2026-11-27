@@ -23,22 +23,28 @@ public enum PSDAppearance {
     }
 
     /// The share of a text layer's area that may differ visibly from the file's own pixels of it before those
-    /// pixels are kept beside it (`settleText`). Set from the tests (PSDTextSettleTests): Glimmer's own rendering put
+    /// pixels are kept beside it (`settleFilePixels`). Set from the tests (PSDTextSettleTests): Glimmer's own rendering put
     /// in a file compares at 0 %, and the same text 2 px off differs visibly over 21.7 % of the area.
     public static let textThreshold = 0.03
 
-    /// Each layer that came in as editable text, drawn alone by Glimmer and compared with the file's own pixels of it
-    /// (2026-11-26). When its font is missing, or more than `textThreshold` of its area differs visibly, the file's
-    /// pixels are kept as a hidden layer right under it, named `asInFile(name)`, and the report says so. Documents
-    /// over `largestCompared` keep the file's pixels for every text layer without comparing.
-    public static func settleText(_ state: inout DocumentState, report: inout PSDImportReport, textPixels: [UUID: PSDImport.TextPixels],
+    /// Each layer that came in as editable text (2026-11-26) or as a smart object (2026-11-27), drawn alone by Glimmer
+    /// and compared with the file's own pixels of it. When a text's font is missing, or more than `textThreshold` of its
+    /// area differs visibly, the file's pixels are kept as a hidden layer right under it, named `asInFile(name)`, and
+    /// the report says so. The same threshold serves smart objects. Documents over `largestCompared` keep the file's
+    /// pixels for every such layer without comparing.
+    public static func settleFilePixels(_ state: inout DocumentState, report: inout PSDImportReport, filePixels: [UUID: PSDImport.FilePixels],
                                   context: MetalContext, threshold: Double = textThreshold, asInFile: (String) -> String) {
-        guard !textPixels.isEmpty else { return }
+        guard !filePixels.isEmpty else { return }
         let measurable = state.width * state.height <= largestCompared
         func visibleShare(_ text: Layer, _ pixels: TileGrid) -> Double? {
-            guard measurable, case .text(let t) = text.content else { return nil }
-            // The area both cover: the text's box and the file's pixels of it, inside the canvas.
-            var r = t.bounds
+            guard measurable else { return nil }
+            // The area both cover: the layer's box (the text's, the placed picture's) and the file's pixels of it, inside the canvas.
+            var r: PixelRect
+            switch text.content {
+            case .text(let t): r = t.bounds
+            case .smart(let s): r = s.bounds
+            default: return nil
+            }
             if let p = pixels.contentBounds(cache: TileBoundsCache()) {
                 let x0 = min(r.x, p.x), y0 = min(r.y, p.y)
                 r = PixelRect(x: x0, y: y0, width: max(r.maxX, p.maxX) - x0, height: max(r.maxY, p.maxY) - y0)
@@ -67,7 +73,7 @@ public enum PSDAppearance {
                 if case .group(var g) = layers[i].content {
                     settle(&g.children)
                     layers[i].content = .group(g)
-                } else if let file = textPixels[layers[i].id] {
+                } else if let file = filePixels[layers[i].id] {
                     let share = file.missingFont == nil ? visibleShare(layers[i], file.grid) : nil
                     if file.missingFont != nil || share.map({ $0 > threshold }) ?? !measurable {
                         var kept = Layer(name: asInFile(layers[i].name), isVisible: false, opacity: layers[i].opacity, blendMode: layers[i].blendMode,
@@ -76,7 +82,8 @@ public enum PSDAppearance {
                         layers.insert(kept, at: i)   // under it: the list runs bottom to top
                         i += 1
                         let detail = share.map { String(format: "%.1f %%", $0 * 100) } ?? ""
-                        report.notes.append(.init(.textKeptAsInFile, layer: layers[i].name, detail: detail))
+                        let kind: PSDImportReport.Kind = if case .smart = layers[i].content { .smartObjectKeptAsInFile } else { .textKeptAsInFile }
+                        report.notes.append(.init(kind, layer: layers[i].name, detail: detail))
                     }
                 }
                 i += 1

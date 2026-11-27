@@ -101,6 +101,31 @@ enum PSDDescriptor {
             var values: [PSDValue] = []
             for _ in 0..<count { values.append(try value(&r, type: try r.ascii(4), depth: depth + 1, budget: &budget)) }
             return .list(values)
+        case "ObAr":
+            // An array of objects, as Photoshop writes a warp's mesh (seen in smart objects, 2026-11-27): the objects'
+            // count, a class, then items whose values are most often unit-float arrays. Read as one object.
+            guard depth < maxDepth else { throw PSDFile.Problem("This Photoshop file's settings are damaged.") }
+            _ = try r.u32()
+            _ = try unicode(&r)
+            let classID = try id(&r)
+            let count = Int(try r.u32())
+            guard count <= budget else { throw PSDFile.Problem("This Photoshop file's settings are damaged.") }
+            budget -= count
+            var items: [PSDItem] = []
+            for _ in 0..<count {
+                let key = try id(&r)
+                items.append(PSDItem(key: key, value: try value(&r, type: try r.ascii(4), depth: depth + 1, budget: &budget)))
+            }
+            return .object(classID: classID, items: items)
+        case "UnFl":
+            // Unit floats: a unit, a count, the numbers.
+            let unit = try r.ascii(4)
+            let count = Int(try r.u32())
+            guard count <= budget, count <= r.remaining / 8 else { throw PSDFile.Problem("This Photoshop file's settings are damaged.") }
+            budget -= count
+            var values: [PSDValue] = []
+            for _ in 0..<count { values.append(.unitFloat(unit: unit, value: try double(&r))) }
+            return .list(values)
         case "doub":
             return .double(try double(&r))
         case "UntF":

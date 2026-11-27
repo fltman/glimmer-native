@@ -247,10 +247,10 @@ final class DocumentOpener {
     /// far Glimmer's picture of the layers is from the picture the file carries. The window
     /// that gets this document shows the report. There is no other way in.
     func importPhotoshopFile(_ data: Data) throws -> DocumentState {
-        var (state, report, textPixels) = try PSDImport.documentWithTextPixels(from: data)
+        var (state, report, filePixels) = try PSDImport.documentWithFilePixels(from: data)
         // Type layers are editable text; where Glimmer's text looks different, the file's pixels of it stay beside it, hidden.
         if let metal = MetalContext.shared {
-            PSDAppearance.settleText(&state, report: &report, textPixels: textPixels, context: metal) { String(localized: "\($0) (as in the file)") }
+            PSDAppearance.settleFilePixels(&state, report: &report, filePixels: filePixels, context: metal) { String(localized: "\($0) (as in the file)") }
         }
         guard let first = state.layers.first else { throw PSDFile.Problem("This Photoshop file has nothing in it that Glimmer can show.") }
         if !report.flattened, let metal = MetalContext.shared, let difference = PSDAppearance.difference(of: state, from: data, context: metal) {

@@ -6,7 +6,7 @@ import PSDTestSupport
 import Testing
 
 /// A type layer becomes editable text, and where Glimmer's text looks different from the file's own pixels of it,
-/// those pixels stay beside it as a hidden layer (`PSDAppearance.settleText`, 2026-11-26).
+/// those pixels stay beside it as a hidden layer (`PSDAppearance.settleFilePixels`, 2026-11-26).
 @Suite struct PSDTextSettleTests {
     typealias W = PSDTestWriter
     static let width = 200, height = 80
@@ -53,8 +53,8 @@ import Testing
     }
 
     static func settled(_ data: Data) throws -> (state: DocumentState, report: PSDImportReport) {
-        var (state, report, pixels) = try PSDImport.documentWithTextPixels(from: data)
-        PSDAppearance.settleText(&state, report: &report, textPixels: pixels, context: try context()) { "\($0) (as in the file)" }
+        var (state, report, pixels) = try PSDImport.documentWithFilePixels(from: data)
+        PSDAppearance.settleFilePixels(&state, report: &report, filePixels: pixels, context: try context()) { "\($0) (as in the file)" }
         return (state, report)
     }
 
@@ -84,9 +84,9 @@ import Testing
     @Test func theThresholdSitsBetweenTheSameAndTwoPixelsOff() throws {
         func share(_ dx: Int) throws -> Double {
             let data = Self.file(try Self.glimmersPixels(shiftedBy: dx))
-            var (state, report, pixels) = try PSDImport.documentWithTextPixels(from: data)
+            var (state, report, pixels) = try PSDImport.documentWithFilePixels(from: data)
             // Measured with a threshold of 0, so every layer is kept and its share is in the note.
-            PSDAppearance.settleText(&state, report: &report, textPixels: pixels, context: try context(), threshold: 0) { $0 }
+            PSDAppearance.settleFilePixels(&state, report: &report, filePixels: pixels, context: try context(), threshold: 0) { $0 }
             // No note: nothing differed at all.
             guard let detail = report.notes.first(where: { $0.kind == .textKeptAsInFile })?.detail else { return 0 }
             return (Double(detail.dropLast(2)) ?? 0) / 100

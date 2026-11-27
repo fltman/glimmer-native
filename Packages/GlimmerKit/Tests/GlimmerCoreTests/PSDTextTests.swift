@@ -23,8 +23,8 @@ import PSDTestSupport
         return w.data()
     }
 
-    static func imported(_ data: Data) throws -> (layer: Layer, text: TextLayer?, report: PSDImportReport, pixels: [UUID: PSDImport.TextPixels]) {
-        let (state, report, pixels) = try PSDImport.documentWithTextPixels(from: data, limits: PSDImportTests.limits)
+    static func imported(_ data: Data) throws -> (layer: Layer, text: TextLayer?, report: PSDImportReport, pixels: [UUID: PSDImport.FilePixels]) {
+        let (state, report, pixels) = try PSDImport.documentWithFilePixels(from: data, limits: PSDImportTests.limits)
         let layer = try #require(state.layers.first { $0.name == "Title" })
         if case .text(let t) = layer.content { return (layer, t, report, pixels) }
         return (layer, nil, report, pixels)

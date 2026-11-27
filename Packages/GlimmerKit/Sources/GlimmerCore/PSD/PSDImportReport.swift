@@ -15,6 +15,7 @@ public struct PSDImportReport: Sendable, Equatable, Codable {
         case textNotKept, textFontMissing, textKeptAsInFile
         case vectorMaskInverted
         case gradientStyleBecameLinear, gradientDrawnOtherwise
+        case smartObjectLinked, smartObjectNotOpened, smartObjectNotAllKept, smartObjectKeptAsInFile
     }
 
     public struct Note: Sendable, Equatable, Codable {
@@ -68,7 +69,11 @@ extension PSDImportReport.Note {
         case .wasText: detail.isEmpty ? "It was text and is now pixels: the words can't be edited as text."
                                       : "It was text (“\(detail)”) and is now pixels: the words can't be edited as text."
         case .curvesMayDiffer: "It is a Curves adjustment with the same points. Between the points the curve may run a little differently than in Photoshop."
-        case .wasSmartObject: "It was a smart object and is now pixels. The file placed in it is not kept in this version."
+        case .wasSmartObject: "It was a smart object and is now pixels: the file placed in it isn't in the document, or couldn't be read."
+        case .smartObjectLinked: "It is a smart object linked to a file outside the document. That file is not opened: the layer is the file's own pixels of it."
+        case .smartObjectNotOpened: "It is a smart object whose placed file Glimmer doesn't open (not a PNG, JPEG, TIFF, HEIC or Photoshop picture, or too large): the layer is the file's own pixels of it."
+        case .smartObjectNotAllKept: "It is a smart object you can transform now. Some of its settings (\(detail)) are not in Glimmer and were left out."
+        case .smartObjectKeptAsInFile: "It looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it."
         case .adjustmentLeftOut: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out."
         case .fillLeftOut: "It was a \(detail) fill or shape layer. That kind is not read in this version, so it was left out."
         case .effectsNotRead: "Its layer effects (shadows, strokes, glows) were not read."

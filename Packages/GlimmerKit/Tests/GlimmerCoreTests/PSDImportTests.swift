@@ -62,7 +62,7 @@ import PSDTestSupport
             "Levels 1: It was a Levels adjustment layer. That kind is not read in this version, so it was left out.",
             "Color Fill 1: It was a solid color fill or shape layer. That kind is not read in this version, so it was left out.",
             "Glow: The blend mode Dissolve became Normal: Glimmer doesn't have it.",
-            "Glow: It was a smart object and is now pixels. The file placed in it is not kept in this version.",
+            "Glow: It was a smart object and is now pixels: the file placed in it isn't in the document, or couldn't be read.",
             "Glow: Its layer effects (shadows, strokes, glows) were not read.",   // read after the layer's other blocks (PSDEffects)
             "Speckle: The blend mode Dissolve became Normal: Glimmer doesn't have it.",
         ])

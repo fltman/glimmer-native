@@ -37,6 +37,8 @@ public struct PSDTestWriter {
     public var iccProfile: Data?
     /// The global light angle in degrees (image resource 1037), when set.
     public var globalAngle: Int32?
+    /// Blocks after the layers and the global mask, such as the linked-layer blocks that carry smart objects' files.
+    public var globalBlocks: [(key: String, body: Data)] = []
 
     public static func be16(_ v: UInt16) -> Data { Data([UInt8(v >> 8), UInt8(v & 0xFF)]) }
     public static func be32(_ v: UInt32) -> Data { be16(UInt16(v >> 16)) + be16(UInt16(v & 0xFFFF)) }
@@ -176,6 +178,11 @@ public struct PSDTestWriter {
             section += block
         } else {
             section += length(info.count) + info + Self.be32(0)
+        }
+        for (key, body) in globalBlocks {
+            var block = Data("8BIM".utf8) + Data(key.utf8) + (large && key == "lnk2" ? Self.be64(UInt64(body.count)) : Self.be32(UInt32(body.count))) + body
+            while block.count % 4 != 0 { block.append(0) }
+            section += block
         }
         d += length(section.count) + section
         d += Self.be16(compositeCompression)
@@ -334,6 +341,35 @@ public struct PSDTestWriter {
         if let offset { items.append(("Ofst", "Objc", descriptor("Pnt ", [("Hrzn", "UntF", unit("#Prc", offset.0)), ("Vrtc", "UntF", unit("#Prc", offset.1))]))) }
         items.append(("Grad", "Objc", grad))
         return be32(16) + descriptor("null", items)
+    }
+
+    /// A smart object layer's block ('SoLd'): 'soLD', version 4, descriptor version 16, and a descriptor with the placed
+    /// file's id, its transform (four corners, x then y, top-left first) and, when asked, smart filters and a warp.
+    public static func placedLayer(placedID: String, corners: [Double], filters: Bool = false, warp: String = "warpNone", key: String = "Trnf") -> Data {
+        var list = be32(UInt32(corners.count))
+        for v in corners { list.append(Data("doub".utf8)); list.append(double(v)) }
+        var items: [(key: String, type: String, value: Data)] = [("Idnt", "TEXT", unicode(placedID)), ("placed", "TEXT", unicode(placedID)), (key, "VlLs", list)]
+        items.append(("warp", "Objc", descriptor("warp", [("warpStyle", "enum", id("warpStyle") + id(warp))])))
+        if filters { items.append(("filterFX", "Objc", descriptor("filterFXStyle", [("enab", "bool", Data([1]))]))) }
+        return Data("soLD".utf8) + be32(4) + be32(16) + descriptor("null", items)
+    }
+
+    /// One entry of a linked-layer block ('lnk2'): its length in eight bytes, the kind ('liFD' carries the file,
+    /// 'liFE' links to one on disk, 'liFA' is an alias), version 7, the id, and then for 'liFD' the file's bytes, for
+    /// the others what the specification puts there: a descriptor naming where the file is (`path`).
+    public static func linkedEntry(kind: String, id: String, data: Data = Data(), path: String = "") -> Data {
+        var e = Data(kind.utf8) + be32(7) + Data([UInt8(id.utf8.count)]) + Data(id.utf8)
+        e += unicode(kind == "liFD" ? "placed.png" : (path as NSString).lastPathComponent)
+        e += Data("png ".utf8) + Data("8BIM".utf8)
+        if kind == "liFD" {
+            e += be64(UInt64(data.count)) + Data([0]) + data
+        } else {
+            let link = descriptor("ExternalFileLink", [("fullPath", "TEXT", unicode(path)), ("relPath", "TEXT", unicode(path)), ("originalPath", "TEXT", unicode(path))])
+            e += be64(0) + Data([0]) + be32(16) + link
+        }
+        var entry = be64(UInt64(e.count)) + e
+        while entry.count % 4 != 0 { entry.append(0) }
+        return entry
     }
 
     /// A vector mask's block ('vmsk'): version 3, flags, then 26-byte path records for one closed

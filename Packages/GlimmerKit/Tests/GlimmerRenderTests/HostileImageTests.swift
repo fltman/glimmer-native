@@ -322,7 +322,7 @@ enum HostileFiles {
             w.layers = [layer]
             w.composite = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
             let start = Date()
-            let (state, report, pixels) = try PSDImport.documentWithTextPixels(from: w.data())
+            let (state, report, pixels) = try PSDImport.documentWithFilePixels(from: w.data())
             #expect(Date().timeIntervalSince(start) < 2, "\(name)")
             let title = try #require(state.layers.first { $0.name == "Title" }, "\(name)")
             if case .raster = title.content {} else { Issue.record("\(name): came in as \(title.content.kindName)") }
@@ -419,6 +419,154 @@ enum HostileFiles {
                 #expect(report.notes.contains { $0.kind == .fillLeftOut }, "\(name): \(report.notes)")
             }
         }
+    }
+
+    /// Smart objects, hostile: the linked-layer block cut short at many lengths, an entry claiming more bytes than
+    /// follow, a placed PNG claiming 100,000 × 100,000 pixels, a PSD inside a PSD inside a PSD, an id with no placed
+    /// file, corners that aren't numbers or lie on a line. Each time the file opens at once, the layer is there, and a
+    /// smart object's picture stays within bounds.
+    @Test func damagedSmartObjects() throws {
+        typealias W = PSDTestWriter
+        let id = "a1b2c3d4-0000-4000-8000-000000000001"
+        let square: [Double] = [0, 0, 8, 0, 8, 8, 0, 8]
+        func file(_ entries: Data?, placed: Data = W.placedLayer(placedID: id, corners: square)) -> Data {
+            var w = W()
+            w.width = 8; w.height = 8
+            let plane = [UInt16](repeating: 200, count: 64)
+            var layer = W.Layer(name: "Placed", rect: PSDFile.Rect(top: 0, left: 0, bottom: 8, right: 8), planes: [(0, plane), (1, plane), (2, plane)])
+            layer.extraBlocks = [("SoLd", placed)]
+            w.layers = [layer]
+            if let entries { w.globalBlocks = [("lnk2", entries)] }
+            w.composite = Array(repeating: Array(repeating: 0, count: 64), count: 3)
+            return w.data()
+        }
+        let good = W.linkedEntry(kind: "liFD", id: id, data: PSDSmartObjectTests.png())
+        // A PNG whose header claims 100,000 × 100,000 pixels, with right checksums and almost no data.
+        func chunk(_ type: String, _ body: Data) -> Data {
+            let typed = Data(type.utf8) + body
+            return W.be32(UInt32(body.count)) + typed + W.be32(Self.crc32(typed))
+        }
+        let claim = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+            + chunk("IHDR", W.be32(100_000) + W.be32(100_000) + Data([8, 6, 0, 0, 0]))
+            + chunk("IDAT", Data([0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01])) + chunk("IEND", Data())
+        // A PSD placed in a PSD placed in a PSD: only the outer file's blocks are read, the placed one as its picture.
+        var inner = W.sample()
+        inner.globalBlocks = [("lnk2", W.linkedEntry(kind: "liFD", id: id, data: W.sample().data()))]
+        let nested = file(W.linkedEntry(kind: "liFD", id: id, data: file(W.linkedEntry(kind: "liFD", id: id, data: inner.data()))))
+        var cases: [(String, Data)] = [
+            ("an entry claiming more than follows", W.be64(1 << 40) + Data("liFD".utf8) + W.be32(7)),
+            ("a PNG claiming 100,000 × 100,000", file(W.linkedEntry(kind: "liFD", id: id, data: claim))),
+            ("a PSD in a PSD in a PSD", nested),
+            ("an id with no placed file", file(W.linkedEntry(kind: "liFD", id: "another", data: PSDSmartObjectTests.png()))),
+            ("corners that aren't numbers", file(good, placed: W.placedLayer(placedID: id, corners: [.nan, 0, 8, 0, 8, 8, 0, 8]))),
+            ("corners on a line", file(good, placed: W.placedLayer(placedID: id, corners: [0, 0, 4, 0, 8, 0, 2, 0]))),
+            ("corners far away", file(good, placed: W.placedLayer(placedID: id, corners: [0, 0, 1e300, 0, 1e300, 1e300, 0, 1e300]))),
+            ("a warp mesh claiming 10⁹ numbers", file(good, placed: Self.placed(id: id, mesh: W.be32(1_000_000_000)))),
+            ("a warp mesh cut short", file(good, placed: Self.placed(id: id, mesh: W.be32(4) + W.double(1)))),
+            ("a warp mesh as Photoshop writes it", file(good, placed: Self.placed(id: id, mesh: W.be32(2) + W.double(1) + W.double(2)))),
+        ]
+        cases[0].1 = file(cases[0].1)
+        for length in stride(from: 0, to: good.count, by: max(1, good.count / 23)) { cases.append(("lnk2 cut at \(length)", file(good.prefix(length)))) }
+        let soLd = W.placedLayer(placedID: id, corners: square)
+        for length in stride(from: 0, to: soLd.count, by: max(1, soLd.count / 17)) { cases.append(("SoLd cut at \(length)", file(good, placed: soLd.prefix(length)))) }
+        for (name, data) in cases {
+            let start = Date()
+            let (state, _) = try PSDImport.document(from: data)
+            #expect(Date().timeIntervalSince(start) < 2, "\(name)")
+            let layer = try #require(state.layers.first { $0.name == "Placed" }, "\(name)")
+            if case .smart(let s) = layer.content {
+                #expect(s.width * s.height <= 1_000_000 && [s.transform.a, s.transform.d, s.transform.tx].allSatisfy(\.isFinite), "\(name)")
+            } else {
+                #expect(layer.content.kindName == "raster", "\(name): \(layer.content.kindName)")
+            }
+        }
+    }
+
+    /// A smart object linked to a file outside the document is never opened, looked up or resolved, whatever its
+    /// entry says: a path to ~/.ssh/id_rsa, one climbing out with ../../, and one to a named pipe made here, which
+    /// would show it being opened for reading. And the Photoshop reader has no way to reach the file system at all.
+    @Test func aLinkedPlacedFileIsNeverTouched() throws {
+        typealias W = PSDTestWriter
+        let folder = FileManager.default.temporaryDirectory.appending(path: "glimmer-linked-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pipe = folder.appending(path: "placed.png").path
+        #expect(mkfifo(pipe, 0o600) == 0)
+        let paths = ["~/.ssh/id_rsa", "\(NSHomeDirectory())/.ssh/id_rsa", "../../../../../../../etc/passwd", "../../placed.png", pipe]
+        // A writer that opens the pipe without waiting succeeds only while something has it open for reading.
+        let openedForReading = Locked(false), stop = Locked(false)
+        let watcher = Thread {
+            while !stop.value {
+                let fd = Darwin.open(pipe, O_WRONLY | O_NONBLOCK)
+                if fd >= 0 { openedForReading.value = true; Darwin.close(fd) }
+                usleep(200)
+            }
+        }
+        watcher.start()
+        for (i, path) in paths.enumerated() {
+            for kind in ["liFE", "liFA"] {
+                let id = "linked-\(i)-\(kind)"
+                var w = W()
+                w.width = 8; w.height = 8
+                let plane = [UInt16](repeating: 90, count: 64)
+                var layer = W.Layer(name: "Linked", rect: PSDFile.Rect(top: 0, left: 0, bottom: 8, right: 8), planes: [(0, plane), (1, plane), (2, plane)])
+                layer.extraBlocks = [("SoLd", W.placedLayer(placedID: id, corners: [0, 0, 8, 0, 8, 8, 0, 8]))]
+                w.layers = [layer]
+                w.globalBlocks = [("lnk2", W.linkedEntry(kind: kind, id: id, path: path))]
+                w.composite = Array(repeating: Array(repeating: 0, count: 64), count: 3)
+                let (state, report) = try PSDImport.document(from: w.data())
+                #expect(state.layers.first?.content.kindName == "raster", "\(path)")
+                #expect(report.notes.map(\.kind) == [.smartObjectLinked], "\(path): \(report.notes)")
+            }
+        }
+        usleep(5_000)
+        stop.value = true
+        while watcher.isExecuting { usleep(1_000) }
+        #expect(!openedForReading.value, "the named pipe was opened for reading")
+        // No call in the Photoshop reader that could open, look up or resolve a file.
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/GlimmerCore/PSD").standardized
+        let names = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") }
+        #expect(names.contains("PSDSmartObject.swift"))
+        let never = try Regex(#"FileManager|FileHandle|Data\(contentsOf|String\(contentsOf|fopen|\bopen\(|fileURLWithPath|CreateWithURL|\bURL\(|resolvingAlias|bookmarkData|expandingTildeInPath|NSHomeDirectory|realpath"#)
+        for name in names {
+            let text = try String(contentsOf: sources.appending(path: name), encoding: .utf8)
+            for line in text.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                #expect(line.firstMatch(of: never) == nil, "\(name): \(line)")
+            }
+        }
+    }
+
+    /// A smart object's 'SoLd' with a warp whose mesh is an object array ('ObAr') of unit floats ('UnFl'), as
+    /// Photoshop writes it; `mesh` is the unit floats' count and numbers.
+    static func placed(id: String, mesh: Data) -> Data {
+        typealias W = PSDTestWriter
+        var corners = W.be32(8)
+        for v in [0.0, 0, 8, 0, 8, 8, 0, 8] { corners.append(Data("doub".utf8)); corners.append(W.double(v)) }
+        let array = W.be32(1) + W.unicode("") + W.id("rationalPoint") + W.be32(1) + W.id("Hrzn") + Data("UnFl".utf8) + Data("#Pxl".utf8) + mesh
+        let warp = W.descriptor("warp", [("warpStyle", "enum", W.id("warpStyle") + W.id("warpCustom")), ("customEnvelopeWarp", "Objc",
+                                W.descriptor("customEnvelopeWarp", [("meshPoints", "ObAr", array)]))])
+        return Data("soLD".utf8) + W.be32(4) + W.be32(16) + W.descriptor("null", [("Idnt", "TEXT", W.unicode(id)), ("Trnf", "VlLs", corners), ("warp", "Objc", warp)])
+    }
+
+    /// A value shared with a thread, behind a lock.
+    final class Locked<T>: @unchecked Sendable {
+        private var stored: T
+        private let lock = NSLock()
+        init(_ value: T) { stored = value }
+        var value: T {
+            get { lock.lock(); defer { lock.unlock() }; return stored }
+            set { lock.lock(); stored = newValue; lock.unlock() }
+        }
+    }
+
+    /// PNG's checksum (CRC-32, ISO 3309).
+    static func crc32(_ data: Data) -> UInt32 {
+        var c: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            c ^= UInt32(byte)
+            for _ in 0..<8 { c = c & 1 != 0 ? 0xEDB8_8320 ^ (c >> 1) : c >> 1 }
+        }
+        return c ^ 0xFFFF_FFFF
     }
 
     /// Writes the fixtures for the live API check when asked to.

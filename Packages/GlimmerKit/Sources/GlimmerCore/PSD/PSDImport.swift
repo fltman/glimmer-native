@@ -29,24 +29,25 @@ public enum PSDImport {
     ]
     static let fills: [String: String] = ["SoCo": "solid color", "GdFl": "gradient", "PtFl": "pattern"]
 
-    /// The file's own pixels of a layer that came in as editable text, so the app can keep them beside it where
-    /// Glimmer's text looks different (PSDAppearance.settleText). `missingFont`: the font this Mac doesn't have.
-    public struct TextPixels: Sendable {
+    /// The file's own pixels of a layer that came in as editable text or as a smart object, so the app can keep them
+    /// beside it where Glimmer's picture of it looks different (PSDAppearance.settleFilePixels). `missingFont`: the font
+    /// this Mac doesn't have.
+    public struct FilePixels: Sendable {
         public var grid: TileGrid
         public var missingFont: String?
     }
 
     public static func document(from data: Data, limits: PSDFile.Limits = PSDFile.Limits()) throws -> (state: DocumentState, report: PSDImportReport) {
-        let made = try documentWithTextPixels(from: data, limits: limits)
+        let made = try documentWithFilePixels(from: data, limits: limits)
         return (made.state, made.report)
     }
 
-    /// As `document(from:)`, with the file's own pixels of each layer that came in as text, by the layer's id.
-    public static func documentWithTextPixels(from data: Data, limits: PSDFile.Limits = PSDFile.Limits()) throws
-        -> (state: DocumentState, report: PSDImportReport, textPixels: [UUID: TextPixels]) {
+    /// As `document(from:)`, with the file's own pixels of each layer that came in as text or a smart object, by the layer's id.
+    public static func documentWithFilePixels(from data: Data, limits: PSDFile.Limits = PSDFile.Limits()) throws
+        -> (state: DocumentState, report: PSDImportReport, filePixels: [UUID: FilePixels]) {
         let header = try PSDFile.readHeader(data)
         var report = PSDImportReport(source: describe(header))
-        var textPixels: [UUID: TextPixels] = [:]
+        var filePixels: [UUID: FilePixels] = [:]
         let layered = (header.mode == .rgb || header.mode == .grayscale) && (header.depth == 8 || header.depth == 16)
         guard layered else {
             return (try flattened(data, header: header, report: &report, why: true), report, [:])
@@ -58,6 +59,8 @@ public enum PSDImport {
             return (try flattened(data, header: header, report: &report, why: false), report, [:])
         }
         let space = colorSpace(for: file)
+        // The placed files' pixels together may take a quarter of what the file's own planes may (they are kept as tiles).
+        var placedPixelsLeft = min(ImageImporter.maxPixels, limits.maxDecodedBytes / 8)
         // The file lists layers bottom to top; a group is everything between its end mark and its own record.
         var stack: [[Layer]] = [[]]
         for source in file.layers {
@@ -81,12 +84,19 @@ public enum PSDImport {
                 report.groupsKept += 1
             case .none:
                 if var layer = try pixelLayer(source, file: file, space: space, report: &report) {
-                    // A type layer becomes Glimmer's editable text; the file's pixels of it go to the app (TextPixels).
+                    // A type layer becomes Glimmer's editable text; the file's pixels of it go to the app (FilePixels).
                     if case .raster(let grid) = layer.content, let text = PSDText.read(source, report: &report) {
-                        textPixels[layer.id] = TextPixels(grid: grid, missingFont: text.missingFont)
+                        filePixels[layer.id] = FilePixels(grid: grid, missingFont: text.missingFont)
                         layer.content = .text(text.layer)
                         layer.formerText = nil
                         if let i = report.notes.lastIndex(where: { $0.kind == .wasText && $0.layer == source.name }) { report.notes.remove(at: i) }
+                    }
+                    // A smart object whose placed file is inside the document becomes Glimmer's; the file's pixels go
+                    // to the app beside it (FilePixels). Otherwise it stays those pixels, and the note says why.
+                    if case .raster(let grid) = layer.content, let placement = PSDSmartObject.placement(source),
+                       let smart = smartObject(placement, source: source, file: file, pixelsLeft: &placedPixelsLeft, report: &report) {
+                        filePixels[layer.id] = FilePixels(grid: grid, missingFont: nil)
+                        layer.content = .smart(smart)
                     }
                     stack[stack.count - 1].append(layer)
                     report.layersKept += 1
@@ -106,7 +116,7 @@ public enum PSDImport {
         state.layers = stack[0]
         state.activeLayerID = state.layers.last?.id
         state.importReport = report
-        return (state, report, textPixels)
+        return (state, report, filePixels)
     }
 
     static func describe(_ header: PSDFile.Header) -> String {
@@ -237,6 +247,31 @@ public enum PSDImport {
     }
 
     // MARK: Layers that are more than pixels
+
+    /// The smart object for `placement`, when its placed file is in the document and is a picture Glimmer opens; the
+    /// report's note for the layer says what became of it. A placed file the document only links to is never opened.
+    static func smartObject(_ placement: PSDSmartObject.Placement, source: PSDFile.Layer, file: PSDFile, pixelsLeft: inout Int,
+                            report: inout PSDImportReport) -> SmartObject? {
+        func replaceNote(_ kind: PSDImportReport.Kind?, detail: String? = nil, changesLook: Bool = false) {
+            if let i = report.notes.lastIndex(where: { $0.kind == .wasSmartObject && $0.layer == source.name }) { report.notes.remove(at: i) }
+            if let kind { report.notes.append(.init(kind, layer: source.name, detail: detail, changesLook: changesLook)) }
+        }
+        if source.blocks["SoLE"] != nil || file.placedFiles.outside.contains(placement.id) {
+            replaceNote(.smartObjectLinked)
+            return nil
+        }
+        // Not in the document at all: the note that it was a smart object stays.
+        guard let data = file.placedFiles.embedded[placement.id] else { return nil }
+        guard let picture = PSDSmartObject.picture(data, maxPixels: pixelsLeft),
+              let transform = PSDSmartObject.transform(placement.corners, width: picture.width, height: picture.height),
+              let tiles = try? ImageImporter.tiles(from: picture) else {
+            replaceNote(.smartObjectNotOpened)
+            return nil
+        }
+        pixelsLeft -= picture.width * picture.height
+        replaceNote(placement.notKept.isEmpty ? nil : .smartObjectNotAllKept, detail: placement.notKept.joined(separator: ", "), changesLook: true)
+        return SmartObject(source: tiles, width: picture.width, height: picture.height, transform: transform)
+    }
 
     /// The words of a text layer, when its type block gives them readably (nil otherwise).
     static func text(_ source: PSDFile.Layer) -> String? {

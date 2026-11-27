@@ -197,7 +197,7 @@ Reader and import are Glimmer's own code from Adobe's published specification. A
 - Appearance, measured against the flattened picture each generated file carries (mean per channel on 0…255, share of pixels off by more than 8): one opaque layer, 8 and 16 bit: 0.0 and 0; Multiply over a gradient: 0.04 and 0; a 50 % transparent layer: 0.06 and 0 with the document blending in gamma, 1.27 and 19 % if it blended in linear light. The gamma setting is what keeps the look. (Multiply alone does not show the difference: it is nearly the same in both.)
 - In the running app (`scripts/test-psd-import.sh`, the no-network copy): a file where everything comes through and one with text, a Levels layer and a Lighter Color layer in a group; the report sheet appears, is read through the accessibility API and has no unnamed controls; the answer of the agent API carries the same report; a damaged file is refused with a reason. For the second file the report says the picture differs from the file's (25 % of the pixels), because the Lighter Color layer is drawn as Normal.
 
-Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Text as editable text since 2026-11-26 (below). Vector masks on pixel layers since 2026-11-26 (the shapes' reader, shared; an inverted one becomes the mask). Gradient fills since 2026-11-27 (below). Not built yet: the contents of smart objects; pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
+Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Text as editable text since 2026-11-26 (below). Vector masks on pixel layers since 2026-11-26 (the shapes' reader, shared; an inverted one becomes the mask). Gradient fills and smart objects since 2026-11-27 (below). Not built yet: pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
 
 Photoshop import is behind a build switch, `GLIMMER_PSD` in `Config/Features.xcconfig`, NO for releases until a file saved by Photoshop itself has met the reader (the coordinator's decision, 2026-11-16). Debug builds have it. With NO the reader, the import, the report sheet and the menu item are not compiled in at all (checked in a Release build with `strings`: no "8BPS", no report text), and a Photoshop file opens as before, as the flattened picture macOS reads from it. The manual's section and the agent guide's line follow the switch (`Config/site-features.json`).
 
@@ -233,7 +233,7 @@ The assistant with `qwen3:8b`, the same model and the same eighteen cases, as th
 
 The model did not get better; the app did. The prompt line had no measured effect on this model and is kept (it states the rule the plan check enforces, and nothing got worse). Between runs the model sometimes gives the black-and-white type itself and sometimes not, so single runs differ by a case. The known gap stayed "0 of 1 held" throughout. Not seen in a real conversation in the app: the offer and the filled-in type are tested through the planner with scripted answers and, for the offer's look, through a fixture.
 
-Kept for later (the coordinator's decision, 2026-11-16: wait for a real file and do it once): the contents of smart objects. The sketch: keep the placed file's bytes as they are in the document package under attachments/<id> with the original name, matched to its layer by finding the linked block's unique id among the strings of the layer's descriptor; the layer stays pixels with a mark; the report gives name and size per file and the total; a limit from the import budget; "Save Placed File…" to write one out. Making them Glimmer smart objects needs the transform, whose key names the specification does not give.
+Smart objects: built 2026-11-27 (the section at the end), from the sketch the coordinator approved on 2026-11-26. The earlier idea here (keep the placed files' bytes as attachments, the layer staying pixels) was not followed: the transform's key names, which the specification does not give, are in the files Photoshop wrote (`Trnf`, `nonAffineTransform`).
 
 Linked edit, the file changing while Glimmer runs (2026-11-16, found by Flimmer's re-test: `available` stayed true and ⌘S gave a bare "doesn't exist" error): the linked file is looked at once a second while the document is linked or was, and again at the moment of ⌘S. Removed: the bar, the menu and the agent API's `available` change within the next second, and ⌘S explains and points to Save a Glimmer Copy…. Put back, or replaced by another file at the same place: linked again, and Save Back writes into it. A second fault showed in the same run and is fixed: a file handed over again while its window had a broken link opened a second document for the same file; the hand-over now takes the window that is there. `scripts/test-linked-restart.sh`: 45 checks, all pass. It is a once-a-second look, not a file-system watch: up to a second can pass before the bar changes, and the check at ⌘S covers that gap. Not tried: a file on a volume that is unmounted.
 
@@ -1144,3 +1144,36 @@ opens flattened. Each needs a file Photoshop wrote, which is on Anders's list:
 - Smoothness ('Intr'): not read. Glimmer runs straight between stops; Photoshop at its default of 100 % does not
   quite, so even a plain two-colour gradient may differ a little. The report's comparison with the file's picture says
   how much.
+
+## Photoshop smart objects as Glimmer's smart objects (2026-11-27)
+
+`PSDSmartObject` takes a smart object's placed file from inside the document only: the linked-layer blocks after the
+layers ('lnk2', 'lnkD', 'lnk3') carry each embedded file by an id, and the layer's 'SoLd' names its id, the four corners
+(`nonAffineTransform`, else `Trnf`) and whether it is warped or has smart filters. A placed file that is linked ('liFE',
+'liFA', listed in 'lnkE', or a layer with 'SoLE') is read up to its id and no further: the path it names is never
+decoded, and nothing in the Photoshop reader can open, look up or resolve a file (`HostileImageTests.aLinkedPlacedFileIsNeverTouched`:
+linked paths to ~/.ssh/id_rsa, out of the folder with ../../, and to a named pipe that a watcher shows was never opened;
+and no file-system call in Sources/GlimmerCore/PSD). Placed PNG, JPEG, TIFF and HEIC files are decoded by ImageIO after
+their header is checked; a placed PSD or PSB is read by Glimmer as its flattened picture with its transparency, or as
+its one layer when it is a single plain layer without a transparent flattened picture, never its layers otherwise.
+Other placed files (PDF, Illustrator, camera raw) stay pixels, said. The descriptor reader learned object arrays
+('ObAr') and unit-float arrays ('UnFl'), which Photoshop writes for a warp's mesh: until then every such smart object
+stayed pixels. Photoshop writes a custom warp with an even mesh for a smart object it never warped; that is not
+reported as a warp. Entries of version 8 are read (the specification lists 1 to 7).
+
+Measured on the seven sample files with smart objects (`PSDRealFiles` with GLIMMER_PSD_SAMPLES, each smart object
+drawn alone and compared with the file's own pixels of it, which the import keeps hidden under it above 3 %):
+- 18 embedded smart objects. The same: 6 (among them C.psb, a single layer whose flattened picture has no
+  transparency). Within 1 %: 2 (rotated; in perspective). Warped, drawn unwarped, said: 5 (16–98 %). A placed
+  shape whose flattened picture has no transparency and is not a single plain layer: 1 (29.8 %). Not warped and
+  still different, for a reason not found: 4, in one file (SmartObjects_smart_objects_transformed.psd: 33.5,
+  43.4, 69.4 and 79.8 %).
+- 4 linked smart objects (placedLayer.psd and .psb): pixels as in the file, said; the files they name, on another
+  person's disk, never looked at.
+- Whole files against their flattened pictures: placedLayer.psd and .psb, smart-object-v8.psd and
+  layers_smartobject-layer.psd match; smart-object-slice.psd 1.6 % (was 4.0 % with ImageIO reading the placed PSB);
+  SmartObjects_smart_object_file_no_warp.psd 5.3 %, the warped one and effects Glimmer lacks.
+
+Open for the coordinator: where Glimmer's picture of a smart object differs by far (the warped ones, the 4 above),
+the file's pixels are kept hidden under it, so the document opens looking different from the file. The other way
+round (the file's pixels shown, Glimmer's smart object hidden) would open looking right.

@@ -80,6 +80,9 @@ public struct PSDFile: Sendable {
     public var iccProfile: Data?
     /// The file's global light angle in degrees (image resource 1037), which effects set to "use global light" take.
     public var globalAngle: Double?
+    /// The files placed in smart objects that the document carries inside itself, and the ids of those it only links to
+    /// (never opened: `PSDSmartObject`).
+    var placedFiles = PSDSmartObject.PlacedFiles()
 
     /// A file from its parts, for the writer.
     public init(header: Header, layers: [Layer], composite: [Data], iccProfile: Data?) {
@@ -108,7 +111,7 @@ public struct PSDFile: Sendable {
     }
 
     /// The additional-information blocks whose contents the import reads.
-    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh", "lfx2", "lmfx", "GdFl"]
+    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh", "lfx2", "lmfx", "GdFl", "SoLd", "SoLE"]
 
     /// The header alone: cheap, and enough to refuse a file before anything else is read.
     public static func readHeader(_ data: Data) throws -> Header {
@@ -143,9 +146,31 @@ public struct PSDFile: Sendable {
         var budget = limits.maxDecodedBytes
         let deadline = Date().addingTimeInterval(limits.seconds)
         var section = try r.slice(try r.length(large: header.isLarge))   // layer and mask information
+        let wholeSection = section
         self.layers = try Self.readLayers(&section, header: header, limits: limits, budget: &budget, deadline: deadline)
+        self.placedFiles = PSDSmartObject.placedFiles(Self.linkedBlocks(wholeSection, header: header))
         // The flattened image. A file may be cut short here and still give its layers.
         self.composite = (try? Self.readComposite(&r, header: header, budget: &budget)) ?? []
+    }
+
+    /// The flattened picture alone, for a document placed in a smart object: the header, the picture's planes, its
+    /// profile, and whether its first plane past the colours is the picture's transparency (the layer count is
+    /// negative then, as the specification says). The document's layers are not read, so a smart object inside it is
+    /// never opened.
+    static func flattenedOnly(_ data: Data, limits: Limits) throws -> (header: Header, planes: [Data], iccProfile: Data?, transparent: Bool) {
+        let header = try readHeader(data)
+        let (pixels, overflow) = header.width.multipliedReportingOverflow(by: header.height)
+        guard !overflow, pixels <= limits.maxCanvasPixels else { throw Problem("The image is too large for this Mac.") }
+        var r = PSDBytes(data)
+        try r.skip(26)
+        try r.skip(Int(try r.u32()))                              // colour mode data
+        var resources = try r.slice(Int(try r.u32()))             // image resources
+        let icc = iccProfile(in: &resources)
+        var section = try r.slice(try r.length(large: header.isLarge))
+        var transparent = false
+        if let info = try? section.length(large: header.isLarge), info >= 2, let count = try? section.i16() { transparent = count < 0 }
+        var budget = limits.maxDecodedBytes
+        return (header, try readComposite(&r, header: header, budget: &budget), icc, transparent)
     }
 
     // MARK: Image resources
@@ -321,6 +346,20 @@ public struct PSDFile: Sendable {
             }
         }
         return (layer, channels)
+    }
+
+    /// The bodies of the linked-layer blocks after the layers ('lnk2', 'lnkD', 'lnk3', which carry the files placed in
+    /// smart objects, and 'lnkE', which lists the ones linked to files outside: only their ids are read). Empty when
+    /// there are none or the section can't be walked to them.
+    static func linkedBlocks(_ section: PSDBytes, header: Header) -> [Data] {
+        var s = section
+        guard let info = try? s.length(large: header.isLarge), (try? s.skip(info)) != nil,
+              let mask = try? s.u32(), (try? s.skip(Int(mask))) != nil else { return [] }
+        var bodies: [Data] = []
+        while bodies.count < 16, let found = try? findBlock(["lnk2", "lnkD", "lnk3", "lnkE"], in: &s, large: header.isLarge) {
+            bodies.append(found.body.rest)
+        }
+        return bodies
     }
 
     private static func findBlock(_ keys: Set<String>, in r: inout PSDBytes, large: Bool) throws -> (key: String, body: PSDBytes)? {
