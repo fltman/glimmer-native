@@ -660,6 +660,30 @@ import Testing
         #expect(filters.contains("        return Task { [weak self] in\n            let result = await Task.detached"), "the work that runs off the main thread is what is returned")
     }
 
+    /// A test copy is stopped only by the pid test-app.sh recorded for it, while that pid is still the copy's program
+    /// started at the recorded time, never by name: TERM, then KILL after 5 s. A copy an earlier run left running is
+    /// stopped before the next one starts (2026-11-26: copies 16521 and 83393 outlived their runs; TERM hadn't ended them).
+    @Test func testCopiesAreStoppedOnlyByTheirRecordedPid() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        let app = try String(contentsOf: scripts.appending(path: "test-app.sh"), encoding: .utf8)
+        #expect(app.contains(#"[[ "$1" == <-> && "$(ps -o comm= -p "$1" 2>/dev/null)" == "$2/Contents/MacOS/Glimmer" && "$(started_at "$1")" == "$3" ]]"#), "the same program, started then")
+        let stop = try #require(app.range(of: "stop_copy() {"))
+        let end = try #require(app.range(of: "\n}\n", range: stop.upperBound..<app.endIndex))
+        let stopBody = String(app[stop.upperBound..<end.lowerBound])
+        #expect(stopBody.contains("same_copy \"$@\" || return 0\n  kill -TERM \"$1\""), "checked before TERM")
+        #expect(stopBody.contains("same_copy \"$@\" && { kill -KILL \"$1\""), "checked again before KILL")
+        // Every signal to the copy goes through stop_copy; the only other kill is of the script's own limit watcher.
+        for line in app.split(separator: "\n") where line.contains("kill -") && !line.contains("kill -0") {
+            #expect(stopBody.contains(line) || line.contains("$COPY_WATCH"), "test-app.sh: \(line)")
+        }
+        #expect(app.contains(#"if [[ -n "$start" ]]; then PID=$p; PID_START=$start; print -r -- "$APP"$'\n'"$PID_START" > "$RECORDS/$PID"; fi"#), "recorded as soon as it is found")
+        #expect(app.contains(#"stop_copy "${record:t}" "$left_app" "$left_start" || exit 1"#), "a copy left running is stopped first")
+        for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path) where name.hasSuffix(".sh") {
+            let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+            #expect(!text.contains("pkill ") && !text.contains("killall "), "\(name) stops something by its name")
+        }
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

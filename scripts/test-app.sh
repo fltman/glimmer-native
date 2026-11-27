@@ -82,14 +82,33 @@ if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
 fi
 [[ "$(cat /tmp/gui-test.lock/owner 2>/dev/null)" == glimmer ]] || { echo "Not holding the GUI lock; not starting."; exit 75; }
 
+# Each copy this script starts is recorded (build/test-copies/<pid>: its program and its start time), and stopped by
+# that pid only while the pid is still that program, started then: a pid macOS has given to something else since is
+# never touched, and nothing is stopped by its name. TERM first, KILL if TERM hasn't ended it in 5 s: on 2026-11-26
+# two copies (16521, 83393) were still running long after their runs, TERM alone hadn't ended them.
+RECORDS="$PWD/build/test-copies"
+started_at() { ps -o lstart= -p "$1" 2>/dev/null | awk '{$1 = $1; print}'; }
+same_copy() {   # same_copy <pid> <app> <start>: the pid is still that copy's program, started at that time
+  [[ "$1" == <-> && "$(ps -o comm= -p "$1" 2>/dev/null)" == "$2/Contents/MacOS/Glimmer" && "$(started_at "$1")" == "$3" ]]
+}
+stop_copy() {   # stop_copy <pid> <app> <start>
+  same_copy "$@" || return 0
+  kill -TERM "$1" 2>/dev/null || true
+  for _ in {1..20}; do same_copy "$@" || return 0; sleep 0.25; done
+  echo "▸ the test copy (pid $1) didn't end on TERM within 5 s; stopped with KILL"
+  same_copy "$@" && { kill -KILL "$1" 2>/dev/null || true; }
+  for _ in {1..20}; do same_copy "$@" || return 0; sleep 0.25; done
+  echo "▸ the test copy (pid $1) is still running"
+  return 1
+}
 PID=""
 cleanup() {  # stops only this test copy; with-gui-lock.sh releases the lock
   [[ -n "${COPY_WATCH:-}" ]] && kill "$COPY_WATCH" 2>/dev/null
-  [[ -n "$PID" && -n "${STARTED:-}" ]] && warnings
-  if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then
-    kill -TERM "$PID"
-    for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done
+  # The copy first, then its warnings: a slow log read must never leave it running.
+  if [[ -n "$PID" && -n "${PID_START:-}" ]]; then
+    stop_copy "$PID" "$APP" "$PID_START" && rm -f "$RECORDS/$PID"
   fi
+  [[ -n "$PID" && -n "${STARTED:-}" ]] && warnings
   # The guest's container emptied of what the run left (autosaved documents, window state, link journal), and said.
   if [[ "${GLIMMER_TEST_GUEST:-}" == 1 && "${GLIMMER_HOLDS_GUI_LOCK:-}" == 1 ]] && { [[ -z "$PID" ]] || ! kill -0 "$PID" 2>/dev/null; }; then
     scripts/guest-clean.sh 2>&1 | sed 's/^/▸ guest-clean: /'
@@ -97,6 +116,16 @@ cleanup() {  # stops only this test copy; with-gui-lock.sh releases the lock
 }
 trap cleanup EXIT INT TERM
 
+# A copy an earlier run left behind (its record still here) is stopped before this one starts, by its recorded pid.
+mkdir -p "$RECORDS"
+for record in "$RECORDS"/<->(N); do
+  left_app=$(sed -n 1p "$record"); left_start=$(sed -n 2p "$record")
+  if same_copy "${record:t}" "$left_app" "$left_start"; then
+    echo "▸ a test copy an earlier run left running (pid ${record:t}, started $left_start) is stopped first"
+    stop_copy "${record:t}" "$left_app" "$left_start" || exit 1
+  fi
+  rm -f "$record"
+done
 BEFORE=" $( (pgrep -x Glimmer || true) | tr "\n" " ") "
 # GLIMMER_FAKE_SERVICE=http://127.0.0.1:<port>: the copy calls a stand-in on this Mac instead of OpenRouter, with a key that
 # is no key (scripts/test-service-failures.sh). Refused for any other address, so no test can send a paid request anywhere.
@@ -119,7 +148,11 @@ PORT=""
 for _ in {1..80}; do
   if [[ -z "$PID" ]]; then
     for p in $(pgrep -x Glimmer || true); do  # only to find it; it's stopped by this pid alone
-      if [[ "$BEFORE" != *" $p "* && "$(ps -o command= -p "$p")" == "$APP/Contents/MacOS/Glimmer"* ]]; then PID=$p; fi
+      # Taken only with its start time read: without it the copy couldn't be told apart, and so couldn't be stopped.
+      if [[ "$BEFORE" != *" $p "* && "$(ps -o comm= -p "$p")" == "$APP/Contents/MacOS/Glimmer" ]]; then
+        start=$(started_at "$p")
+        if [[ -n "$start" ]]; then PID=$p; PID_START=$start; print -r -- "$APP"$'\n'"$PID_START" > "$RECORDS/$PID"; fi
+      fi
     done
   fi
   if [[ -n "$PID" ]]; then
@@ -130,7 +163,7 @@ for _ in {1..80}; do
 done
 [[ -n "$PID" && -n "$PORT" ]] || { echo "The test copy didn't start its agent server."; exit 1; }
 # The copy lives at most GLIMMER_TEST_LIMIT seconds (the budget), counted from its start.
-( sleep ${GLIMMER_TEST_LIMIT:-1800}; kill -0 $PID 2>/dev/null && { echo "▸ the test copy reached its limit of ${GLIMMER_TEST_LIMIT:-1800} s; stopped"; kill -TERM $PID; } ) &
+( sleep ${GLIMMER_TEST_LIMIT:-1800}; same_copy "$PID" "$APP" "$PID_START" && { echo "▸ the test copy reached its limit of ${GLIMMER_TEST_LIMIT:-1800} s; stopped"; stop_copy "$PID" "$APP" "$PID_START"; } ) &
 COPY_WATCH=$!
 # A key in the environment is allowed in one case only: the one that is no key, in a copy pointed at the stand-in on this Mac.
 ENVKEYS=$( (ps eww -p "$PID" | grep -o "OPENROUTER_API_KEY=[^ ]*" || true) | sort -u)
