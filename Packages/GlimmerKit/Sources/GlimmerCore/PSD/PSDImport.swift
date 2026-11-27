@@ -203,7 +203,10 @@ public enum PSDImport {
             layer.mask = mask(source)
             return layer
         }
+        let notesBefore = report.notes.count
         if let fill = fillLayer(source, file: file, report: &report) { return fill }
+        // A fill that was read and still left out has said why (a noise gradient, say).
+        if report.notes[notesBefore...].contains(where: { $0.kind == .fillLeftOut }) { return nil }
         if let kind = keys.compactMap({ adjustments[$0] }).first {
             report.notes.append(.init(.adjustmentLeftOut, layer: source.name, detail: kind, changesLook: source.isVisible))
             return nil
@@ -317,21 +320,39 @@ public enum PSDImport {
         return result.isEmpty ? nil : result
     }
 
-    /// A solid colour fill, with its vector mask when it is a shape: a real fill layer, editable.
+    /// A solid colour or gradient fill, with its vector mask when it is a shape: a real fill layer, editable.
     static func fillLayer(_ source: PSDFile.Layer, file: PSDFile, report: inout PSDImportReport) -> Layer? {
-        guard let block = source.blocks["SoCo"] else { return nil }
-        var r = PSDBytes(block)
-        guard (try? r.skip(4)) != nil else { return nil }   // the version
-        var budget = PSDDescriptor.maxItems
-        guard let settings = try? PSDDescriptor.read(&r, budget: &budget), let fillColor = color(in: settings) else { return nil }
+        let solid: SRGBColor?
+        if let block = source.blocks["SoCo"] {
+            var r = PSDBytes(block)
+            guard (try? r.skip(4)) != nil else { return nil }   // the version
+            var budget = PSDDescriptor.maxItems
+            guard let settings = try? PSDDescriptor.read(&r, budget: &budget), let fillColor = color(in: settings) else { return nil }
+            solid = fillColor
+        } else if source.blocks["GdFl"] != nil {
+            solid = nil   // read below, once the outline (if any) is known: the gradient is laid on it
+        } else {
+            return nil
+        }
         var layer = Layer(name: source.name, isVisible: source.isVisible, opacity: Double(source.opacity) / 255,
                           blendMode: blendMode(source, isGroup: false, report: &report), isClipped: source.isClipped,
-                          content: .fill(.solid(fillColor)))
+                          content: .fill(.solid(solid ?? .black)))
         layer.mask = mask(source)
         if let vector = source.blocks["vmsk"] ?? source.blocks["vsms"] {
             // No outline that could be read, or an inverted one, which Glimmer's shapes don't have: the layer is left
             // out, and the caller says so.
             guard vectorMask(vector, on: &layer, source: source, file: file, invertedAllowed: false, report: &report) else { return nil }
+        }
+        if solid == nil, let block = source.blocks["GdFl"] {
+            let canvas = CGRectLike(x0: 0, y0: 0, x1: Double(file.header.width), y1: Double(file.header.height))
+            switch PSDGradient.read(block, canvas: canvas, shape: layer.vectorMask?.controlBounds, layer: source.name) {
+            case .gradient(let gradient, let notes):
+                layer.content = .fill(.gradient(gradient))
+                report.notes += notes
+            case .leftOut(let kind):
+                report.notes.append(.init(.fillLeftOut, layer: source.name, detail: kind, changesLook: source.isVisible))
+                return nil
+            }
         }
         layer.effects = PSDEffects.effects(source, globalAngle: file.globalAngle, report: &report) ?? LayerEffects()
         return layer

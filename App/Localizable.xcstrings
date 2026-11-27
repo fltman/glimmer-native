@@ -452,6 +452,50 @@
         }
       }
     },
+    "Diamond": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Romb"
+          }
+        }
+      }
+    },
+    "Its gradient is %@ in Photoshop. Glimmer's gradients are linear or radial, so it is linear now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Övertoningen är av typen %@ i Photoshop. Glimmers övertoningar är linjära eller radiella, så den är linjär nu."
+          }
+        }
+      }
+    },
+    "Reflected": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speglad"
+          }
+        }
+      }
+    },
+    "Some settings of its gradient (%@) are not in Glimmer: the gradient is drawn as Glimmer draws it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vissa inställningar i övertoningen (%@) finns inte i Glimmer: övertoningen ritas som Glimmer ritar den."
+          }
+        }
+      }
+    },
     "a warp Glimmer doesn't have": {
       "extractionState": "manual",
       "localizations": {
@@ -4129,6 +4173,17 @@
         }
       }
     },
+    "foreground and background color stops": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stopp i förgrunds- och bakgrundsfärg"
+          }
+        }
+      }
+    },
     "glow technique": {
       "extractionState": "manual",
       "localizations": {
@@ -6342,6 +6397,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brus"
+          }
+        }
+      }
+    },
+    "midpoints": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mittpunkter"
           }
         }
       }
@@ -10229,6 +10295,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vertikal förvrängning"
+          }
+        }
+      }
+    },
+    "noise gradient": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "brusövertoning"
           }
         }
       }

@@ -74,6 +74,7 @@ Kept in plain words; the internal pattern numbers are left out.
   looks clearly different in Glimmer, or its font isn't on your Mac, the file's own picture of it is kept as a hidden
   layer under it.
 - **Vector masks** on layers of pixels come in as paths you can edit.
+- **Gradient fills** come in as gradient fill layers you can edit.
 
 ## RAW (waits on Anders's test round)
 

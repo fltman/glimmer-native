@@ -37,7 +37,7 @@ extension PSDImportReport.Note {
         switch kind {
         case .adjustmentLeftOut, .fillLeftOut, .blendModeBecameNormal: detail = PersonMessage.text(detail)
         // A list of Photoshop's effect names or settings: each said in the person's language.
-        case .effectsNotInGlimmer, .effectsDrawnOtherwise, .textNotKept: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
+        case .effectsNotInGlimmer, .effectsDrawnOtherwise, .textNotKept, .gradientStyleBecameLinear, .gradientDrawnOtherwise: detail = detail.components(separatedBy: ", ").map(PersonMessage.text).joined(separator: ", ")
         case .layersNotRead: detail = PSDImportReport(source: detail).localizedSource
         default: break
         }
@@ -51,6 +51,8 @@ extension PSDImportReport.Note {
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")
         case .effectsNotInGlimmer: String(localized: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit.")
         case .effectsDrawnOtherwise: String(localized: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them.")
+        case .gradientStyleBecameLinear: String(localized: "Its gradient is \(detail) in Photoshop. Glimmer's gradients are linear or radial, so it is linear now.")
+        case .gradientDrawnOtherwise: String(localized: "Some settings of its gradient (\(detail)) are not in Glimmer: the gradient is drawn as Glimmer draws it.")
         case .vectorMaskInverted: String(localized: "Its vector mask is inverted, which Glimmer's paths can't be: it is the layer's mask now, and can't be edited as a path.")
         case .textNotKept: String(localized: "It is editable text now. Some of its settings (\(detail)) are not in Glimmer and were left out.")
         case .textFontMissing: String(localized: "Its font \(detail) is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed.")

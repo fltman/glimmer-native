@@ -14,6 +14,7 @@ public struct PSDImportReport: Sendable, Equatable, Codable {
         case effectsNotInGlimmer, effectsDrawnOtherwise, effectsMoreThanOne
         case textNotKept, textFontMissing, textKeptAsInFile
         case vectorMaskInverted
+        case gradientStyleBecameLinear, gradientDrawnOtherwise
     }
 
     public struct Note: Sendable, Equatable, Codable {
@@ -73,6 +74,8 @@ extension PSDImportReport.Note {
         case .effectsNotRead: "Its layer effects (shadows, strokes, glows) were not read."
         case .effectsNotInGlimmer: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit."
         case .effectsDrawnOtherwise: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them."
+        case .gradientStyleBecameLinear: "Its gradient is \(detail) in Photoshop. Glimmer's gradients are linear or radial, so it is linear now."
+        case .gradientDrawnOtherwise: "Some settings of its gradient (\(detail)) are not in Glimmer: the gradient is drawn as Glimmer draws it."
         case .vectorMaskInverted: "Its vector mask is inverted, which Glimmer's paths can't be: it is the layer's mask now, and can't be edited as a path."
         case .textNotKept: "It is editable text now. Some of its settings (\(detail)) are not in Glimmer and were left out."
         case .textFontMissing: "Its font \(detail) is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed."

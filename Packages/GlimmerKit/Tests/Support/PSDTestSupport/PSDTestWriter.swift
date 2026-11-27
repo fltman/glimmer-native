@@ -301,6 +301,41 @@ public struct PSDTestWriter {
         return be32(16) + descriptor("null", [("Clr ", "Objc", color)])
     }
 
+    /// A gradient fill's block ('GdFl'): version 16 and a descriptor laid out as Photoshop writes it. Colours are RGB
+    /// 0…255, locations 0…4096, opacities and midpoints in per cent.
+    public static func gradientFill(colors: [(location: Int, red: Double, green: Double, blue: Double, midpoint: Int)],
+                                    opacities: [(location: Int, opacity: Double, midpoint: Int)] = [],
+                                    type: String = "Lnr ", angle: Double = 90, scale: Double? = nil, reverse: Bool? = nil,
+                                    align: Bool? = nil, offset: (Double, Double)? = nil, form: String = "CstS") -> Data {
+        func unit(_ u: String, _ v: Double) -> Data { Data(u.utf8) + double(v) }
+        func long(_ v: Int) -> Data { be32(UInt32(bitPattern: Int32(v))) }
+        var stops: [Data] = []
+        for c in colors {
+            let rgb = descriptor("RGBC", [("Rd  ", "doub", double(c.red)), ("Grn ", "doub", double(c.green)), ("Bl  ", "doub", double(c.blue))])
+            let kind = id("Clry") + id("UsrS")
+            stops.append(descriptor("Clrt", [("Clr ", "Objc", rgb), ("Type", "enum", kind), ("Lctn", "long", long(c.location)), ("Mdpn", "long", long(c.midpoint))]))
+        }
+        let given: [(location: Int, opacity: Double, midpoint: Int)] = opacities.isEmpty ? [(0, 100, 50), (4096, 100, 50)] : opacities
+        var alphas: [Data] = []
+        for a in given {
+            alphas.append(descriptor("TrnS", [("Opct", "UntF", unit("#Prc", a.opacity)), ("Lctn", "long", long(a.location)), ("Mdpn", "long", long(a.midpoint))]))
+        }
+        func list(_ items: [Data]) -> Data {
+            var d = be32(UInt32(items.count))
+            for item in items { d.append(Data("Objc".utf8)); d.append(item) }
+            return d
+        }
+        let grad = descriptor("Grdn", [("Nm  ", "TEXT", unicode("Test")), ("GrdF", "enum", id("GrdF") + id(form)),
+                                       ("Intr", "doub", double(4096)), ("Clrs", "VlLs", list(stops)), ("Trns", "VlLs", list(alphas))])
+        var items: [(key: String, type: String, value: Data)] = [("Angl", "UntF", unit("#Ang", angle)), ("Type", "enum", id("GrdT") + id(type))]
+        if let reverse { items.append(("Rvrs", "bool", Data([reverse ? 1 : 0]))) }
+        if let align { items.append(("Algn", "bool", Data([align ? 1 : 0]))) }
+        if let scale { items.append(("Scl ", "UntF", unit("#Prc", scale))) }
+        if let offset { items.append(("Ofst", "Objc", descriptor("Pnt ", [("Hrzn", "UntF", unit("#Prc", offset.0)), ("Vrtc", "UntF", unit("#Prc", offset.1))]))) }
+        items.append(("Grad", "Objc", grad))
+        return be32(16) + descriptor("null", items)
+    }
+
     /// A vector mask's block ('vmsk'): version 3, flags, then 26-byte path records for one closed
     /// path with corner points, given as shares of the image (x, y from 0 to 1).
     public static func vectorMask(_ corners: [(x: Double, y: Double)], flags: UInt32 = 0) -> Data {

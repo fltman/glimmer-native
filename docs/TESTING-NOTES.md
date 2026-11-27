@@ -197,7 +197,7 @@ Reader and import are Glimmer's own code from Adobe's published specification. A
 - Appearance, measured against the flattened picture each generated file carries (mean per channel on 0…255, share of pixels off by more than 8): one opaque layer, 8 and 16 bit: 0.0 and 0; Multiply over a gradient: 0.04 and 0; a 50 % transparent layer: 0.06 and 0 with the document blending in gamma, 1.27 and 19 % if it blended in linear light. The gamma setting is what keeps the look. (Multiply alone does not show the difference: it is nearly the same in both.)
 - In the running app (`scripts/test-psd-import.sh`, the no-network copy): a file where everything comes through and one with text, a Levels layer and a Lighter Color layer in a group; the report sheet appears, is read through the accessibility API and has no unnamed controls; the answer of the agent API carries the same report; a damaged file is refused with a reason. For the second file the report says the picture differs from the file's (25 % of the pixels), because the Lighter Color layer is drawn as Normal.
 
-Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Text as editable text since 2026-11-26 (below). Vector masks on pixel layers since 2026-11-26 (the shapes' reader, shared; an inverted one becomes the mask). Not built yet: the contents of smart objects; gradient and pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
+Built since this was written: the report in the person's language and saved with the document (0ff23bb); adjustment layers Glimmer has, solid fills and shapes with their vector masks; a text layer's words kept (formerText); Darker Color and Lighter Color; writing Photoshop files (bb4210b); layer effects as Glimmer's styles (drop and inner shadow, outer glow, stroke, colour overlay; 2026-11-26). Text as editable text since 2026-11-26 (below). Vector masks on pixel layers since 2026-11-26 (the shapes' reader, shared; an inverted one becomes the mask). Gradient fills since 2026-11-27 (below). Not built yet: the contents of smart objects; pattern fills and the adjustments Glimmer lacks; Dissolve; effects Glimmer doesn't have (bevel, satin, inner glow, gradient and pattern overlay), which the report names.
 
 Photoshop import is behind a build switch, `GLIMMER_PSD` in `Config/Features.xcconfig`, NO for releases until a file saved by Photoshop itself has met the reader (the coordinator's decision, 2026-11-16). Debug builds have it. With NO the reader, the import, the report sheet and the menu item are not compiled in at all (checked in a Release build with `strings`: no "8BPS", no report text), and a Photoshop file opens as before, as the flattened picture macOS reads from it. The manual's section and the agent guide's line follow the switch (`Config/site-features.json`).
 
@@ -1125,3 +1125,22 @@ the file's own pixels of it, those pixels are kept as a hidden layer under it, "
   `test-linked-restart.sh`; painting through paths in `test-agent-coverage.sh`). **Not covered any more: painting with
   the brush by the pointer.** No GUI script drags the brush. The UI test target stays in the project, unused.
 
+
+## Photoshop gradient fills as Glimmer's gradient fills (2026-11-27)
+
+`PSDGradient` reads a 'GdFl' block into Glimmer's `GradientFill`: the colour stops (RGB, grayscale, HSB; the painter's
+foreground and background colours as black and white, said), the transparency stops merged with them, linear or radial,
+reversed, the angle, scale and offset, aligned with the shape's outline or laid on the canvas. Angle, reflected and
+diamond become linear, said; a noise gradient is left out, said. Bounded like the other descriptors: at most 100 stops of
+each kind, every number finite and in its range; a damaged block leaves the layer out with the fill note
+(`HostileImageTests.damagedGradientFills`).
+
+What these tests can't tell, since the only sample with a gradient fill (`gradient-fill.psd`) has 32 bits per channel and
+opens flattened. Each needs a file Photoshop wrote, which is on Anders's list:
+- Where the gradient lies: centred on the box, its half-length the box's extent along the angle times the scale (the
+  sketch the coordinator approved). At 0°, 90°, 180° and 270° that is the box's width or height; at other angles, and
+  for the radius of a radial gradient, it is not checked.
+- Which stop of a pair holds the midpoint between them: read as the second.
+- Smoothness ('Intr'): not read. Glimmer runs straight between stops; Photoshop at its default of 100 % does not
+  quite, so even a plain two-colour gradient may differ a little. The report's comparison with the file's picture says
+  how much.

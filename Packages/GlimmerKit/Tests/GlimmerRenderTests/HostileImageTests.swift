@@ -379,6 +379,48 @@ enum HostileFiles {
         }
     }
 
+    /// A gradient fill ('GdFl'), damaged: cut short at many lengths, more stops than the budget, a location of 10⁹,
+    /// stops that are a string instead of a list, an angle that isn't a number, a scale of 0. Each time the file opens
+    /// at once, and the layer is a gradient fill or left out with the fill note.
+    @Test func damagedGradientFills() throws {
+        typealias W = PSDTestWriter
+        let violet = (location: 0, red: 41.0, green: 10.0, blue: 89.0, midpoint: 50)
+        let orange = (location: 4096, red: 255.0, green: 124.0, blue: 0.0, midpoint: 50)
+        let good = W.gradientFill(colors: [violet, orange])
+        var many: [(location: Int, red: Double, green: Double, blue: Double, midpoint: Int)] = []
+        for i in 0..<101 { many.append((location: i * 40, red: 1, green: 2, blue: 3, midpoint: 50)) }
+        var far = orange
+        far.location = 1_000_000_000
+        let stringStops = W.be32(16) + W.descriptor("null", [("Grad", "Objc", W.descriptor("Grdn", [("Clrs", "TEXT", W.unicode("not a list"))]))])
+        let nanAngle = W.be32(16) + W.descriptor("null", [("Angl", "doub", W.double(.nan)), ("Grad", "Objc", W.descriptor("Grdn", []))])
+        var cases: [(String, Data)] = [
+            ("more stops than the budget", W.gradientFill(colors: many)),
+            ("a location of 10⁹", W.gradientFill(colors: [violet, far])),
+            ("stops that are a string", stringStops),
+            ("an angle that isn't a number", nanAngle),
+            ("a scale of 0", W.gradientFill(colors: [violet, orange], scale: 0)),
+            ("an angle of 10⁹ degrees", W.gradientFill(colors: [violet, orange], angle: 1e9)),
+        ]
+        for length in stride(from: 0, to: good.count, by: max(1, good.count / 23)) { cases.append(("cut at \(length)", good.prefix(length))) }
+        for (name, block) in cases {
+            var w = W()
+            w.width = 8; w.height = 8
+            var layer = W.Layer(name: "Gradient", rect: PSDFile.Rect(top: 0, left: 0, bottom: 0, right: 0))
+            layer.extraBlocks = [("GdFl", Data(block))]
+            w.layers = [layer]
+            w.composite = Array(repeating: Array(repeating: 0, count: 64), count: 3)
+            let start = Date()
+            let (state, report) = try PSDImport.document(from: w.data())
+            #expect(Date().timeIntervalSince(start) < 2, "\(name)")
+            if let kept = state.layers.first {
+                guard case .fill(.gradient(let g)) = kept.content else { Issue.record("\(name): \(kept.content.kindName)"); continue }
+                #expect([g.start.x, g.start.y, g.end.x, g.end.y].allSatisfy(\.isFinite) && g.stops.allSatisfy { $0.position.isFinite }, "\(name)")
+            } else {
+                #expect(report.notes.contains { $0.kind == .fillLeftOut }, "\(name): \(report.notes)")
+            }
+        }
+    }
+
     /// Writes the fixtures for the live API check when asked to.
     @Test func writesFixturesWhenAsked() throws {
         guard let dir = ProcessInfo.processInfo.environment["GLIMMER_FIXTURE_DIR"], !dir.isEmpty else { return }
