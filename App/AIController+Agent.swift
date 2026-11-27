@@ -400,7 +400,9 @@ extension AIController {
             }
             do {
                 stepInfo = nil
+                let earlier = Set(jobs.map(\.id))
                 try await execute(step)
+                try await finishJobs(startedAfter: earlier)
                 results.append(APIStepResult(op: step.op, status: "done", error: nil, info: stepInfo))
             } catch is CancellationError {
                 stopped = true
@@ -423,6 +425,23 @@ extension AIController {
             progress?(i + 1)
         }
         return results
+    }
+
+    /// Waits for the jobs a step started (an AI tool, a selection made by a model, an upscale: they run as jobs off the
+    /// main thread), so the step is done only once its result is in the document and the next step sees it. A job that
+    /// failed fails the step with its words; one that was stopped cancels it. Steps reported "done" while their job still
+    /// ran, so a following step worked on the old picture (found with apply_filter, test-raw-api 2026-11-26).
+    func finishJobs(startedAfter earlier: Set<UUID>) async throws {
+        let started = jobs.filter { !earlier.contains($0.id) }.map(\.id)
+        for id in started {
+            if let task = jobs.first(where: { $0.id == id })?.task { await task.value }
+            guard let job = jobs.first(where: { $0.id == id }) else { continue }
+            switch job.status {
+            case .failed(let words): throw StepError(job.failureForAgent ?? words)
+            case .cancelled: throw CancellationError()
+            case .running, .done: break
+            }
+        }
     }
 
     /// Cancels the AI jobs this window is running (used when an API job is cancelled).
@@ -586,7 +605,8 @@ extension AIController {
             try ensurePixelLayer()
             var values: [String: Double] = [:]
             for (k, v) in step.object("params") { if let n = v.number { values[k] = n } }
-            s.applyFilter(FilterSettings(kind, values))
+            // The step ends once the filter is in the document, so the next step sees it.
+            if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }
         case "add_layer_effect":
             try addLayerEffect(step.string("type") ?? "", step.object("params"))
         case "apply_preset":

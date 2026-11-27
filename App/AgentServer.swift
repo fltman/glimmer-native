@@ -275,6 +275,14 @@ enum AgentRouter {
             if on { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
             EditorSession.debugExportFolder = on ? folder : nil
             return .json(["on": on, "folder": on ? folder.path as Any : NSNull()])
+        case ["api", "v1", "debug", "step-limit"]:
+            // How long a request for steps is answered in place (debug builds only): POST {"seconds": n}, so a test
+            // can see a step that outlasts it answered 202 with its job, still running. Answers the limit in force.
+            try only("POST")
+            if let seconds = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["seconds"] as? Double, seconds > 0, seconds <= 600 {
+                AgentRouter.syncStepLimit = seconds
+            }
+            return .json(["seconds": AgentRouter.syncStepLimit])
         case ["api", "v1", "debug", "draw-times"]:
             // How long the canvas's draw() took on the main thread, the last 600 times, in ms (debug builds only): GET
             // gives count, maxMs, p95Ms and the list, oldest first; POST {"clear": true} starts afresh. Answered on
@@ -944,29 +952,42 @@ enum AgentRouter {
             steps.append(decoded)
         }
         showRequester(r, in: session)
-        // Paid steps take a while: they always run as a job, and so does any request that asks.
-        if obj["async"] as? Bool == true || steps.contains(where: { AgentAPI.paidOps.contains($0.op) }) {
-            let job = AgentJobs.Job(kind: "steps", documentID: session.agentID)
-            AgentJobs.shared.add(job)
-            let total = Double(steps.count)
-            job.task = Task { @MainActor in
-                job.status = "running"
-                let results = await session.ai.runAPISteps(steps, allowUnknownPrice: allowUnknownPrice) { done in job.progress = Double(done) / total }
-                job.result = ["results": stepList(results), "document": detail(session)]
-                if let failed = results.firstIndex(where: { $0.status == "failed" }) {
-                    job.status = "failed"
-                    job.error = stepFailure(results, failed)
-                } else if results.contains(where: { $0.status == "canceled" }) {
-                    job.status = "canceled"
-                } else {
-                    job.status = "done"
-                    job.progress = 1
-                }
-                job.finished = Date()
+        // The steps always run as a job: each step ends only when its work is in the document (runAPISteps waits for
+        // the jobs it starts), so a request can take as long as a model takes. Paid steps, and a request that asks,
+        // answer 202 with the job at once. Any other request is answered when it is done, unless that takes longer
+        // than `syncStepLimit`: then 202 with the job, still running, instead of an answer that hangs until the
+        // client gives up. The steps after the one that is running wait for it either way (2026-11-26).
+        let job = AgentJobs.Job(kind: "steps", documentID: session.agentID)
+        let total = Double(steps.count)
+        let outcome = StepOutcome()
+        job.task = Task { @MainActor in
+            job.status = "running"
+            let results = await session.ai.runAPISteps(steps, allowUnknownPrice: allowUnknownPrice) { done in job.progress = Double(done) / total }
+            outcome.results = results
+            job.result = ["results": stepList(results), "document": detail(session)]
+            if let failed = results.firstIndex(where: { $0.status == "failed" }) {
+                job.status = "failed"
+                job.error = stepFailure(results, failed)
+            } else if results.contains(where: { $0.status == "canceled" }) {
+                job.status = "canceled"
+            } else {
+                job.status = "done"
+                job.progress = 1
             }
-            return .json(["job": job.json], status: 202)
+            job.finished = Date()
         }
-        let results = await session.ai.runAPISteps(steps)
+        let atOnce = obj["async"] as? Bool == true || steps.contains(where: { AgentAPI.paidOps.contains($0.op) })
+        // Awaited on its own line: the right side of || is an autoclosure, which can't await.
+        let finishedInTime = atOnce ? false : await Self.finishes(job.task, within: syncStepLimit)
+        if !finishedInTime {
+            AgentJobs.shared.add(job)
+            var answer: [String: Any] = ["job": job.json]
+            if !atOnce {
+                answer["note"] = "Still running after \(Int(syncStepLimit)) s. Poll GET /api/v1/jobs/\(job.id); the steps after the one that is running wait for it."
+            }
+            return .json(answer, status: 202)
+        }
+        guard let results = outcome.results else { return .json(["job": job.json], status: 202) }
         let list = stepList(results)
         if let failed = results.firstIndex(where: { $0.status == "failed" }) {
             var error = stepFailure(results, failed)
@@ -978,6 +999,24 @@ enum AgentRouter {
             return .json(["error": error, "results": list, "document": detail(session)], status: 422)
         }
         return .json(["results": list, "document": detail(session)])
+    }
+
+    /// How long a request for steps is answered in place before it is answered with its job, still running.
+    static var syncStepLimit: Double = 50
+
+    /// What the job's steps came to, for the answer given in place.
+    @MainActor final class StepOutcome { var results: [AIController.APIStepResult]? }
+
+    /// Whether `task` ends within `seconds` (it runs on either way).
+    static func finishes(_ task: Task<Void, Never>?, within seconds: Double) async -> Bool {
+        guard let task else { return true }
+        return await withTaskGroup(of: Bool.self) { group in
+            group.addTask { await task.value; return true }
+            group.addTask { try? await Task.sleep(for: .seconds(seconds)); return false }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
+        }
     }
 
     /// One item of `GET /api/v1/requirements`: the register's entry, and whether it is on this Mac.

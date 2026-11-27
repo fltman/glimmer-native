@@ -499,7 +499,7 @@ import Testing
             #expect(!body.contains(never), "memory pressure touches \(never)")
         }
         let server = try Self.source("AgentServer.swift")
-        for name in ["memory-pressure", "memory", "export-folder", "save-panel", "draw-times"] {   // the simulation, the report, exports without their panel, the panel seen from inside
+        for name in ["memory-pressure", "memory", "export-folder", "save-panel", "draw-times", "step-limit"] {   // the simulation, the report, exports without their panel, the panel seen from inside
             let route = try #require(server.range(of: "case [\"api\", \"v1\", \"debug\", \"\(name)\"]"))
             let debugStart = try #require(server.range(of: "#if DEBUG", options: .backwards, range: server.startIndex..<route.lowerBound))
             #expect(!server[debugStart.upperBound..<route.lowerBound].contains("#endif"), "the route \(name) is in a Debug-only block")
@@ -510,7 +510,7 @@ import Testing
             #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")
         }
         let release = try String(contentsOf: SiteExportTests.repo.appending(path: "scripts/check-release-outside.sh"), encoding: .utf8)
-        #expect(release.contains("for route in fixture memory-pressure memory export-folder save-panel draw-times; do"), "the release check asks for the routes")
+        #expect(release.contains("for route in fixture memory-pressure memory export-folder save-panel draw-times step-limit; do"), "the release check asks for the routes")
         let drawTimes = try Self.source("DrawTimes.swift")
         #expect(drawTimes.hasPrefix("#if DEBUG\n") && drawTimes.hasSuffix("#endif\n"), "the draw-times aid is compiled only into Debug builds")
         #expect(drawTimes.contains("private var ring = [Double](repeating: 0, count: kept)"), "a fixed ring: nothing allocated while drawing")
@@ -633,6 +633,31 @@ import Testing
         #expect(evaluate.contains("scripts/with-build-lock.sh swift build --package-path Packages/GlimmerKit --build-tests"), "built under the build lock first")
         let retired = try String(contentsOf: scripts.appending(path: "uitest.sh"), encoding: .utf8)
         #expect(retired.contains("is retired") && retired.contains("exit 2") && !retired.contains("xcodebuild test"), "uitest.sh refuses to start")
+    }
+
+    /// An agent's step ends only once its work is in the document: apply_filter waits for the filter, which runs off
+    /// the main thread. It returned before the filter landed, so the next step saw the layer unchanged (a develop_raw
+    /// right after a blur wasn't refused, test-raw-api 2026-11-26).
+    @Test func theAgentsFilterStepWaitsForTheFilter() throws {
+        let agent = try Self.source("AIController+Agent.swift"), filters = try Self.source("EditorSession+Filters.swift")
+        // In general: a step that starts a job (AIController.run) ends when that job has.
+        #expect(agent.contains("try await execute(step)\n                try await finishJobs(startedAfter: earlier)"), "every API step waits for the jobs it started")
+        // And no step calls a function that hands back its detached work (returns a Task) without awaiting it.
+        let returnsTask = try Regex(#"func ([A-Za-z]+)\([^)]*\)[^{]*-> Task<"#)
+        var names: Set<String> = []
+        for file in try PaidQuestionTests.allSources() {
+            for m in file.text.matches(of: returnsTask) { if let n = m.output[1].substring { names.insert(String(n)) } }
+        }
+        #expect(names.contains("applyFilter"))
+        let execute = try #require(agent.range(of: "private func execute(_ step: AgentStep) async throws {"))
+        for line in agent[execute.upperBound...].split(separator: "\n") {
+            for name in names where line.contains(".\(name)(") || line.contains(" \(name)(") {
+                #expect(line.contains("await "), "a step calls \(name), which returns its work, without awaiting it: \(line)")
+            }
+        }
+        #expect(agent.contains("if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }"))
+        #expect(filters.contains("func applyFilter(_ settings: FilterSettings) -> Task<Error?, Never>?"))
+        #expect(filters.contains("        return Task { [weak self] in\n            let result = await Task.detached"), "the work that runs off the main thread is what is returned")
     }
 
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person

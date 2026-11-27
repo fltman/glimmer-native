@@ -158,6 +158,43 @@ check "with allowPaid but no key it is refused, nothing sent ($CODE)" '[[ $CODE 
 steps '{"op":"relight","params":{"direction":"left","intensity":3}}'
 check "a value outside its range is refused before the price" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
 
+# A step's work that runs as a job (select_subject: Vision, on this Mac, no key) is in the document before the next
+# step runs, and a request that outlasts the in-place limit answers 202 with its job, running, never "done" (2026-11-26).
+PHOTO=$(curl -s --max-time 60 $H -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=subject" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
+CODE=$(curl -s --max-time 120 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$PHOTO/steps" -d '{"steps":[{"op":"select_subject","params":{}},{"op":"fill","params":{"color":"#ff0000"}}]}')
+curl -s --max-time 60 $H "$B/documents/$PHOTO/image?maxSide=64&format=png" -o $OUT/subject.png
+RED=$(python3 -I - $OUT/subject.png <<'PYRED' 2>/dev/null
+import sys, zlib, struct
+d = open(sys.argv[1], "rb").read(); i = 8; w = h = 0; data = b""
+while i < len(d):
+    n, t = struct.unpack(">I4s", d[i:i+8]); c = d[i+8:i+8+n]; i += 12 + n
+    if t == b"IHDR": w, h, depth, ctype = struct.unpack(">IIBB", c[:10])
+    if t == b"IDAT": data += c
+raw = zlib.decompress(data); bpp = 4 if ctype == 6 else 3; stride = w * bpp; rows = []; prev = bytearray(stride); p = 0
+for y in range(h):
+    f = raw[p]; line = bytearray(raw[p+1:p+1+stride]); p += 1 + stride
+    for x in range(stride):
+        a = line[x-bpp] if x >= bpp else 0; b = prev[x]; cc = prev[x-bpp] if x >= bpp else 0
+        if f == 1: line[x] = (line[x] + a) & 255
+        elif f == 2: line[x] = (line[x] + b) & 255
+        elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+        elif f == 4:
+            pa, pb, pc = abs(b - cc), abs(a - cc), abs(a + b - 2 * cc)
+            line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else cc)) & 255
+    rows.append(line); prev = line
+red = sum(1 for r in rows for x in range(0, stride, bpp) if r[x] > 200 and r[x+1] < 60 and r[x+2] < 60)
+print(round(red / (w * h), 2))
+PYRED
+)
+check "select_subject, then fill: the fill took the subject's selection, not the whole picture (200; red share $RED)" '[[ $CODE == 200 ]] && python3 -c "import sys; s=float(sys.argv[1]); sys.exit(0 if 0.02 < s < 0.9 else 1)" "${RED:-0}"'
+curl -s --max-time 10 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/step-limit" -d '{"seconds": 0.05}'
+CODE=$(curl -s --max-time 60 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$PHOTO/steps" -d '{"steps":[{"op":"select_subject","params":{}},{"op":"fill","params":{"color":"#00ff00"}}]}')
+JOB=$(py 'd["job"]["id"]'); STATE=$(py 'd["job"]["status"]')
+check "past the limit: 202 with the job, running, not done ($CODE $STATE)" '[[ $CODE == 202 && -n "$JOB" && "$STATE" == running ]]'
+for _ in {1..60}; do STATE=$(curl -s --max-time 10 $H "$B/jobs/$JOB" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["job"]["status"])' 2>/dev/null); [[ "$STATE" == running || "$STATE" == queued ]] || break; sleep 0.5; done
+check "and the job ends done, both steps in order ($STATE)" '[[ "$STATE" == done ]]'
+curl -s --max-time 10 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/step-limit" -d '{"seconds": 50}'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 
