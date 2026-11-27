@@ -727,6 +727,49 @@ import Testing
         #expect(server.contains("if atOnce || (!finishedInTime && outcome.results == nil) {"))
     }
 
+    /// The gate commits only the tree its checks saw (the-apps COMFORT.md, from Jämmer, 4f051b7): commit-checked.sh
+    /// marks the start and runs check-unchanged.sh last. The check itself, on a throwaway repository: a clean tree
+    /// passes; a file changed and changed back, a file changed with its old time put back, and a new file are refused.
+    @Test func theGateCommitsOnlyTheTreeItsChecksSaw() throws {
+        let scripts = SiteExportTests.repo.appending(path: "scripts")
+        let gate = try String(contentsOf: scripts.appending(path: "commit-checked.sh"), encoding: .utf8)
+        let start = try #require(gate.range(of: "scripts/check-unchanged.sh start \"$LOGS\""))
+        let firstCheck = try #require(gate.range(of: "run message scripts/check-message.py"))
+        let end = try #require(gate.range(of: "run unchanged scripts/check-unchanged.sh end \"$LOGS\"\ngit add -A && git commit"))
+        #expect(start.upperBound < firstCheck.lowerBound && firstCheck.upperBound < end.lowerBound)
+
+        let folder = FileManager.default.temporaryDirectory.appending(path: "glimmer-unchanged-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder.appending(path: "logs"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        @discardableResult func run(_ tool: String, _ args: String...) throws -> Int32 {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: tool)
+            p.arguments = args
+            p.currentDirectoryURL = folder
+            p.standardOutput = Pipe(); p.standardError = Pipe()
+            try p.run(); p.waitUntilExit()
+            return p.terminationStatus
+        }
+        let check = scripts.appending(path: "check-unchanged.sh").path
+        func write(_ name: String, _ text: String) throws { try text.write(to: folder.appending(path: name), atomically: false, encoding: .utf8) }
+        try run("/usr/bin/git", "init", "-q")
+        try write(".gitignore", "logs/\n"); try write("a.txt", "a\n"); try write("b.txt", "b\n")
+        try run("/bin/zsh", check, "start", "logs")
+        #expect(try run("/bin/zsh", check, "end", "logs") == 0, "a clean tree passes")
+        try run("/bin/zsh", check, "start", "logs")
+        try write("a.txt", "changed\n"); try write("a.txt", "a\n")
+        #expect(try run("/bin/zsh", check, "end", "logs") == 1, "changed and changed back")
+        try run("/bin/zsh", check, "start", "logs")
+        let b = folder.appending(path: "b.txt")
+        let old = try FileManager.default.attributesOfItem(atPath: b.path)[.modificationDate]
+        try write("b.txt", "other\n")
+        try FileManager.default.setAttributes([.modificationDate: old as Any], ofItemAtPath: b.path)
+        #expect(try run("/bin/zsh", check, "end", "logs") == 1, "changed, its old time put back: the hash sees it")
+        try run("/bin/zsh", check, "start", "logs")
+        try write("new.txt", "new\n")
+        #expect(try run("/bin/zsh", check, "end", "logs") == 1, "a new file")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

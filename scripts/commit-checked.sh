@@ -16,6 +16,9 @@ MSG="${1:?usage: commit-checked.sh <file with the commit message>}"
 [[ -s "$MSG" ]] || { echo "No commit message in $MSG"; exit 2; }
 [[ -n "$(git status --porcelain)" ]] || { echo "Nothing to commit."; exit 2; }
 LOGS=build/commit-check; mkdir -p $LOGS
+# What the checks see is what is committed: the tree is marked now, and a file changed while they run, also one
+# changed and changed back, refuses the commit at the end (the-apps COMFORT.md, from Jämmer, 4f051b7).
+scripts/check-unchanged.sh start "$LOGS" || { echo "Couldn't mark the tree's state."; exit 1; }
 run() {   # run <name> <command…>
   local name="$1"; shift
   if "$@" > "$LOGS/$name.log" 2>&1; then echo "✔ $name"; else echo "✘ $name failed: $LOGS/$name.log"; tail -5 "$LOGS/$name.log" | sed 's/^/    /'; echo "Nothing was committed."; exit 1; fi
@@ -88,4 +91,5 @@ run project project
 run debug-build debug_build
 [[ "${GLIMMER_COMMIT_RELEASE:-0}" == 1 ]] && run release-build release_build
 run site site
+run unchanged scripts/check-unchanged.sh end "$LOGS"
 git add -A && git commit -q -F "$MSG" && git log --oneline -1
