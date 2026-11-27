@@ -1020,7 +1020,9 @@ enum AgentRouter {
         let atOnce = obj["async"] as? Bool == true || steps.contains(where: { AgentAPI.paidOps.contains($0.op) })
         // Awaited on its own line: the right side of || is an autoclosure, which can't await.
         let finishedInTime = atOnce ? false : await Self.finishes(job.task, within: syncStepLimit)
-        if !finishedInTime {
+        // Steps that work on the main thread keep the answer itself waiting: past the limit it may find them done
+        // (run 23:33, 2026-11-27, said 202 with the job done). Done is answered in place, never 202 "done".
+        if atOnce || (!finishedInTime && outcome.results == nil) {
             AgentJobs.shared.add(job)
             var answer: [String: Any] = ["job": job.json]
             if !atOnce {

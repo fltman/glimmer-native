@@ -187,11 +187,12 @@ print(round(red / (w * h), 2))
 PYRED
 )
 check "select_subject, then fill: the fill took the subject's selection, not the whole picture (200; red share $RED)" '[[ $CODE == 200 ]] && python3 -c "import sys; s=float(sys.argv[1]); sys.exit(0 if 0.02 < s < 0.9 else 1)" "${RED:-0}"'
-# Steps that take longer than the limit: the pair, then three wide blurs (the pair alone ended inside 0.05 s, run
-# 22:24, 2026-11-27, and the answer said 202 with the job already done).
+# Steps that take far longer than the limit: wide blurs on a large document, which run off the main thread, so the
+# answer is made while they run (on mug.jpg the steps ended inside the limit, runs 22:24 and 23:33, 2026-11-27).
+BIG=$(curl -s --max-time 60 $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 6000, "height": 4000, "background": "white", "name": "Limit"}' | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])' 2>/dev/null)
 curl -s --max-time 10 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/step-limit" -d '{"seconds": 0.01}'
-BLUR='{"op":"apply_filter","params":{"type":"gaussian_blur","params":{"radius":60}}}'
-CODE=$(curl -s --max-time 60 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$PHOTO/steps" -d "{\"steps\":[{\"op\":\"select_subject\",\"params\":{}},{\"op\":\"fill\",\"params\":{\"color\":\"#00ff00\"}},$BLUR,$BLUR,$BLUR]}")
+BLUR='{"op":"apply_filter","params":{"type":"gaussian_blur","params":{"radius":250}}}'
+CODE=$(curl -s --max-time 120 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$BIG/steps" -d "{\"steps\":[{\"op\":\"new_layer\",\"params\":{}},{\"op\":\"fill_pattern\",\"params\":{\"pattern\":\"noise\",\"scale\":8}},$BLUR,$BLUR,$BLUR,$BLUR]}")
 JOB=$(py 'd["job"]["id"]'); STATE=$(py 'd["job"]["status"]')
 check "past the limit: 202 with the job, running, not done ($CODE $STATE)" '[[ $CODE == 202 && -n "$JOB" && "$STATE" == running ]]'
 for _ in {1..60}; do STATE=$(curl -s --max-time 10 $H "$B/jobs/$JOB" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["job"]["status"])' 2>/dev/null); [[ "$STATE" == running || "$STATE" == queued ]] || break; sleep 0.5; done

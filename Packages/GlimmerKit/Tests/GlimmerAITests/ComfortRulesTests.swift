@@ -720,6 +720,13 @@ import Testing
         #expect(FileManager.default.isExecutableFile(atPath: SiteExportTests.repo.appending(path: "scripts/test-agent-errors.sh").path))
     }
 
+    /// Past the time limit the answer is 202 with the job running; steps that work on the main thread may have ended
+    /// by the time it is made, and then it is the answer in place, never 202 "done" (run 23:33, 2026-11-27).
+    @Test func aLateAnswerNeverSays202Done() throws {
+        let server = try Self.source("AgentServer.swift")
+        #expect(server.contains("if atOnce || (!finishedInTime && outcome.results == nil) {"))
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {
