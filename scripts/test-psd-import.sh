@@ -64,6 +64,7 @@ front; press 36
 "$TOOLS/safemenu/safemenu" --pid $GLIMMER_PID --check "File" "Import Report…" >/dev/null 2>&1 && ok "File › Import Report… is there and enabled for this window" || bad "File › Import Report…"
 
 # What comes in editable since 2026-11-26 (26768cf, 4d9649e, PSD 4): layer styles, text, a vector mask on pixels.
+MIXED_R=$R   # the export below is of mixed.psd
 R=$(open_psd build/psd-samples/styled.psd styled)
 NAMES=$(echo "$R" | field "[l[\"name\"] + \":\" + l[\"kind\"] + (\"\" if l[\"visible\"] else \":hidden\") for l in d[\"layers\"]]")
 check "styled.psd: the type layers are text, with the file's pixels kept hidden where they differ: $NAMES" '[[ "$NAMES" == *"Sale:text"* && "$NAMES" == *"Missing (as in the file):pixels:hidden"* && "$NAMES" == *"Missing:text"* ]]'
@@ -78,7 +79,7 @@ shot report-styled
 front; press 36
 
 # Export: the imported document back out as a Photoshop file, through the agent API, and in again.
-MIXED=$(echo "$R" | field 'd["id"]')
+MIXED=$(echo "$MIXED_R" | field 'd["id"]')
 curl -s --max-time 120 -D build/psd-samples/export.headers -o build/psd-samples/exported.psd -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/documents/$MIXED/export" -d '{"format":"psd"}'
 check "export as psd: a Photoshop file comes back ($(stat -f %z build/psd-samples/exported.psd) bytes, $(head -c 4 build/psd-samples/exported.psd))" '[[ "$(head -c 4 build/psd-samples/exported.psd)" == 8BPS ]]'
 REPORT=$(grep -i '^x-glimmer-export-report:' build/psd-samples/export.headers | cut -d' ' -f2- | tr -d '\r')
