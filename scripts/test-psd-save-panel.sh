@@ -44,7 +44,10 @@ PANEL=""
 for _ in {1..20}; do PANEL=$(panel); [[ "$PANEL" == True* ]] && break; sleep 0.5; done   # the panel's own process starts first
 check "Save… opens the save panel, named for the document ($PANEL)" '[[ "$PANEL" == "True panel.psd" ]]'
 [[ "$PANEL" == True* ]] || echo "   the copy's windows: $(windows)"
-CANCEL=$(curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/save-panel" -d '{"cancel": true}' | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["canceled"])' 2>/dev/null)
+ROUTE=$(curl -s --max-time 10 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST "$B/debug/save-panel" -d '{"cancel": true}')
+CANCEL=$(echo "$ROUTE" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["canceled"])' 2>/dev/null)
+# Whether Glimmer's own window has the sheet attached, before and after the Cancel (a diagnosis, said, not checked).
+echo "   the window's sheet: $(echo "$ROUTE" | python3 -I -c 'import sys,json;d=json.load(sys.stdin);print("before", d.get("sheetBefore"), "after", d.get("sheetAfter"))' 2>/dev/null)"
 check "the panel's own Cancel is asked for ($CANCEL)" '[[ "$CANCEL" == True ]]'
 for _ in {1..10}; do [[ "$(panel)" == False* ]] && break; sleep 0.5; done
 check "the panel answered Cancel and is gone" '[[ "$(panel)" == False* ]]'

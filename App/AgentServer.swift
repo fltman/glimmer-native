@@ -297,8 +297,12 @@ enum AgentRouter {
             // did. scripts/test-psd-save-panel.sh. (The panel is drawn by another process, which tests don't touch.)
             try only("GET", "POST")
             let panel = EditorSession.debugSavePanel, shown = panel != nil && EditorSession.debugSavePanelUp
+            // Whether Glimmer's own window has a sheet attached, before and after: in a sandboxed app the panel is
+            // drawn by another process, and this says whether the window knows of it at all (diagnosis, 2026-11-27).
+            let window = EditorSession.debugSavePanelWindow
             if r.method == "POST" {
                 let cancel = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["cancel"] as? Bool ?? false
+                let sheetBefore = window?.attachedSheet != nil
                 if cancel, shown, let panel {
                     // The sheet on the window is the system's own panel, not the stand-in this app holds: ending
                     // the stand-in did nothing (run 21:47, 2026-11-27). The window's attached sheet is ended instead.
@@ -308,9 +312,10 @@ enum AgentRouter {
                         panel.cancel(nil)
                     }
                 }
-                return .json(["canceled": cancel && shown])
+                return .json(["canceled": cancel && shown, "sheetBefore": sheetBefore, "sheetAfter": window?.attachedSheet != nil])
             }
-            return .json(["shown": shown, "title": panel?.title as Any, "name": panel?.nameFieldStringValue as Any])
+            return .json(["shown": shown, "title": panel?.title as Any, "name": panel?.nameFieldStringValue as Any,
+                          "sheetOnWindow": window?.attachedSheet != nil])
         case ["api", "v1", "debug", "journal-idle"]:
             // Whether the link journal has written everything asked of it (debug builds only: the restart test
             // stops the app hard "after a step", and must know that the step's write is done, not guess with a sleep).
