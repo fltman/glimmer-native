@@ -97,8 +97,23 @@ enum PSDSmartObject {
         guard let quad = corners("nonAffineTransform") ?? corners("Trnf") else { return nil }
         var notKept: [String] = []
         if settings["filterFX"] != nil { notKept.append("smart filters") }
-        if let warp = settings["warp"], !isFlat(warp) { notKept.append("warp") }
+        // The warp: in 'SoLd', or only in the older 'PlLd' beside it, where Photoshop keeps a split warp while 'SoLd'
+        // says none (four layers of a sample, 2026-11-27).
+        let warps = [settings["warp"], olderWarp(source)].compactMap { $0 }
+        if warps.contains(where: { !isFlat($0) }) { notKept.append("warp") }
         return Placement(id: id, corners: quad, notKept: notKept)
+    }
+
+    /// The warp in a layer's 'PlLd': 'plcL', version, the id (a Pascal string), page, pages, anti-alias and kind, the
+    /// transform's eight numbers, the warp's version and its descriptor's version, then the warp. Nil when absent or
+    /// unreadable.
+    static func olderWarp(_ source: PSDFile.Layer) -> PSDValue? {
+        guard let block = source.blocks["PlLd"] else { return nil }
+        var r = PSDBytes(block)
+        guard (try? r.ascii(4)) == "plcL", (try? r.skip(4)) != nil, let n = try? r.u8(), (try? r.skip(Int(n))) != nil,
+              (try? r.skip(16 + 64 + 8)) != nil else { return nil }
+        var budget = PSDDescriptor.maxItems
+        return try? PSDDescriptor.read(&r, budget: &budget)
     }
 
     /// Whether a smart object's warp bends nothing. Photoshop writes a custom warp with an even 4 × 4 mesh over its

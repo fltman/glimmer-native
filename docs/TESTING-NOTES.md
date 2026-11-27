@@ -1164,10 +1164,11 @@ reported as a warp. Entries of version 8 are read (the specification lists 1 to 
 Measured on the seven sample files with smart objects (`PSDRealFiles` with GLIMMER_PSD_SAMPLES, each smart object
 drawn alone and compared with the file's own pixels of it):
 - 18 embedded smart objects. The same: 6 (among them C.psb, a single layer whose flattened picture has no
-  transparency). Within 1 %: 2 (rotated; in perspective). Warped, drawn unwarped, said: 5 (16–98 %). A placed
-  shape whose flattened picture has no transparency and is not a single plain layer: 1 (29.8 %). Not warped and
-  still different, for a reason not found: 4, in one file (SmartObjects_smart_objects_transformed.psd: 33.5,
-  43.4, 69.4 and 79.8 %).
+  transparency). Within 1 %: 2 (rotated; in perspective). Warped, drawn unwarped, said: 9 (16–98 %); four of them
+  keep their warp (a split one, with a finer mesh) only in the older 'PlLd' beside 'SoLd', which says none: found
+  by drawing each alone beside the file's pixels of it (2026-11-27), and read since. A placed shape whose
+  flattened picture has no transparency and is not a single plain layer: 1 (29.8 %). None differs for a reason
+  not found.
 - 4 linked smart objects (placedLayer.psd and .psb): pixels as in the file, said; the files they name, on another
   person's disk, never looked at.
 - Whole files against their flattened pictures: placedLayer.psd and .psb, smart-object-v8.psd and
@@ -1177,8 +1178,7 @@ drawn alone and compared with the file's own pixels of it):
 Where a smart object differs by more than 3 % (the same threshold as text), the file's pixels are the layer that
 shows and Glimmer's smart object lies hidden under it, "<name> (smart object, differs from the file)"; one note says
 how many (the coordinator's decision, 2026-11-27: the document opens looking as the file did). Within 3 %, and in
-documents too large to compare, the smart object shows. Text stays the other way round. Left for later, on its own:
-why the 4 unwarped ones above differ.
+documents too large to compare, the smart object shows. Text stays the other way round.
 - The same files as the app opens them, with that step: SmartObjects_smart_objects_transformed.psd 0.1 % of the
   pixels visibly off (59.8 % with every smart object shown), smart-object-slice.psd 0.3 % (1.6 %),
   SmartObjects_smart_object_file_no_warp.psd 4.8 % (5.3 %; the rest is effects Glimmer lacks), the other four 0.0 %.

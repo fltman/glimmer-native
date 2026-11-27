@@ -111,7 +111,7 @@ public struct PSDFile: Sendable {
     }
 
     /// The additional-information blocks whose contents the import reads.
-    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh", "lfx2", "lmfx", "GdFl", "SoLd", "SoLE"]
+    static let keptBlocks: Set<String> = ["SoCo", "vmsk", "vsms", "levl", "curv", "nvrt", "TySh", "lfx2", "lmfx", "GdFl", "SoLd", "SoLE", "PlLd"]
 
     /// The header alone: cheap, and enough to refuse a file before anything else is read.
     public static func readHeader(_ data: Data) throws -> Header {

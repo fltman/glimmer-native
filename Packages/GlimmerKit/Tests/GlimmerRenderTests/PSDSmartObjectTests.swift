@@ -81,6 +81,33 @@ import Testing
         #expect(report.notes.map(\.kind) == [.smartObjectNotAllKept] && report.notes.first?.detail == "smart filters, warp")
     }
 
+    /// The older 'PlLd' beside 'SoLd', with a custom warp: an even 4 × 4 mesh over 0…512, or one with a point moved.
+    static func olderPlaced(bent: Bool) -> Data {
+        var xs: [Double] = [], ys: [Double] = []
+        for row in 0..<4 { for column in 0..<4 { xs.append(Double(column) * 512 / 3); ys.append(Double(row) * 512 / 3) } }
+        if bent { ys[1] = 140 }
+        func floats(_ v: [Double]) -> Data { var d = Data("#Pxl".utf8) + W.be32(UInt32(v.count)); for x in v { d.append(W.double(x)) }; return d }
+        let array = W.be32(1) + W.unicode("") + W.id("rationalPoint") + W.be32(2)
+            + W.id("Hrzn") + Data("UnFl".utf8) + floats(xs) + W.id("Vrtc") + Data("UnFl".utf8) + floats(ys)
+        let bounds = W.descriptor("classFloatRect", [("Top ", "doub", W.double(0)), ("Left", "doub", W.double(0)), ("Btom", "doub", W.double(512)), ("Rght", "doub", W.double(512))])
+        let warp = W.descriptor("warp", [("warpStyle", "enum", W.id("warpStyle") + W.id("warpCustom")), ("warpValue", "doub", W.double(0)),
+                                         ("bounds", "Objc", bounds), ("customEnvelopeWarp", "Objc", W.descriptor("customEnvelopeWarp", [("meshPoints", "ObAr", array)]))])
+        var d = Data("plcL".utf8) + W.be32(3) + Data([UInt8(placedID.utf8.count)]) + Data(placedID.utf8)
+        d += W.be32(1) + W.be32(1) + W.be32(16) + W.be32(2)
+        for v in corners { d += W.double(v) }
+        return d + W.be32(0) + W.be32(16) + warp
+    }
+
+    /// Photoshop keeps a split warp in 'PlLd' while 'SoLd' says none (a sample, 2026-11-27): that is a warp too.
+    @Test func aWarpOnlyInTheOlderBlockIsSaid() throws {
+        let entries = [W.linkedEntry(kind: "liFD", id: Self.placedID, data: Self.png())]
+        let placed = W.placedLayer(placedID: Self.placedID, corners: Self.corners)
+        let (_, bentReport, _) = try Self.imported(Self.file(entries: entries, placed: placed, extra: [("PlLd", Self.olderPlaced(bent: true))]))
+        #expect(bentReport.notes.map(\.kind) == [.smartObjectNotAllKept] && bentReport.notes.first?.detail == "warp", "\(bentReport.notes)")
+        let (_, evenReport, _) = try Self.imported(Self.file(entries: entries, placed: placed, extra: [("PlLd", Self.olderPlaced(bent: false))]))
+        #expect(evenReport.notes.isEmpty, "\(evenReport.notes)")
+    }
+
     @Test func aLinkedFileIsNeverOpenedAndTheLayerStaysPixels() throws {
         for kind in ["liFE", "liFA"] {
             let data = Self.file(entries: [W.linkedEntry(kind: kind, id: Self.placedID, path: "/Volumes/Elsewhere/placed.png")],

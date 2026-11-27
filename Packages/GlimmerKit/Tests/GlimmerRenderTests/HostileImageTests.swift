@@ -469,6 +469,19 @@ enum HostileFiles {
         for length in stride(from: 0, to: good.count, by: max(1, good.count / 23)) { cases.append(("lnk2 cut at \(length)", file(good.prefix(length)))) }
         let soLd = W.placedLayer(placedID: id, corners: square)
         for length in stride(from: 0, to: soLd.count, by: max(1, soLd.count / 17)) { cases.append(("SoLd cut at \(length)", file(good, placed: soLd.prefix(length)))) }
+        // The older 'PlLd' beside it, cut short: its warp is read within bounds or not at all.
+        let plLd = PSDSmartObjectTests.olderPlaced(bent: true)
+        for length in stride(from: 0, to: plLd.count, by: max(1, plLd.count / 17)) {
+            var w = W()
+            w.width = 8; w.height = 8
+            let plane = [UInt16](repeating: 200, count: 64)
+            var layer = W.Layer(name: "Placed", rect: PSDFile.Rect(top: 0, left: 0, bottom: 8, right: 8), planes: [(0, plane), (1, plane), (2, plane)])
+            layer.extraBlocks = [("SoLd", soLd), ("PlLd", Data(plLd.prefix(length)))]
+            w.layers = [layer]
+            w.globalBlocks = [("lnk2", good)]
+            w.composite = Array(repeating: Array(repeating: 0, count: 64), count: 3)
+            cases.append(("PlLd cut at \(length)", w.data()))
+        }
         for (name, data) in cases {
             let start = Date()
             let (state, _) = try PSDImport.document(from: data)
