@@ -61,6 +61,19 @@ import Testing
         #expect(clock.pending.count == 1, "the next use arms it again")
     }
 
+    /// The memory report gives how long the pool has gone unused, from the same clock the trim waits on, so a GUI round
+    /// can time the trim from the last use and not from what it last did (round 23:34, 2026-11-27).
+    @Test func theReportSaysHowLongThePoolHasGoneUnused() throws {
+        let ctx = try context()
+        let clock = Clock()
+        let c = try Self.compositor(ctx, clock)
+        #expect(c.memory["poolIdleMs"] == nil, "nothing to say before the pool is used")
+        try Self.fill(c, ctx, revision: 1)
+        #expect(c.memory["poolIdleMs"] == 0, "\(c.memory)")
+        clock.time += 12.5   // moved by hand: what is pending doesn't run
+        #expect(c.memory["poolIdleMs"] == 12_500)
+    }
+
     @Test func aTrimmedPoolDrawsTheSameBytes() throws {
         let ctx = try context()
         let c = try Self.compositor(ctx, Clock())

@@ -902,6 +902,8 @@ public final class DocumentCompositor {
         m["compositeTiles"] = cache.values.filter { $0.texture != nil }.count
         m["compositeBytes"] = cache.values.reduce(0) { $0 + ($1.texture?.allocatedSize ?? 0) }
         m["poolBytes"] = pool.reduce(0) { $0 + $1.allocatedSize }
+        // How long the pool has gone unused, while trimming counts it: the 30 s it waits are timed from this.
+        if trimsIdlePool, poolLastUse > 0 { m["poolIdleMs"] = Int((now() - poolLastUse) * 1000) }
         m["scratchBytes"] = scratch.reduce(0) { $0 + $1.allocatedSize }
         m["layersWithStyles"] = effectsCache.count
         return m
