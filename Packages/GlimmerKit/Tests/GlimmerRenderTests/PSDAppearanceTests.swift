@@ -179,6 +179,8 @@ struct PSDSampleFiles {
         try clean.data().write(to: folder.appending(path: "clean.psd"))
         // Things that do not come through: text, an adjustment layer, a blend mode Glimmer lacks, in a group.
         try PSDTestWriter.mixed().data().write(to: folder.appending(path: "mixed.psd"))
+        // What comes in editable since 2026-11-26: layer styles, text, a vector mask on pixels.
+        try PSDTestWriter.styled().data().write(to: folder.appending(path: "styled.psd"))
     }
 }
 

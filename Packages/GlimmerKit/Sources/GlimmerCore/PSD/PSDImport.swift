@@ -181,7 +181,8 @@ public enum PSDImport {
         if isGroup, !keys.isDisjoint(with: ["lfx2", "lrFX", "lmfx"]) {
             report.notes.append(.init(.effectsNotRead, layer: source.name, changesLook: true))
         }
-        if !isGroup, !keys.isDisjoint(with: ["vmsk", "vsms"]), keys.isDisjoint(with: Set(fills.keys)) {
+        // A pixel layer's vector mask is read (`vectorMask`); a group's is not.
+        if isGroup, !keys.isDisjoint(with: ["vmsk", "vsms"]) {
             report.notes.append(.init(.vectorMaskNotRead, layer: source.name, changesLook: true))
         }
         if keys.contains("SoLd") || keys.contains("SoLE") || keys.contains("PlLd") || keys.contains("plLd") {
@@ -217,6 +218,10 @@ public enum PSDImport {
         layer.mask = mask(source)
         layer.formerText = text(source)
         noteExtras(source, isGroup: false, report: &report)
+        if let vector = source.blocks["vmsk"] ?? source.blocks["vsms"],
+           !vectorMask(vector, on: &layer, source: source, file: file, invertedAllowed: true, report: &report) {
+            report.notes.append(.init(.vectorMaskNotRead, layer: source.name, changesLook: true))
+        }
         layer.effects = PSDEffects.effects(source, globalAngle: file.globalAngle, report: &report) ?? LayerEffects()
         if source.rect.width > 0, source.rect.height > 0 {
             guard let image = image(source, gray: file.header.mode == .grayscale, space: space) else {
@@ -324,48 +329,77 @@ public enum PSDImport {
                           content: .fill(.solid(fillColor)))
         layer.mask = mask(source)
         if let vector = source.blocks["vmsk"] ?? source.blocks["vsms"] {
-            var v = PSDBytes(vector)
-            // Version, then flags. The specification numbers the flags "bit 1 = invert, bit 2 = not
-            // link, bit 3 = disable"; read here as the three lowest bits in that order.
-            guard (try? v.skip(4)) != nil, let flags = try? v.u32() else { return nil }
-            let subpaths = PSDPath.subpaths(v.rest, width: file.header.width, height: file.header.height)
-            guard !subpaths.isEmpty, flags & 1 == 0 else {
-                // No outline that could be read, or an inverted one, which Glimmer's shapes don't have:
-                // the layer is left out, and the caller says so.
-                return nil
-            }
-            let path = VectorPath(name: source.name, subpaths: subpaths)
-            let outlineOn = flags & 4 == 0
-            if let painted = layer.mask, painted.isEnabled, outlineOn {
-                // An outline and a painted mask on the same shape (seen in a file from Photoshop,
-                // 2026-11-16; the painted one used to be dropped without a word). A Glimmer layer
-                // has one mask: the two are multiplied into it, and the report says the outline
-                // is no longer a path.
-                let a = path.asSelection, b = Selection(tiles: painted.tiles, defaultValue: painted.defaultValue)
-                var grid = TileGrid()
-                for coord in Set(a.tiles.tiles.keys).union(b.tiles.tiles.keys) {
-                    let x = a.tile(at: coord).pixels(), y = b.tile(at: coord).pixels()
-                    var out = [Float16](repeating: 0, count: x.count)
-                    for i in stride(from: 0, to: x.count, by: 4) {
-                        let v = Float16(Float(x[i + 3]) * Float(y[i + 3]))
-                        out[i] = v; out[i + 1] = v; out[i + 2] = v; out[i + 3] = v
-                    }
-                    out.withUnsafeBytes { grid[coord] = Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) ?? .solid(.zero) }
-                }
-                layer.mask = LayerMask(tiles: grid, defaultValue: a.defaultValue * b.defaultValue)
-                report.notes.append(.init(.masksMerged, layer: source.name))
-            } else if !outlineOn, layer.mask != nil {
-                // The outline is switched off and there is a painted mask: the painted mask stays as it is.
-                report.notes.append(.init(.vectorMaskNotRead, layer: source.name))
-            } else {
-                var shape = path.asSelection.asMask
-                shape.isEnabled = outlineOn
-                layer.mask = shape
-                layer.vectorMask = path
-            }
+            // No outline that could be read, or an inverted one, which Glimmer's shapes don't have: the layer is left
+            // out, and the caller says so.
+            guard vectorMask(vector, on: &layer, source: source, file: file, invertedAllowed: false, report: &report) else { return nil }
         }
         layer.effects = PSDEffects.effects(source, globalAngle: file.globalAngle, report: &report) ?? LayerEffects()
         return layer
+    }
+
+    /// A vector mask ('vmsk' or 'vsms') put on `layer`, for a shape's fill and for a layer of pixels alike: the outline
+    /// becomes the layer's `vectorMask` (a path, editable) and its mask the path rasterized. False when there is no
+    /// outline that could be read, or an inverted one where `invertedAllowed` is false; `layer` is then as it was.
+    static func vectorMask(_ vector: Data, on layer: inout Layer, source: PSDFile.Layer, file: PSDFile, invertedAllowed: Bool,
+                           report: inout PSDImportReport) -> Bool {
+        var v = PSDBytes(vector)
+        // Version, then flags. The specification numbers the flags "bit 1 = invert, bit 2 = not
+        // link, bit 3 = disable"; read here as the three lowest bits in that order.
+        guard (try? v.skip(4)) != nil, let flags = try? v.u32() else { return false }
+        let subpaths = PSDPath.subpaths(v.rest, width: file.header.width, height: file.header.height)
+        let inverted = flags & 1 != 0
+        guard !subpaths.isEmpty, invertedAllowed || !inverted else { return false }
+        let path = VectorPath(name: source.name, subpaths: subpaths)
+        let outlineOn = flags & 4 == 0
+        if inverted {
+            // Glimmer's paths aren't inverted: the outline becomes the mask the other way round, and can't be edited
+            // as a path. Combined with a painted mask, as below.
+            var shape = path.asSelection.inverted().asMask
+            shape.isEnabled = outlineOn
+            if let painted = layer.mask, painted.isEnabled, outlineOn {
+                layer.mask = multiplied(Selection(tiles: shape.tiles, defaultValue: shape.defaultValue), Selection(tiles: painted.tiles, defaultValue: painted.defaultValue))
+                report.notes.append(.init(.masksMerged, layer: source.name))
+            } else if !outlineOn, layer.mask != nil {
+                report.notes.append(.init(.vectorMaskNotRead, layer: source.name))
+                return true
+            } else {
+                layer.mask = shape
+            }
+            report.notes.append(.init(.vectorMaskInverted, layer: source.name))
+            return true
+        }
+        if let painted = layer.mask, painted.isEnabled, outlineOn {
+            // An outline and a painted mask on the same shape (seen in a file from Photoshop,
+            // 2026-11-16; the painted one used to be dropped without a word). A Glimmer layer
+            // has one mask: the two are multiplied into it, and the report says the outline
+            // is no longer a path.
+            layer.mask = multiplied(path.asSelection, Selection(tiles: painted.tiles, defaultValue: painted.defaultValue))
+            report.notes.append(.init(.masksMerged, layer: source.name))
+        } else if !outlineOn, layer.mask != nil {
+            // The outline is switched off and there is a painted mask: the painted mask stays as it is.
+            report.notes.append(.init(.vectorMaskNotRead, layer: source.name))
+        } else {
+            var shape = path.asSelection.asMask
+            shape.isEnabled = outlineOn
+            layer.mask = shape
+            layer.vectorMask = path
+        }
+        return true
+    }
+
+    /// Two masks multiplied into one, tile by tile.
+    static func multiplied(_ a: Selection, _ b: Selection) -> LayerMask {
+        var grid = TileGrid()
+        for coord in Set(a.tiles.tiles.keys).union(b.tiles.tiles.keys) {
+            let x = a.tile(at: coord).pixels(), y = b.tile(at: coord).pixels()
+            var out = [Float16](repeating: 0, count: x.count)
+            for i in stride(from: 0, to: x.count, by: 4) {
+                let v = Float16(Float(x[i + 3]) * Float(y[i + 3]))
+                out[i] = v; out[i + 1] = v; out[i + 2] = v; out[i + 3] = v
+            }
+            out.withUnsafeBytes { grid[coord] = Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) ?? .solid(.zero) }
+        }
+        return LayerMask(tiles: grid, defaultValue: a.defaultValue * b.defaultValue)
     }
 
     /// The colour in a fill's settings: an object holding red, green and blue from 0 to 255.

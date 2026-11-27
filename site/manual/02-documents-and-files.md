@@ -93,7 +93,7 @@ What does not come through in this version, and what happens instead:
 - **Smart objects** become pixels. The file that was placed in them is not kept.
 - The other **adjustment layers**, **gradient and pattern fills**, and shapes with an inverted outline are left out.
 - **Layer effects**: drop and inner shadows, outer glows, strokes and color overlays become Glimmer's own layer styles, which you can edit (**Layer › Layer Style…**). Glimmer draws them its own way, so they can look slightly different; the report says how close the picture is. Bevel and emboss, satin, inner glow, and gradient and pattern overlays are left out, and the report names them. Of several effects of one kind, the first is kept.
-- **Vector masks** on layers of pixels are not read.
+- **Vector masks** on layers of pixels come in as the layer's vector mask, which you can edit as a path in the Paths panel. An inverted one becomes the layer's mask, and can't be edited as a path; the report says so.
 - A layer in the **Dissolve** blend mode comes in as Normal.
 - Files in **other color modes** (CMYK, Lab, indexed color, duotone, multichannel, bitmap) and files with **32 bits per channel** open as one layer: the flattened picture saved in the file, converted to RGB by macOS. Their layers are not read.
 
@@ -106,7 +106,7 @@ Glimmer reads these files with its own code, written from Adobe's published desc
 - Files that Glimmer's own tests generate, and fifty small test files from two open-source projects, most of them written by Photoshop, and two large layered files (the larger a 228 MB PSB of 3,642 × 2,160 pixels with ten layers, nine of them smart objects).
 - In those files, Glimmer's picture of the layers matches the picture saved in the file for: layers of pixels, groups, shapes filled with one color, layer masks, half-transparent layers, 16 bits per channel, the large-document form PSB, the Normal, Multiply, Darker Color and Lighter Color blend modes, Levels, Curves and Invert adjustment layers, smart objects (as pixels), and text (as pixels) in most of the files.
 - Text differs slightly along the edges of the letters in a few files (under 1 % of the pixels). That is consistent with a Photoshop setting for how text is blended, which is not stored in the file; it has not been confirmed.
-- The picture differs, and the report says why, for: the Dissolve blend mode, the adjustment layers Glimmer leaves out, the layer effects Glimmer doesn't have, and vector masks on layers of pixels.
+- The picture differs, and the report says why, for: the Dissolve blend mode, the adjustment layers Glimmer leaves out, and the layer effects Glimmer doesn't have.
 - CMYK and Lab files and files with 32 bits per channel opened as their flattened picture, as described above.
 - Eighteen of the files with their ends cut off or single bytes changed, tens of thousands of ways: each was refused or opened, none crashed.
 

@@ -5109,6 +5109,17 @@
         }
       }
     },
+    "Its vector mask is inverted, which Glimmer's paths can't be: it is the layer's mask now, and can't be edited as a path.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vektormasken är inverterad, vilket Glimmers banor inte kan vara: den är lagrets mask nu och kan inte ändras som en bana."
+          }
+        }
+      }
+    },
     "JPEG": {
       "shouldTranslate": false
     },

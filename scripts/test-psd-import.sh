@@ -15,7 +15,8 @@ cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
   scripts/build-test-tools.sh axread window-shot || exit 1   # under the build lock, before the GUI lock
   mkdir -p build/psd-samples
-  GLIMMER_PSD_OUT="$PWD/build/psd-samples" swift test --package-path Packages/GlimmerKit --filter PSDSampleFiles >/dev/null 2>&1 || { echo "Couldn't write the sample files."; exit 1; }
+  # Written by the tests' own writer, a test run: under the build lock, before any GUI lock (e570991).
+  GLIMMER_PSD_OUT="$PWD/build/psd-samples" scripts/with-build-lock.sh swift test --package-path Packages/GlimmerKit --filter PSDSampleFiles >/dev/null 2>&1 || { echo "Couldn't write the sample files."; exit 1; }
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1
   GLIMMER_TEST_LIMIT=600 GLIMMER_TEST_APP="$COPY" exec scripts/test-app.sh "$0"
 fi
@@ -61,6 +62,20 @@ check "mixed.psd: the sheet has a line about the picture (not comparable for thi
 shot report-mixed
 front; press 36
 "$TOOLS/safemenu/safemenu" --pid $GLIMMER_PID --check "File" "Import Report…" >/dev/null 2>&1 && ok "File › Import Report… is there and enabled for this window" || bad "File › Import Report…"
+
+# What comes in editable since 2026-11-26 (26768cf, 4d9649e, PSD 4): layer styles, text, a vector mask on pixels.
+R=$(open_psd build/psd-samples/styled.psd styled)
+NAMES=$(echo "$R" | field "[l[\"name\"] + \":\" + l[\"kind\"] + (\"\" if l[\"visible\"] else \":hidden\") for l in d[\"layers\"]]")
+check "styled.psd: the type layers are text, with the file's pixels kept hidden where they differ: $NAMES" '[[ "$NAMES" == *"Sale:text"* && "$NAMES" == *"Missing (as in the file):pixels:hidden"* && "$NAMES" == *"Missing:text"* ]]'
+check "styled.psd: the pixel layer with a vector mask has its mask" '[[ "$(echo "$R" | field "[l[\"hasMask\"] for l in d[\"layers\"] if l[\"name\"] == \"Masked\"][0]")" == True ]]'
+echo "$R" | field '"\n".join("    " + (n["layer"] or "-") + ": " + n["what"] for n in d["importReport"]["notes"])'
+sleep 1.5
+SEEN=$(perl -e 'alarm 60; exec @ARGV' build/axread $GLIMMER_PID 2>&1)
+for line in "Its effects Bevel & Emboss are not in Glimmer and were left out. Its other effects are styles you can edit." "Its font NoSuchFont-Regular is not on this Mac, so the text is shown in another font."; do
+  check "styled.psd: the sheet says: $line" 'echo "$SEEN" | grep -qF "$line"'
+done
+shot report-styled
+front; press 36
 
 # Export: the imported document back out as a Photoshop file, through the agent API, and in again.
 MIXED=$(echo "$R" | field 'd["id"]')

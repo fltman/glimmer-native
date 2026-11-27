@@ -337,6 +337,48 @@ enum HostileFiles {
         #expect(try PSDImport.document(from: w.data()).state.layers.first?.content.kindName == "text")
     }
 
+    /// A pixel layer's vector mask ('vmsk'), damaged: cut short at many lengths, a subpath claiming more knots than
+    /// follow, coordinates far outside the picture, a record type that doesn't exist. Each time the file opens at once,
+    /// the layer is there, and its mask (if any) stays inside sensible bounds.
+    @Test func damagedVectorMasksOnPixelLayers() throws {
+        typealias W = PSDTestWriter
+        let good = W.vectorMask([(x: 0.25, y: 0.25), (x: 0.75, y: 0.25), (x: 0.75, y: 0.75), (x: 0.25, y: 0.75)])
+        func fixed(_ v: Int32) -> Data { W.be32(UInt32(bitPattern: v)) }
+        let far: Data = fixed(Int32.max) + fixed(Int32.min)
+        // Version 3, flags 0, the fill rule record, then a subpath's length record claiming `knots`.
+        func start(knots: UInt16) -> Data {
+            var d = Data()
+            d.append(W.be32(3)); d.append(W.be32(0)); d.append(W.be16(6)); d.append(Data(count: 24))
+            d.append(W.be16(0)); d.append(W.be16(knots)); d.append(Data(count: 22))
+            return d
+        }
+        var outside = start(knots: 2)
+        for _ in 0..<2 { outside.append(W.be16(1)); outside.append(far); outside.append(far); outside.append(far) }
+        var unknown = Data()
+        unknown.append(W.be32(3)); unknown.append(W.be32(0)); unknown.append(W.be16(99)); unknown.append(Data(count: 24))
+        var cases: [(String, Data)] = [
+            ("more knots than follow", start(knots: 5_000)),
+            ("coordinates far outside", outside),
+            ("a record type that doesn't exist", unknown),
+        ]
+        for length in stride(from: 0, to: good.count, by: max(1, good.count / 19)) { cases.append(("cut at \(length)", good.prefix(length))) }
+        for (name, block) in cases {
+            var w = W()
+            w.width = 8; w.height = 8
+            let plane = [UInt16](repeating: 200, count: 64)
+            var layer = W.Layer(name: "Photo", rect: PSDFile.Rect(top: 0, left: 0, bottom: 8, right: 8), planes: [(0, plane), (1, plane), (2, plane)])
+            layer.extraBlocks = [("vmsk", Data(block))]
+            w.layers = [layer]
+            w.composite = Array(repeating: Array(repeating: 0, count: 64), count: 3)
+            let start = Date()
+            let (state, _) = try PSDImport.document(from: w.data())
+            #expect(Date().timeIntervalSince(start) < 2, "\(name)")
+            let photo = try #require(state.layers.first { $0.name == "Photo" }, "\(name)")
+            if case .raster = photo.content {} else { Issue.record("\(name): pixels") }
+            #expect((photo.mask?.tiles.count ?? 0) <= 64, "\(name): a mask of \(photo.mask?.tiles.count ?? 0) tiles")
+        }
+    }
+
     /// Writes the fixtures for the live API check when asked to.
     @Test func writesFixturesWhenAsked() throws {
         guard let dir = ProcessInfo.processInfo.environment["GLIMMER_FIXTURE_DIR"], !dir.isEmpty else { return }

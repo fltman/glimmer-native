@@ -51,6 +51,7 @@ extension PSDImportReport.Note {
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")
         case .effectsNotInGlimmer: String(localized: "Its effects \(detail) are not in Glimmer and were left out. Its other effects are styles you can edit.")
         case .effectsDrawnOtherwise: String(localized: "Some settings of its effects (\(detail)) are not in Glimmer: the effects are drawn as Glimmer draws them.")
+        case .vectorMaskInverted: String(localized: "Its vector mask is inverted, which Glimmer's paths can't be: it is the layer's mask now, and can't be edited as a path.")
         case .textNotKept: String(localized: "It is editable text now. Some of its settings (\(detail)) are not in Glimmer and were left out.")
         case .textFontMissing: String(localized: "Its font \(detail) is not on this Mac, so the text is shown in another font. The name is kept: the text uses the font once it is installed.")
         case .textKeptAsInFile: detail.isEmpty ? String(localized: "The file's own pixels of its text are kept as a hidden layer under it, since the font is missing.")

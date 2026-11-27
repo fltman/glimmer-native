@@ -247,6 +247,38 @@ public struct PSDTestWriter {
         return w
     }
 
+    /// For trying the import in the app (scripts/test-psd-import.sh): a layer with a drop shadow and a bevel, two type
+    /// layers (one in Helvetica, one in a font no Mac has), and a layer of pixels with a vector mask. 120 × 60.
+    public static func styled() -> PSDTestWriter {
+        var w = PSDTestWriter()
+        w.width = 120; w.height = 60
+        let n = 120 * 60
+        func full(_ v: UInt16) -> [UInt16] { [UInt16](repeating: v, count: n) }
+        let canvas = PSDFile.Rect(top: 0, left: 0, bottom: 60, right: 120)
+        let back = Layer(name: "Background", rect: canvas, planes: [(0, full(230)), (1, full(230)), (2, full(230))])
+        let square = PSDFile.Rect(top: 10, left: 10, bottom: 30, right: 30)
+        func sq(_ v: UInt16) -> [UInt16] { [UInt16](repeating: v, count: 400) }
+        var styled = Layer(name: "Styled", rect: square, planes: [(0, sq(200)), (1, sq(40)), (2, sq(40)), (-1, sq(255))])
+        func unit(_ u: String, _ v: Double) -> Data { Data(u.utf8) + double(v) }
+        let rgb = descriptor("RGBC", [("Rd  ", "doub", double(0)), ("Grn ", "doub", double(0)), ("Bl  ", "doub", double(0))])
+        let shadow = descriptor("DrSh", [("enab", "bool", Data([1])), ("Md  ", "enum", id("BlnM") + id("Mltp")), ("Clr ", "Objc", rgb),
+                                         ("Opct", "UntF", unit("#Prc", 75)), ("uglg", "bool", Data([0])), ("lagl", "UntF", unit("#Ang", 120)),
+                                         ("Dstn", "UntF", unit("#Pxl", 4)), ("Ckmt", "UntF", unit("#Prc", 0)), ("blur", "UntF", unit("#Pxl", 4))])
+        let bevel = descriptor("ebbl", [("enab", "bool", Data([1]))])
+        styled.extraBlocks = [("lfx2", be32(0) + be32(16) + descriptor("null", [("masterFXSwitch", "bool", Data([1])), ("DrSh", "Objc", shadow), ("ebbl", "Objc", bevel)]))]
+        func typeLayer(_ name: String, font: String, y: Double) -> Layer {
+            var t = Layer(name: name, rect: canvas, planes: [(0, full(0)), (1, full(0)), (2, full(0)), (-1, full(0))])
+            let engine = engineData(text: "Sale\r", runs: [(5, 0, 18, (0, 0, 0), "")], fonts: [font])
+            t.extraBlocks = [("TySh", typeTool("Sale\r", engine: engine, transform: [1, 0, 0, 1, 50, y]))]
+            return t
+        }
+        var masked = Layer(name: "Masked", rect: canvas, planes: [(0, full(40)), (1, full(120)), (2, full(220))])
+        masked.extraBlocks = [("vmsk", vectorMask([(x: 0.7, y: 0.2), (x: 0.95, y: 0.2), (x: 0.95, y: 0.8), (x: 0.7, y: 0.8)]))]
+        w.layers = [back, styled, typeLayer("Sale", font: "Helvetica", y: 25), typeLayer("Missing", font: "NoSuchFont-Regular", y: 50), masked]
+        w.composite = [full(230), full(230), full(230)]
+        return w
+    }
+
     // MARK: Settings blocks (descriptors, paths, adjustments), as the specification lays them out
 
     public static func be64(_ v: UInt64) -> Data { be32(UInt32(v >> 32)) + be32(UInt32(v & 0xFFFF_FFFF)) }
