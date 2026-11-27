@@ -1182,3 +1182,16 @@ why the 4 unwarped ones above differ.
 - The same files as the app opens them, with that step: SmartObjects_smart_objects_transformed.psd 0.1 % of the
   pixels visibly off (59.8 % with every smart object shown), smart-object-slice.psd 0.3 % (1.6 %),
   SmartObjects_smart_object_file_no_warp.psd 4.8 % (5.3 %; the rest is effects Glimmer lacks), the other four 0.0 %.
+
+## The order in which a request of steps is refused (2026-11-27)
+
+The series' order (the-apps COMFORT.md, from Flimmer's K2a, where a 402 for the price came before "nobody signed in"):
+the request's own schema, then the document, then what is missing, then the price. Glimmer checked each step
+through to its price before reading the next, so a paid step 0 was refused for its price before an unknown op in
+step 1, and a paid step needing a selection was refused for its price, not for the selection. Now the schema of every
+step is read before the document is looked up, then what is missing for every step (a model not on this Mac; a
+paid inpaint_selection with no selection when no earlier step makes one), then the price for every step. What a step
+finds missing only as it runs (a selection an earlier step was to make) is said as it runs, as before. Before all of
+them, by design, the X-Glimmer-Agent header (403): it is no sign-in but the guard that keeps a web page from posting
+to the app. `scripts/test-agent-errors.sh` tries each condition alone and each pair in an offline copy, with no key;
+it is untried until the next GUI round.

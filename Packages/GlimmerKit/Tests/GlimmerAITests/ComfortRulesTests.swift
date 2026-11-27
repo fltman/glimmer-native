@@ -701,6 +701,25 @@ import Testing
         #expect(commands.contains(".disabled(isOff(command.id))") && commands.contains("if Self.textIsEditing, ReservedKeys.textAction(for: id) != nil { return true }"), "off while text is typed")
     }
 
+    /// A request of steps is refused in the series' order (the-apps COMFORT.md, from Flimmer's K2a, 2026-11-27): the
+    /// request's own schema for every step, then the document, then what is missing for every step, then the price
+    /// for every step. scripts/test-agent-errors.sh tries each alone and each pair in a test copy.
+    @Test func aRequestOfStepsIsRefusedInTheSeriesOrder() throws {
+        let server = try Self.source("AgentServer.swift")
+        let schema = try #require(server.range(of: "let checked = Array(p.dropFirst(4)) == [\"steps\"] && r.method == \"POST\" ? try checkedSteps(r) : nil"))
+        let document = try #require(server.range(of: "guard let session = AgentRegistry.shared.session(p[3]) else {"))
+        #expect(schema.upperBound < document.lowerBound, "the schema before the document")
+        let runnable = try #require(server.range(of: "static func stepsAreRunnable("))
+        let body = server[runnable.upperBound...]
+        let missing = try #require(body.range(of: "throw APIError.modelMissing("))
+        let selection = try #require(body.range(of: "throw APIError.unprocessable(\"no_selection\""))
+        let paid = try #require(body.range(of: "throw APIError(402, \"paid_not_allowed\""))
+        #expect(missing.upperBound < paid.lowerBound && selection.upperBound < paid.lowerBound, "what is missing before the price")
+        let check = try #require(server.range(of: "static func checkedSteps("))
+        #expect(!server[check.upperBound..<runnable.lowerBound].contains("paid_not_allowed"), "no price in the schema pass")
+        #expect(FileManager.default.isExecutableFile(atPath: SiteExportTests.repo.appending(path: "scripts/test-agent-errors.sh").path))
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

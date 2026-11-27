@@ -413,6 +413,9 @@ enum AgentRouter {
             }
             return .json(["job": job.json])
         case let p where p.count >= 4 && Array(p.prefix(3)) == ["api", "v1", "documents"]:
+            // A request of steps answers in the series' order (the-apps COMFORT.md, K2a): what is wrong with the
+            // request itself first, then the document, then what is missing, then what it costs.
+            let checked = Array(p.dropFirst(4)) == ["steps"] && r.method == "POST" ? try checkedSteps(r) : nil
             guard let session = AgentRegistry.shared.session(p[3]) else {
                 throw APIError.notFound("No open document with id \(p[3]). GET /api/v1/documents lists them.")
             }
@@ -425,7 +428,7 @@ enum AgentRouter {
                 return try await image(session, r)
             case ["steps"]:
                 try only("POST")
-                return try await steps(session, r)
+                return try await steps(session, r, checked: checked ?? checkedSteps(r))
             case ["undo"], ["redo"]:
                 try only("POST")
                 _ = try json(r, "undo")
@@ -904,7 +907,16 @@ enum AgentRouter {
         return .json(["layer": info, "document": detail(session)], status: 201)
     }
 
-    private static func steps(_ session: EditorSession, _ r: AgentAPI.Request) async throws -> Response {
+    /// A request of steps whose every step has a known op and well-formed settings in range: all of them are looked
+    /// at before anything about the document, what is missing or what is paid (`stepsAreRunnable`).
+    struct CheckedSteps {
+        var steps: [AgentStep]
+        var allowPaid: Bool
+        var allowUnknownPrice: Bool
+        var obj: [String: Any]
+    }
+
+    static func checkedSteps(_ r: AgentAPI.Request) throws -> CheckedSteps {
         let obj = try json(r, "steps")
         guard let raw = obj["steps"] as? [Any], !raw.isEmpty else {
             throw APIError.badRequest("Send {\"steps\": [{\"op\": \"…\", \"params\": {…}}]}. GET /api/v1/operations lists the ops.")
@@ -937,11 +949,30 @@ enum AgentRouter {
             if let problem = StepParameters.outOfRange(in: decoded) {
                 throw APIError.unprocessable("out_of_range", "Step \(i): \(problem) No step of this request was run.")
             }
+            steps.append(decoded)
+        }
+        return CheckedSteps(steps: steps, allowPaid: allowPaid, allowUnknownPrice: allowUnknownPrice, obj: obj)
+    }
+
+    /// What the steps need that isn't there, for all of them, then what they cost, for all of them: a step that can't
+    /// run is said before a price (an agent can't pay its way past a missing selection).
+    static func stepsAreRunnable(_ checked: CheckedSteps, in session: EditorSession) throws {
+        let allowPaid = checked.allowPaid, allowUnknownPrice = checked.allowUnknownPrice
+        for (i, decoded) in checked.steps.enumerated() {
+            let op = decoded.op
             // A step that needs a model not on this Mac: refused before anything runs, never downloaded.
             if let ids = Requirement.models(forOp: op, command: decoded.string("id")) {
                 let missing = ids.filter { id in OnDeviceModel.with(requirement: id).map { !ModelStore.shared.isInstalled($0) } ?? false }
                 if !missing.isEmpty { throw APIError.modelMissing(step: i, op: op, ids: missing) }
             }
+            // A paid step that needs a selection, when no step before it can make one: said now, before its price.
+            if op == "inpaint_selection", session.state.selection == nil,
+               !checked.steps.prefix(i).contains(where: { $0.op.contains("select") }) {
+                throw APIError.unprocessable("no_selection", "Step \(i) (\(op)) needs a selection, and there is none. Make one first (select_subject, select_rect…). No step of this request was run.")
+            }
+        }
+        for (i, decoded) in checked.steps.enumerated() {
+            let op = decoded.op
             if AgentAPI.paidOps.contains(op) {
                 // The picture service chosen in Glimmer's Settings: said by name, since that is where the picture goes.
                 let service = AIController.imageProvider
@@ -955,8 +986,12 @@ enum AgentRouter {
                     throw APIError.unprocessable(PaidPrice.reason, "Step \(i) (\(op)) is paid, and Glimmer does not know its price in advance: \(service.name) states none. Pass \"allowUnknownPrice\": true as well to run it without knowing the price. No step of this request was run.")
                 }
             }
-            steps.append(decoded)
         }
+    }
+
+    private static func steps(_ session: EditorSession, _ r: AgentAPI.Request, checked: CheckedSteps) async throws -> Response {
+        try stepsAreRunnable(checked, in: session)
+        let steps = checked.steps, obj = checked.obj, allowUnknownPrice = checked.allowUnknownPrice
         showRequester(r, in: session)
         // The steps always run as a job: each step ends only when its work is in the document (runAPISteps waits for
         // the jobs it starts), so a request can take as long as a model takes. Paid steps, and a request that asks,
