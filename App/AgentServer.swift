@@ -300,7 +300,13 @@ enum AgentRouter {
             if r.method == "POST" {
                 let cancel = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["cancel"] as? Bool ?? false
                 if cancel, shown, let panel {
-                    if let window = EditorSession.debugSavePanelWindow { window.endSheet(panel, returnCode: .cancel) } else { panel.cancel(nil) }
+                    // The sheet on the window is the system's own panel, not the stand-in this app holds: ending
+                    // the stand-in did nothing (run 21:47, 2026-11-27). The window's attached sheet is ended instead.
+                    if let window = EditorSession.debugSavePanelWindow, let sheet = window.attachedSheet {
+                        window.endSheet(sheet, returnCode: .cancel)
+                    } else {
+                        panel.cancel(nil)
+                    }
                 }
                 return .json(["canceled": cancel && shown])
             }
