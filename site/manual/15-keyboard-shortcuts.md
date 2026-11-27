@@ -110,6 +110,8 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⇧⌘] | Bring to Front |
 | ⇧⌘[ | Send to Back |
 
+While you type, in a text field or in a text layer, ⌘G, ⇧⌘G, ⌘E and ⌘J do what they do in text everywhere on the Mac (Find Next, Find Previous, Use Selection for Find, Jump to Selection), not the layer commands above.
+
 ## Select
 
 | Shortcut | Command |

@@ -14,6 +14,14 @@ struct GlimmerCommands: Commands {
         NSApp.sendAction(NSSelectorFromString(action), to: nil, from: nil)
     }
 
+    /// A kept macOS key pressed while text is typed: the text gets what macOS means by it (ReservedKeys), with the
+    /// tag its sender carries.
+    private static func sendToText(_ action: (selector: String, tag: Int)) {
+        let sender = NSMenuItem()
+        sender.tag = action.tag
+        NSApp.sendAction(NSSelectorFromString(action.selector), to: nil, from: sender)
+    }
+
     var body: some Commands {
         let _ = DocumentOpener.shared.newDocumentAction = newDocument
         CommandGroup(replacing: .importExport) {
@@ -180,14 +188,30 @@ struct GlimmerCommands: Commands {
     private func items(_ commands: [CommandDescriptor]) -> some View {
         ForEach(commands.filter { !$0.isSystemProvided }) { command in
             Button(LocalizedStringKey(session?.menuBarTitle(for: command.id) ?? Self.restingTitle(command))) {
-                session?.perform(command.id)
+                // ⌘G, ⇧⌘G, ⌘E and ⌘J are macOS's own in text (ReservedKeys): while text is typed they go to it, also
+                // when the item hasn't caught up with the typing yet and the key still reaches it.
+                if Self.textIsEditing, let action = ReservedKeys.textAction(for: command.id) {
+                    Self.sendToText(action)
+                } else {
+                    session?.perform(command.id)
+                }
             }
             // ⌘A stays with Edit › Select All so text fields keep it; the canvas answers selectAll:.
             .keyboardShortcut(command.id == .selectAll ? nil : command.shortcut?.swiftUI)
-            .disabled(!(session?.canPerform(command.id) ?? false))
+            .disabled(isOff(command.id))
             // Why it is dimmed, as the item's tooltip (SIBLINGS.md, "Komfort").
             .help(Text(verbatim: session?.availability(command.id).reason ?? ""))
         }
+    }
+
+    /// A text field or view is being typed in (as DocumentView asks it).
+    @MainActor private static var textIsEditing: Bool { NSApp.keyWindow?.firstResponder is NSTextView }
+
+    /// Whether a menu bar item is off: it can't run, or it is one of macOS's own keys in text while text is typed, so
+    /// the key reaches the text as macOS intends (ReservedKeys).
+    private func isOff(_ id: CommandID) -> Bool {
+        if Self.textIsEditing, ReservedKeys.textAction(for: id) != nil { return true }
+        return !(session?.canPerform(id) ?? false)
     }
 
     /// A toggle's title with no window to ask: its first state, not the registry's slash title.

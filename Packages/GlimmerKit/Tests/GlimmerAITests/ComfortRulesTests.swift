@@ -684,6 +684,23 @@ import Testing
         }
     }
 
+    /// The menus as the app has them (Config/menus-en.txt) leave macOS's own keys alone but for the four Glimmer
+    /// keeps, which are off while text is typed and send the text what macOS means by them (ReservedKeys, 2026-11-27).
+    @Test func theMenusLeaveMacOSsKeysAloneButTheNamedFour() throws {
+        let menus = try String(contentsOf: SiteExportTests.repo.appending(path: "Config/menus-en.txt"), encoding: .utf8)
+        let kept = ["⌘J": "Layer › New Layer via Copy", "⌘G": "Layer › Group Layers", "⇧⌘G": "Layer › Ungroup", "⌘E": "Layer › Merge Down"]
+        for line in menus.split(separator: "\n") {
+            let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
+            guard parts.count == 2 else { continue }
+            let title = String(parts[0]), key = String(parts[1])
+            if ["⌘G", "⇧⌘G", "⌘E", "⌘J", "⌥⌘D"].contains(key) { #expect(kept[key] == title, "\(title) takes macOS's \(key)") }
+            for viewKey in ["␣", "Space", "⌫", "⌦", "←", "→", "↑", "↓", "↩", "⇥", "⎋"] { #expect(!key.contains(viewKey), "\(title): \(key)") }
+        }
+        let commands = try Self.source("AppCommands.swift")
+        #expect(commands.contains("if Self.textIsEditing, let action = ReservedKeys.textAction(for: command.id) {\n                    Self.sendToText(action)"))
+        #expect(commands.contains(".disabled(isOff(command.id))") && commands.contains("if Self.textIsEditing, ReservedKeys.textAction(for: id) != nil { return true }"), "off while text is typed")
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {
