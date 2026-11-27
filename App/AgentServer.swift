@@ -291,7 +291,9 @@ enum AgentRouter {
             let panel = EditorSession.debugSavePanel, shown = panel != nil && EditorSession.debugSavePanelUp
             if r.method == "POST" {
                 let cancel = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any])?["cancel"] as? Bool ?? false
-                if cancel, shown { panel?.cancel(nil) }
+                if cancel, shown, let panel {
+                    if let window = EditorSession.debugSavePanelWindow { window.endSheet(panel, returnCode: .cancel) } else { panel.cancel(nil) }
+                }
                 return .json(["canceled": cancel && shown])
             }
             return .json(["shown": shown, "title": panel?.title as Any, "name": panel?.nameFieldStringValue as Any])

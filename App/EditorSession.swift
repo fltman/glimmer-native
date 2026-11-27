@@ -1442,6 +1442,9 @@ final class EditorSession {
     /// Whether that panel is up: from its presentation to its answer. Kept by the app, because the panel object of a
     /// sandboxed app is a stand-in whose isVisible stays false while the real panel shows (test run 20:27, 2026-11-26).
     static var debugSavePanelUp = false
+    /// The window it is a sheet on, if it is one: the stand-in's own cancel(_:) doesn't close the real panel (run
+    /// 22:57, 2026-11-26), the window ending its sheet with Cancel does.
+    static weak var debugSavePanelWindow: NSWindow?
     #endif
 
     func runExportPanel(_ panel: NSSavePanel, kind: String, ext: String, completion: @escaping @MainActor (URL) -> Void) {
@@ -1466,6 +1469,7 @@ final class EditorSession {
         #if DEBUG
         Self.debugSavePanel = panel
         Self.debugSavePanelUp = true
+        Self.debugSavePanelWindow = canvasWindow
         #endif
         if let window = canvasWindow { panel.beginSheetModal(for: window, completionHandler: done) } else { panel.begin(completionHandler: done) }
     }
