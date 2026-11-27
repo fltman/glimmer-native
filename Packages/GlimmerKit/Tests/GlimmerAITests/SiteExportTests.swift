@@ -19,13 +19,45 @@ import Testing
         return "?"
     }
 
-    /// No tracked file names a home folder (a user name in a path is private, and such a path
-    /// only works on one Mac). Use an environment variable or a path relative to the repository.
-    @Test func noTrackedFileContainsAHomePath() throws {
+    /// No file the commit holds names a home folder (a user name in a path is private, and such a path only works
+    /// on one Mac). Use an environment variable or a path relative to the repository. The gate runs this before its
+    /// own `git add -A`, so a new file is not tracked yet: untracked files that aren't ignored are read too, exactly
+    /// what `git add -A` adds (4b65297 got a home path in that way, 2026-11-27).
+    @Test func noFileOfTheCommitContainsAHomePath() throws {
+        let found = try Self.filesWithAHomePath(in: Self.repo)
+        #expect(found.isEmpty, "these files of the commit contain a home path: \(found)")
+    }
+
+    /// The check itself, on a throwaway repository: a home path in a new, untracked file is found, one in an ignored
+    /// file is not, and a clean repository has none.
+    @Test func theHomePathCheckSeesANewFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "glimmer-homepath-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func git(_ args: String...) throws {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+            p.arguments = ["-C", folder.path] + args
+            p.standardOutput = Pipe(); p.standardError = Pipe()
+            try p.run(); p.waitUntilExit()
+        }
+        try git("init", "-q")
+        try "ignored.txt\n".write(to: folder.appending(path: ".gitignore"), atomically: true, encoding: .utf8)
+        try "nothing here\n".write(to: folder.appending(path: "clean.txt"), atomically: true, encoding: .utf8)
+        #expect(try Self.filesWithAHomePath(in: folder).isEmpty)
+        let home = "/" + "Users" + "/someone/file.png"
+        try "a path: \(home)\n".write(to: folder.appending(path: "new.swift"), atomically: true, encoding: .utf8)
+        try "a path: \(home)\n".write(to: folder.appending(path: "ignored.txt"), atomically: true, encoding: .utf8)
+        #expect(try Self.filesWithAHomePath(in: folder) == ["new.swift"])
+    }
+
+    /// The files under `repo` that `git add -A` would commit and that contain a home path: tracked ones as they are
+    /// now and untracked ones that aren't ignored.
+    static func filesWithAHomePath(in repo: URL) throws -> [String] {
         let needle = "/" + "Users" + "/"
         let git = Process()
         git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        git.arguments = ["-C", Self.repo.path, "grep", "-l", "-I", "-F", needle]
+        git.arguments = ["-C", repo.path, "grep", "--untracked", "-l", "-I", "-F", needle]
         let out = Pipe()
         git.standardOutput = out
         git.standardError = Pipe()
@@ -34,7 +66,7 @@ import Testing
         git.waitUntilExit()
         // git grep exits 1 when nothing matches; anything else means it couldn't look.
         #expect(git.terminationStatus == 1 || git.terminationStatus == 0)
-        #expect(found.isEmpty, "these tracked files contain a home path: \(found)")
+        return found.split(separator: "\n").map(String.init)
     }
 
     @Test func agentGuideOnTheSiteMatchesTheApp() throws {
