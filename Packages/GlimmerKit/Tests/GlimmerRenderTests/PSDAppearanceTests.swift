@@ -214,9 +214,13 @@ struct PSDRealFiles {
                 // Each layer that came in as text or a smart object, measured alone against the file's pixels of it.
                 var (each, eachReport, kept) = try PSDImport.documentWithFilePixels(from: data)
                 if !kept.isEmpty {
-                    PSDAppearance.settleFilePixels(&each, report: &eachReport, filePixels: kept, context: try context(), threshold: 0) { $0 }
-                    let differing = eachReport.notes.filter { $0.kind == .textKeptAsInFile || $0.kind == .smartObjectKeptAsInFile }
-                    print("PSDREAL    alone: \(kept.count) layers, \(kept.count - differing.count) the same; " + differing.map { "“\($0.layer ?? "-")” \($0.detail ?? "")" }.joined(separator: ", "))
+                    var shares: [(String, Double)] = []
+                    PSDAppearance.settleFilePixels(&each, report: &eachReport, filePixels: kept, context: try context(), measured: { shares.append(($0, $1)) }) { $0 }
+                    let differing = shares.filter { $0.1 > 0 }
+                    print("PSDREAL    alone: \(kept.count) layers, \(shares.count - differing.count) the same; " + differing.map { "“\($0.0)” " + String(format: "%.1f %%", $0.1 * 100) }.joined(separator: ", "))
+                    if let d = PSDAppearance.difference(of: each, from: data, context: try context()) {
+                        print("PSDREAL    as the app opens it: " + String(format: "%.1f %% of the pixels visibly, %.1f of 255 on average", d.shareVisible * 100, d.mean))
+                    }
                 }
             } catch {
                 print("PSDREAL \(url.lastPathComponent) | REFUSED: \((error as? LocalizedError)?.errorDescription ?? "\(error)")")

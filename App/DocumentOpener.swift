@@ -250,7 +250,8 @@ final class DocumentOpener {
         var (state, report, filePixels) = try PSDImport.documentWithFilePixels(from: data)
         // Type layers are editable text; where Glimmer's text looks different, the file's pixels of it stay beside it, hidden.
         if let metal = MetalContext.shared {
-            PSDAppearance.settleFilePixels(&state, report: &report, filePixels: filePixels, context: metal) { String(localized: "\($0) (as in the file)") }
+            PSDAppearance.settleFilePixels(&state, report: &report, filePixels: filePixels, context: metal,
+                                           smartObjectAside: { String(localized: "\($0) (smart object, differs from the file)") }) { String(localized: "\($0) (as in the file)") }
         }
         guard let first = state.layers.first else { throw PSDFile.Problem("This Photoshop file has nothing in it that Glimmer can show.") }
         if !report.flattened, let metal = MetalContext.shared, let difference = PSDAppearance.difference(of: state, from: data, context: metal) {

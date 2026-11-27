@@ -28,12 +28,18 @@ public enum PSDAppearance {
     public static let textThreshold = 0.03
 
     /// Each layer that came in as editable text (2026-11-26) or as a smart object (2026-11-27), drawn alone by Glimmer
-    /// and compared with the file's own pixels of it. When a text's font is missing, or more than `textThreshold` of its
-    /// area differs visibly, the file's pixels are kept as a hidden layer right under it, named `asInFile(name)`, and
-    /// the report says so. The same threshold serves smart objects. Documents over `largestCompared` keep the file's
-    /// pixels for every such layer without comparing.
+    /// and compared with the file's own pixels of it (`measured` hears each share).
+    /// - Text: when its font is missing, or more than `threshold` of its area differs visibly, the file's pixels are
+    ///   kept as a hidden layer right under it, named `asInFile(name)`, and the report says so. Documents over
+    ///   `largestCompared` keep the file's pixels for every text layer without comparing.
+    /// - A smart object (the coordinator's decision, 2026-11-27): over the same threshold the file's pixels are the
+    ///   layer that shows, so the document opens looking as the file did, and Glimmer's smart object lies hidden under
+    ///   them, named `smartObjectAside(name)`, to be switched on. One note says how many. Within it, or in a document
+    ///   too large to compare, the smart object shows.
     public static func settleFilePixels(_ state: inout DocumentState, report: inout PSDImportReport, filePixels: [UUID: PSDImport.FilePixels],
-                                  context: MetalContext, threshold: Double = textThreshold, asInFile: (String) -> String) {
+                                  context: MetalContext, threshold: Double = textThreshold,
+                                  smartObjectAside: (String) -> String = { "\($0) (smart object, differs from the file)" },
+                                  measured: ((String, Double) -> Void)? = nil, asInFile: (String) -> String) {
         guard !filePixels.isEmpty else { return }
         let measurable = state.width * state.height <= largestCompared
         func visibleShare(_ text: Layer, _ pixels: TileGrid) -> Double? {
@@ -67,6 +73,7 @@ public enum PSDAppearance {
             }
             return difference(ca, cb).shareVisible
         }
+        var shownAsInFile = 0
         func settle(_ layers: inout [Layer]) {
             var i = 0
             while i < layers.count {
@@ -75,15 +82,29 @@ public enum PSDAppearance {
                     layers[i].content = .group(g)
                 } else if let file = filePixels[layers[i].id] {
                     let share = file.missingFont == nil ? visibleShare(layers[i], file.grid) : nil
-                    if file.missingFont != nil || share.map({ $0 > threshold }) ?? !measurable {
+                    if let share { measured?(layers[i].name, share) }
+                    if case .smart = layers[i].content {
+                        // Over the threshold the file's pixels show, and the smart object lies hidden under them.
+                        if let share, share > threshold {
+                            var shown = Layer(name: layers[i].name, isVisible: layers[i].isVisible, opacity: layers[i].opacity, blendMode: layers[i].blendMode,
+                                              isClipped: layers[i].isClipped, content: .raster(file.grid))
+                            shown.mask = layers[i].mask
+                            shown.vectorMask = layers[i].vectorMask
+                            shown.effects = layers[i].effects
+                            layers[i].name = smartObjectAside(layers[i].name)
+                            layers[i].isVisible = false
+                            layers.insert(shown, at: i + 1)   // above it: the list runs bottom to top
+                            i += 1
+                            shownAsInFile += 1
+                        }
+                    } else if file.missingFont != nil || share.map({ $0 > threshold }) ?? !measurable {
                         var kept = Layer(name: asInFile(layers[i].name), isVisible: false, opacity: layers[i].opacity, blendMode: layers[i].blendMode,
                                          isClipped: layers[i].isClipped, content: .raster(file.grid))
                         kept.mask = layers[i].mask
                         layers.insert(kept, at: i)   // under it: the list runs bottom to top
                         i += 1
                         let detail = share.map { String(format: "%.1f %%", $0 * 100) } ?? ""
-                        let kind: PSDImportReport.Kind = if case .smart = layers[i].content { .smartObjectKeptAsInFile } else { .textKeptAsInFile }
-                        report.notes.append(.init(kind, layer: layers[i].name, detail: detail))
+                        report.notes.append(.init(.textKeptAsInFile, layer: layers[i].name, detail: detail))
                     }
                 }
                 i += 1
@@ -91,6 +112,7 @@ public enum PSDAppearance {
         }
         var layers = state.layers   // settle reads `state` while it changes the list
         settle(&layers)
+        if shownAsInFile > 0 { report.notes.append(.init(.smartObjectsShownAsInFile, detail: "\(shownAsInFile)")) }
         state.layers = layers
         state.importReport = report
     }

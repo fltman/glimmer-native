@@ -15,7 +15,7 @@ public struct PSDImportReport: Sendable, Equatable, Codable {
         case textNotKept, textFontMissing, textKeptAsInFile
         case vectorMaskInverted
         case gradientStyleBecameLinear, gradientDrawnOtherwise
-        case smartObjectLinked, smartObjectNotOpened, smartObjectNotAllKept, smartObjectKeptAsInFile
+        case smartObjectLinked, smartObjectNotOpened, smartObjectNotAllKept, smartObjectsShownAsInFile
     }
 
     public struct Note: Sendable, Equatable, Codable {
@@ -73,7 +73,7 @@ extension PSDImportReport.Note {
         case .smartObjectLinked: "It is a smart object linked to a file outside the document. That file is not opened: the layer is the file's own pixels of it."
         case .smartObjectNotOpened: "It is a smart object whose placed file Glimmer doesn't open (not a PNG, JPEG, TIFF, HEIC or Photoshop picture, or too large): the layer is the file's own pixels of it."
         case .smartObjectNotAllKept: "It is a smart object you can transform now. Some of its settings (\(detail)) are not in Glimmer and were left out."
-        case .smartObjectKeptAsInFile: "It looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it."
+        case .smartObjectsShownAsInFile: "Smart objects that look different in Glimmer: \(detail). The file's own pixels of each are shown; the smart object lies hidden under them, and you can switch it on."
         case .adjustmentLeftOut: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out."
         case .fillLeftOut: "It was a \(detail) fill or shape layer. That kind is not read in this version, so it was left out."
         case .effectsNotRead: "Its layer effects (shadows, strokes, glows) were not read."

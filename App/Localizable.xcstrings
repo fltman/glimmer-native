@@ -27,6 +27,17 @@
         }
       }
     },
+    "%@ (smart object, differs from the file)": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (smart objekt, avviker från filen)"
+          }
+        }
+      }
+    },
     "%@ Shape Path": {
       "extractionState": "manual",
       "localizations": {
@@ -496,17 +507,6 @@
         }
       }
     },
-    "It looks different in Glimmer (%@ of the area), so the file's own pixels of it are kept as a hidden layer under it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Det ser annorlunda ut i Glimmer (%@ av ytan), så filens egna pixlar av det finns kvar som ett dolt lager under det."
-          }
-        }
-      }
-    },
     "It was a smart object and is now pixels: the file placed in it isn't in the document, or couldn't be read.": {
       "extractionState": "manual",
       "localizations": {
@@ -536,6 +536,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speglad"
+          }
+        }
+      }
+    },
+    "Smart objects that look different in Glimmer: %@. The file's own pixels of each are shown; the smart object lies hidden under them, and you can switch it on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smarta objekt som ser annorlunda ut i Glimmer: %@. Filens egna pixlar av vart och ett visas; det smarta objektet ligger dolt under dem, och du kan slå på det."
           }
         }
       }

@@ -1162,7 +1162,7 @@ stayed pixels. Photoshop writes a custom warp with an even mesh for a smart obje
 reported as a warp. Entries of version 8 are read (the specification lists 1 to 7).
 
 Measured on the seven sample files with smart objects (`PSDRealFiles` with GLIMMER_PSD_SAMPLES, each smart object
-drawn alone and compared with the file's own pixels of it, which the import keeps hidden under it above 3 %):
+drawn alone and compared with the file's own pixels of it):
 - 18 embedded smart objects. The same: 6 (among them C.psb, a single layer whose flattened picture has no
   transparency). Within 1 %: 2 (rotated; in perspective). Warped, drawn unwarped, said: 5 (16–98 %). A placed
   shape whose flattened picture has no transparency and is not a single plain layer: 1 (29.8 %). Not warped and
@@ -1174,6 +1174,11 @@ drawn alone and compared with the file's own pixels of it, which the import keep
   layers_smartobject-layer.psd match; smart-object-slice.psd 1.6 % (was 4.0 % with ImageIO reading the placed PSB);
   SmartObjects_smart_object_file_no_warp.psd 5.3 %, the warped one and effects Glimmer lacks.
 
-Open for the coordinator: where Glimmer's picture of a smart object differs by far (the warped ones, the 4 above),
-the file's pixels are kept hidden under it, so the document opens looking different from the file. The other way
-round (the file's pixels shown, Glimmer's smart object hidden) would open looking right.
+Where a smart object differs by more than 3 % (the same threshold as text), the file's pixels are the layer that
+shows and Glimmer's smart object lies hidden under it, "<name> (smart object, differs from the file)"; one note says
+how many (the coordinator's decision, 2026-11-27: the document opens looking as the file did). Within 3 %, and in
+documents too large to compare, the smart object shows. Text stays the other way round. Left for later, on its own:
+why the 4 unwarped ones above differ.
+- The same files as the app opens them, with that step: SmartObjects_smart_objects_transformed.psd 0.1 % of the
+  pixels visibly off (59.8 % with every smart object shown), smart-object-slice.psd 0.3 % (1.6 %),
+  SmartObjects_smart_object_file_no_warp.psd 4.8 % (5.3 %; the rest is effects Glimmer lacks), the other four 0.0 %.

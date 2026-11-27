@@ -49,7 +49,7 @@ extension PSDImportReport.Note {
         case .smartObjectLinked: String(localized: "It is a smart object linked to a file outside the document. That file is not opened: the layer is the file's own pixels of it.")
         case .smartObjectNotOpened: String(localized: "It is a smart object whose placed file Glimmer doesn't open (not a PNG, JPEG, TIFF, HEIC or Photoshop picture, or too large): the layer is the file's own pixels of it.")
         case .smartObjectNotAllKept: String(localized: "It is a smart object you can transform now. Some of its settings (\(detail)) are not in Glimmer and were left out.")
-        case .smartObjectKeptAsInFile: String(localized: "It looks different in Glimmer (\(detail) of the area), so the file's own pixels of it are kept as a hidden layer under it.")
+        case .smartObjectsShownAsInFile: String(localized: "Smart objects that look different in Glimmer: \(detail). The file's own pixels of each are shown; the smart object lies hidden under them, and you can switch it on.")
         case .adjustmentLeftOut: String(localized: "It was a \(detail) adjustment layer. That kind is not read in this version, so it was left out.")
         case .fillLeftOut: String(localized: "It was a fill or shape layer (\(detail)). That kind is not read in this version, so it was left out.")
         case .effectsNotRead: String(localized: "Its layer effects (shadows, strokes, glows) were not read.")

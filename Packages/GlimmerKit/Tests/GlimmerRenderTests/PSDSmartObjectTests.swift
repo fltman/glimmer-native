@@ -83,7 +83,7 @@ import Testing
 
     @Test func aLinkedFileIsNeverOpenedAndTheLayerStaysPixels() throws {
         for kind in ["liFE", "liFA"] {
-            let data = Self.file(entries: [W.linkedEntry(kind: kind, id: Self.placedID, path: "/Users/someone/placed.png")],
+            let data = Self.file(entries: [W.linkedEntry(kind: kind, id: Self.placedID, path: "/Volumes/Elsewhere/placed.png")],
                                  placed: W.placedLayer(placedID: Self.placedID, corners: Self.corners))
             let (layer, report, pixels) = try Self.imported(data)
             #expect(layer.content.kindName == "raster" && pixels.isEmpty, "\(kind)")
@@ -135,11 +135,14 @@ import Testing
         // Glimmer's own picture of it as the file's pixels: the same, nothing kept beside it.
         let ours = try Self.glimmersPixels(entries: entries, placed: placed)
         let (same, sameReport) = try settled(ours)
-        #expect(same.layers.map(\.name) == ["Placed"] && !sameReport.notes.contains { $0.kind == .smartObjectKeptAsInFile })
-        // Black where Glimmer draws red and blue: kept, hidden, under it.
+        #expect(same.layers.map(\.name) == ["Placed"] && !sameReport.notes.contains { $0.kind == .smartObjectsShownAsInFile })
+        if case .smart = same.layers[0].content {} else { Issue.record("the smart object shows") }
+        // Black where Glimmer draws red and blue: the file's pixels show, the smart object lies hidden under them.
         let (other, otherReport) = try settled(nil)
-        #expect(other.layers.map(\.name) == ["Placed (as in the file)", "Placed"] && !other.layers[0].isVisible)
-        #expect(otherReport.notes.contains { $0.kind == .smartObjectKeptAsInFile && $0.layer == "Placed" })
+        #expect(other.layers.map(\.name) == ["Placed (smart object, differs from the file)", "Placed"])
+        if case .smart = other.layers[0].content { #expect(!other.layers[0].isVisible) } else { Issue.record("the smart object is under") }
+        #expect(other.layers[1].isVisible && other.layers[1].content.kindName == "raster")
+        #expect(otherReport.notes.filter { $0.kind == .smartObjectsShownAsInFile }.map(\.detail) == ["1"])
     }
 
     /// Glimmer's picture of the imported smart object alone, as straight RGBA.
