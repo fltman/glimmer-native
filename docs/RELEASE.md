@@ -48,34 +48,34 @@ kill $(lsof -tiTCP:8765 -sTCP:LISTEN)
 
 Take `/tmp/gui-test.lock` before launching the test app (the update relaunches it), and release it afterwards.
 
-## Dry run for <VERSION> (2026-11-28)
+## Dry run for 0.4.0 (2026-11-28)
 
 The guide walked through without signing, notarizing, uploading or pushing anything (the coordinator, for Anders:
-"documents and checks only"). Published: 0.3.1 (appcast version 4); 112 commits since. Anders picks the number.
+"documents and checks only"). Published: 0.3.1 (appcast version 4); 112 commits since. Anders's answers the same day are in the table.
 
 | Step | Status | What was looked at |
 |---|---|---|
-| Version | väntar på Anders | 0.3.1 published; the next number is his. `release.sh <VERSION>` sets it. |
+| Version | klart | 0.4.0 (Anders, 2026-11-28). `release.sh 0.4.0` sets it. |
 | Scope | klart | Frozen 2026-11-28: only release preparation and fixes from here. |
 | Clean tree, everything committed | klart | Every commit through `commit-checked.sh`, which now also refuses a tree changed while it ran (e32411f). |
 | Tests | klart | The gate's package tests, the Debug build and the site build in strict mode, on every commit. |
 | Release build and its switches (`check-release-binary.sh`) | klart | `GLIMMER_COMMIT_RELEASE=1` on the release-preparation commit: the Release configuration builds unsigned, and PSD, RAW and Heal (all YES in `Config/Features.xcconfig`) are in the binary. |
 | Switches seen from outside (`check-release-outside.sh`) | saknas | Needs a running Release copy: in the last GUI round. |
 | Signing identity | klart | "Developer ID Application: Brattoo AB (V783A2L763)" is in the keychain (`security find-identity`). |
-| Xcode account (notarization) | väntar på Anders | Signed in under Xcode › Settings › Accounts with the Brattoo AB team. Not checked from here. |
-| notarytool profile `brattoo-notary` (the DMG) | väntar på Anders | Set up for 0.3.x; not queried from here (it would read the keychain). `release.sh` stops before building if it is missing. |
-| Sparkle key | väntar på Anders | Not read from here (keychain). On release day: `generate_keys -p` must print the key starting `68SC/iBt…`; never a new key. |
-| Update rehearsal with the bookmark entitlement (step 9) | saknas | `scripts/rehearse-update.sh` (old build to new, local appcast). Needs the GUI lock and installs a test app under `~/Applications`; to run only on the coordinator's or Anders's word. |
-| Release notes | klart (utkast) | `docs/RELEASE-NOTES-DRAFT.md`, English and Swedish, with <VERSION>. Becomes `docs/release-notes/<VERSION>.html` and `.sv.html` when the version is made. |
+| Xcode account (notarization) | klart | Signed in with the Brattoo AB team (Anders, 2026-11-28). |
+| notarytool profile `brattoo-notary` (the DMG) | klart | There (Anders, 2026-11-28); not queried from here. `release.sh` stops before building if it is missing. |
+| Sparkle key | saknas | The update rehearsal signs its appcast with it (the last GUI round). On release day `generate_keys -p` must print the key starting `68SC/iBt…`; never a new key. |
+| Update rehearsal with the bookmark entitlement (step 9) | saknas | `scripts/rehearse-update.sh` (0.3.1 to 0.4.0, local appcast), approved by Anders 2026-11-28 for the last GUI round. Installs a test app under `~/Applications`, removed afterwards. |
+| Release notes | klart (utkast) | `docs/RELEASE-NOTES-DRAFT.md`, English and Swedish, for 0.4.0. Becomes `docs/release-notes/0.4.0.html` and `.sv.html` before the release. |
 | Appcast | väntar på Anders | Written by `release.sh` from the notarized DMG. |
 | glimmer.brattoo.com | klart | `appcast.xml`, `Glimmer-0.3.1.html`, `releases/Glimmer-0.3.1.dmg` and the site answer 200 over HTTPS. |
 | The site and the manual | klart | Built in strict mode by the gate; the manual and FAQ say what is built since 0.3.1 (Photoshop text, effects, vector masks, gradient fills, adjustment layers and smart objects; the reserved keys; the agent's job wait, time limit and error order; troubleshooting for the last two). |
-| Legal check (fal's terms, the Photoshop specification, the patent points) | väntar på Anders | Recommended before release (steps 10 and 13); the release does not wait for it by his and the coordinator's decisions. |
-| Notarization, DMG, tag, push, GitHub release | väntar på Anders | `release.sh <VERSION> --publish`, only on his yes. |
+| Legal check (fal's terms, the Photoshop specification, the patent points) | klart (beslut) | Not before 0.4.0: Anders, 2026-11-28 ("släpp utan"). |
+| Notarization, DMG, tag, push, GitHub release | väntar på Anders | `release.sh 0.4.0 --publish`, only on his word ("släpp 0.4.0"). |
 
 ### Anders's own checks before release
 
-What only his hands or files can try (the detail is in his round's LÄS-MIG):
+What only his hands or files can try (the detail is in his round's LÄS-MIG). Anders, 2026-11-28: 0.4.0 is released with these still to do; they don't hold it.
 
 1. **The export panel's Cancel:** File › Export… › Photoshop File… › Save…, then Cancel. The tests can't press it.
 2. **His own Photoshop files:** one from another program (Affinity, Photopea, Pixelmator, GIMP), and ones Photoshop

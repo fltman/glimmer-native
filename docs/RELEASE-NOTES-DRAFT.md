@@ -1,8 +1,8 @@
-# Glimmer <VERSION>: release notes draft
+# Glimmer 0.4.0: release notes draft
 
-A draft for Anders, from the 112 commits since 0.3.1 (2026-11-19 to 2026-11-28). Anders picks the version; until
-then it is <VERSION>. No build and no appcast yet. When the version is made, the English part becomes
-`docs/release-notes/<VERSION>.html` and the Swedish part `docs/release-notes/<VERSION>.sv.html` (docs/RELEASE.md,
+A draft for Anders, from the 112 commits since 0.3.1 (2026-11-19 to 2026-11-28). The version is 0.4.0 (Anders,
+2026-11-28). No build and no appcast yet. When the version is made, the English part becomes
+`docs/release-notes/0.4.0.html` and the Swedish part `docs/release-notes/0.4.0.sv.html` (docs/RELEASE.md,
 step 6). Kept in plain words; the internal pattern numbers are left out. The scope is frozen (2026-11-28): only
 release preparation and fixes from here.
 
@@ -69,7 +69,7 @@ release preparation and fixes from here.
 - **Fill** without a selection stops at the edge of the canvas. It used to reach a little past it, so making the
   canvas bigger afterwards showed a stripe of the fill. A fill of the whole layer also takes almost no memory.
 
-## Photoshop files (waits on Anders's test round)
+## Photoshop files
 
 Glimmer reads more of a Photoshop file as something you can go on editing. Every part it leaves out is named in the
 Import Report, which also says how close Glimmer's picture is to the one saved in the file.
@@ -90,7 +90,7 @@ Import Report, which also says how close Glimmer's picture is to the one saved i
   file's own pixels show and the smart object lies hidden under them, to switch on when you want it. Smart objects
   linked to a file outside stay pixels, and the files they link to are never opened, looked for or followed.
 
-## RAW (waits on Anders's test round)
+## RAW
 
 - The small window shown while a RAW file is developed has a **Stop** button (or Esc), and then nothing opens. If you
   open another RAW file at once, it waits until the stopped one has finished, so two large files are never developed
@@ -135,7 +135,7 @@ Import Report, which also says how close Glimmer's picture is to the one saved i
 
 ## På svenska
 
-Glimmer <VERSION>, från de 112 ändringarna sedan 0.3.1.
+Glimmer 0.4.0, från de 112 ändringarna sedan 0.3.1.
 
 ### Betalt frågar alltid först
 
@@ -178,7 +178,7 @@ Glimmer <VERSION>, från de 112 ändringarna sedan 0.3.1.
   minne där de inte visar något.
 - **Fyllning** utan markering slutar vid bildytans kant.
 
-### Photoshop-filer (väntar på Anders provrunda)
+### Photoshop-filer
 
 Glimmer läser mer av en Photoshop-fil som något du kan fortsätta redigera. Det som inte kommer med står i
 importprotokollet, som också säger hur nära Glimmers bild ligger filens egen.
@@ -195,7 +195,7 @@ importprotokollet, som också säger hur nära Glimmers bild ligger filens egen.
   objektet ligger dolt under. Smarta objekt som är länkade till en fil utanför förblir pixlar, och filen de pekar på
   öppnas aldrig.
 
-### RAW (väntar på Anders provrunda)
+### RAW
 
 - Fönstret som visas medan en RAW-fil framkallas har en **Stoppa**-knapp (eller Esc). Öppnar du en ny RAW-fil direkt
   väntar den in den stoppade, så två stora filer framkallas aldrig samtidigt.
