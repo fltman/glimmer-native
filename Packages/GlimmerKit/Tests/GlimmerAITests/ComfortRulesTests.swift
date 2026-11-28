@@ -771,6 +771,16 @@ import Testing
         #expect(try run("/bin/zsh", check, "end", "logs") == 1, "a new file")
     }
 
+    /// Keys are kept under the copy's own identity: Glimmer and its Debug build keep their items, and a copy under
+    /// another identity (guest, offline, the update rehearsal) never asks for Glimmer's keychain at launch, which
+    /// held the Release copies before their agent server (round of 2026-11-28).
+    @Test func keysAreKeptUnderTheCopysOwnIdentity() throws {
+        let providers = try String(contentsOf: SiteExportTests.repo.appending(path: "Packages/GlimmerKit/Sources/GlimmerAI/Providers.swift"), encoding: .utf8)
+        #expect(providers.contains("KeychainSecretStore(service: keychainService, account: $0)"))
+        #expect(!providers.contains("KeychainSecretStore(service: AppIdentity.glimmerBundleID"))
+        #expect(providers.contains("public static var keychainService: String { AppIdentity.ownBundleID }"))
+    }
+
     /// Tests run in a guest or offline copy, never with the Debug build's own id: its container is the one a person
     /// trying the Debug build uses, and test-linked-restart emptied it on every run from 2026-11-16 to 2026-11-26.
     @Test func testsNeverUseTheDebugBuildsOwnContainer() throws {

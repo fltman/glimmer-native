@@ -254,8 +254,15 @@ public struct ProviderKeys: Sendable {
             return ProviderKeys { MemorySecretStore(secrets: memory, account: $0) }
         }
         #endif
-        return ProviderKeys { KeychainSecretStore(service: AppIdentity.glimmerBundleID, account: $0) }
+        return ProviderKeys { KeychainSecretStore(service: keychainService, account: $0) }
     }()
+
+    /// The keychain service keys are kept under: this copy's own bundle id. Glimmer and its Debug build are themselves
+    /// and keep their items; a copy under another identity (a guest, the offline copy, the update rehearsal) has its
+    /// own and never asks for Glimmer's. Under the shared "com.brattoo.glimmer" a Release copy signed otherwise made
+    /// macOS ask for the keychain at launch, and it waited there, before its agent server (the last round of
+    /// 2026-11-28: the Release copies "didn't start their agent server").
+    public static var keychainService: String { AppIdentity.ownBundleID }
 
     public func store(for slug: String) -> any SecretStore { store(slug) }
 
