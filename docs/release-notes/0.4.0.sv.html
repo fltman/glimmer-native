@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><title>Glimmer 0.4.0</title>
+<style>body{font:13px -apple-system,sans-serif;margin:12px;color:#222}h2{font-size:14px;margin:12px 0 4px}ul{margin:0 0 8px;padding-left:18px}li{margin:2px 0}p{margin:4px 0}@media(prefers-color-scheme:dark){body{color:#ddd}}</style>
+</head><body>
+<h2>Betalt frågar alltid först</h2>
+<ul>
+<li>Varje betalt bildjobb, och varje plan från assistenten med ett betalt steg, frågar innan något skickas, varje gång. Return startar aldrig något som kostar pengar eller raderar något, och Esc avbryter.</li>
+<li>Ett betalt resultat går inte förlorat medan fönstret är öppet. <b>Add Again</b> lägger tillbaka det utan ny kostnad, också efter Ångra. När du stänger ett fönster och ett betalt resultat inte finns i bilden längre säger Glimmer det och erbjuder att lägga till det som ett dolt lager eller spara det som PNG.</li>
+</ul>
+<h2>Stopp stoppar</h2>
+<ul>
+<li>Stoppa i Activity stoppar själva arbetet, inte bara väntan. Ett långt lokalt jobb, som Laga markering eller en batch, fortsätter inte i bakgrunden efter Stoppa. Ett jobb som assistenten startat i Jämmer stoppas där också.</li>
+</ul>
+<h2>Mer Mac-känsla</h2>
+<ul>
+<li>Ångra säger exakt vad som ångras. Ett reglagedrag, en knuff med pilarna eller ett färgdrag är ett steg.</li>
+<li>Kontextmenyer på bilden, lagren, banorna, kanalerna och historiken, med samma kommandon som menyraden. Menyn på bilden gäller lagret under pekaren och har <b>Paste Here</b>.</li>
+<li>Pekaren och handtagen visar vad ett tryck gör, och handtagen går att nå vid fönsterkanten. Medan du drar visas storlek, förskjutning, vinkel och läge.</li>
+<li><b>macOS egna tangenter:</b> medan du skriver i ett textfält eller ett textlager gör ⌘G, ⇧⌘G, ⌘E och ⌘J det de gör i text överallt på Macen (sök nästa, sök föregående, använd markeringen för sökning, hoppa till markeringen). Annars är de lagerkommandona som Photoshop-vana känner igen.</li>
+<li>Tangenter: ⌫ raderar ett lager eller en bana, Return byter namn, och ⌘C och ⌘V fungerar i listorna. Siffertangenterna sätter opacitet: 5 ger 50 %, 4 och sedan 5 ger 45 %. ⌥-klick på ett öga visar bara det lagret.</li>
+<li>Sifferfält verkar medan du skriver, och pilarna stegar dem. Dubbelklick eller ⌥-klick på ett reglage återställer det.</li>
+<li>Ett avstängt kommando säger varför, i menyerna och i ⌘K. ⌘K förlåter stavfel och saknade accenter.</li>
+<li>Esc avbryter ett pågående drag och släpper i ett fält bara det du skrev. Return i ett fält verkställer aldrig en omformning; Return på bilden gör det.</li>
+<li>Ett litet fönster klipper aldrig bort verktyg eller knappar. Myrorna rör sig lugnare och står stilla med Minska rörelse.</li>
+</ul>
+<h2>Stora dokument</h2>
+<ul>
+<li>Mönsterfyllning, Rasterize Layer och sammanslagningar tar mindre minne. Autosparning och Navigator gör sin bild i liten storlek. Auto Color, Auto Enhance, Smart-panelen och Straighten tittar på en liten kopia av bilden.</li>
+<li>När datorn har ont om minne lämnar Glimmer tillbaka det som går att bygga upp igen. Inget du gjort försvinner, och Ångra finns kvar. Alla fönster delar på en gräns för det de sparar utanför det som syns, och lagerstilar håller inget minne där de inte visar något.</li>
+<li><b>Fyllning</b> utan markering slutar vid bildytans kant.</li>
+</ul>
+<h2>Photoshop-filer</h2>
+<p>Glimmer läser mer av en Photoshop-fil som något du kan fortsätta redigera. Det som inte kommer med står i importprotokollet, som också säger hur nära Glimmers bild ligger filens egen.</p>
+<ul>
+<li><b>Lagereffekter</b> (skuggor, yttre glöd, kontur och färgöverlägg) blir Glimmers egna lagerstilar, som går att ändra.</li>
+<li><b>Text</b> blir text som går att skriva i, med typsnitt, storlek, färg och justering. Ser den tydligt annorlunda ut, eller saknas typsnittet, finns filens egen bild av texten kvar som ett dolt lager under.</li>
+<li><b>Vektormasker</b> på pixellager blir banor som går att ändra.</li>
+<li><b>Övertoningsfyllningar</b> blir Glimmers övertoningslager.</li>
+<li><b>Posterize, Threshold och Exposure</b> blir Glimmers egna justeringslager. Glimmers Posterize delar nu upp nivåerna som Photoshop gör.</li>
+<li><b>Smarta objekt</b> med en bild inuti filen blir smarta objekt som går att omforma igen, placerade som de var, också i perspektiv. Ser ett tydligt annorlunda ut (till exempel ett förvrängt), visas filens egna pixlar och det smarta objektet ligger dolt under. Smarta objekt som är länkade till en fil utanför förblir pixlar, och filen de pekar på öppnas aldrig.</li>
+</ul>
+<h2>RAW</h2>
+<ul>
+<li>Fönstret som visas medan en RAW-fil framkallas har en <b>Stoppa</b>-knapp (eller Esc). Öppnar du en ny RAW-fil direkt väntar den in den stoppade, så två stora filer framkallas aldrig samtidigt.</li>
+</ul>
+<h2>Tillgänglighet och svenska</h2>
+<ul>
+<li>Alla sifferfält har namn för VoiceOver, också Opacity i lagerpanelen.</li>
+<li>Edit-menyn läser som Apples svenska: "Ångra nytt lager", och allt i fönstret finns på svenska.</li>
+</ul>
+<h2>Syskonen</h2>
+<ul>
+<li>Glimmer fungerar med <b>Drömmer</b>: Drömmer kan ge Glimmer en bild att redigera och få tillbaka den när du trycker ⌘S.</li>
+</ul>
+<h2>För agenter</h2>
+<ul>
+<li>En agent når allt som menyerna och panelerna gör, utom att måla med pensel, med nya steg för markering, text, fyllningar och former, banor, effekter på datorn och fyra betalda AI-verktyg (som kräver <code>allowPaid</code>).</li>
+<li>Ett steg är klart först när dess arbete finns i dokumentet. En förfrågan som tar längre än 50 sekunder svarar 202 med jobbet, som fortfarande körs, i stället för att hänga.</li>
+<li>En förfrågan nekas i samma ordning i alla seriens appar: fel i själva förfrågan, sedan dokumentet, sedan det som saknas, sedan priset. Varje tal har sitt intervall i schemat.</li>
+</ul>
+</body></html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Glimmer 0.4.0</title>
+<style>body{font:13px -apple-system,sans-serif;margin:12px;color:#222}h2{font-size:14px;margin:12px 0 4px}ul{margin:0 0 8px;padding-left:18px}li{margin:2px 0}p{margin:4px 0}@media(prefers-color-scheme:dark){body{color:#ddd}}</style>
+</head><body>
+<h2>Paid AI always asks first</h2>
+<ul>
+<li>Every paid picture job, and every Assistant plan with a paid step, asks before anything is sent, every time. Return never starts something that costs money or deletes something; Esc cancels, also in Swedish.</li>
+<li>A paid result is never lost while the window is open. <b>Add Again</b> puts it back without paying again, also after Undo. When you close a window (or quit) and a paid result isn't in the image any more, Glimmer says so and offers to add it as a hidden layer or save it as a PNG file.</li>
+</ul>
+<h2>Stop stops</h2>
+<ul>
+<li>Stop in Activity stops the work itself, not only the wait. A long local job such as Heal Selection or a batch no longer runs on in the background after Stop.</li>
+<li>Stopping a job that Glimmer's Assistant started in Jämmer stops it in Jämmer too.</li>
+</ul>
+<h2>It feels more like a Mac app</h2>
+<ul>
+<li><b>Undo</b> names exactly what it undoes. A slider drag, a nudge with the arrow keys or a colour drag is one step. A result that lands while you drag no longer mixes into your drag.</li>
+<li><b>Context menus</b> on the canvas, on layers, paths, channels and history, with the same commands as the menu bar. The canvas menu acts on the layer under the pointer and has <b>Paste Here</b>.</li>
+<li><b>The pointer and handles</b> show what a press will do. Handles light up under the pointer and stay reachable at the window's edge and beside the floating panels. While you drag, size, offset, angle and position are shown.</li>
+<li><b>macOS's own keys stay macOS's:</b> while you type in a text field or a text layer, ⌘G, ⇧⌘G, ⌘E and ⌘J do what they do in text everywhere on the Mac (Find Next, Find Previous, Use Selection for Find, Jump to Selection). Elsewhere they keep the layer commands Photoshop users know: New Layer via Copy, Group, Ungroup and Merge Down.</li>
+<li><b>Keyboard:</b> ⌫ deletes a layer or a path. Return renames in the Layers and Paths lists, and ⌘C and ⌘V work there too. A path can be copied into another document. The digit keys set opacity: 5 gives 50 %, 4 then 5 gives 45 %. ⌥-click on an eye shows only that layer. With keyboard navigation on, the canvas shows a focus ring.</li>
+<li><b>Number fields</b> take effect as you type, and the arrow keys step them (with ⇧ in larger steps). Double-click or ⌥-click a slider to reset it.</li>
+<li><b>A disabled command says why</b>, in the menus and in ⌘K. ⌘K forgives a typo and missing accents.</li>
+<li><b>Esc and Return:</b> Esc cancels a drag in progress, and in a field it only drops what you typed. Return in a field never applies a transform or crop; Return on the canvas does.</li>
+<li><b>Small things:</b> dragging near the edge scrolls the view. A snap gives a small tap on a Force Touch trackpad and shows its line. Dropped images land where you drop them, and several dropped images are one step. Exports are named after the document, and a name can't hide the file or break it. Batch Process remembers its settings and says which files it can't read. A deleted brush preset, swatch or action can be brought back from the notice that appears. A prompt you typed survives switching panels.</li>
+<li><b>Small windows:</b> a window can't be made so small that tools or buttons are cut off. The tool palette scrolls, the buttons at the top fall back to icons, and the options bar and the command bar stay clear of the side panel.</li>
+<li><b>View</b> has a menu item for each panel. <b>Edit</b> has Reselect, Swap Colors and Default Colors.</li>
+<li><b>Motion:</b> the marching ants move more calmly, never blinking more than three times a second. With Reduce Motion on they stand still, and notices fade instead of sliding in.</li>
+</ul>
+<h2>Large documents</h2>
+<ul>
+<li>Pattern Fill, Rasterize Layer, Merge Group and the merges need less memory: they no longer keep a second copy of the whole layer while they work.</li>
+<li>Autosaving a large document no longer builds a full-size picture for its Finder preview, and neither does the Navigator.</li>
+<li>Auto Color, Auto Enhance, the Smart panel and Straighten Document look at a small copy of the picture, so Auto Enhance from the menu and the Smart panel's suggestion agree. On very fine detail the result can differ slightly from before.</li>
+<li>When macOS says memory is short, Glimmer gives back what it can rebuild, such as parts of the picture out of view. Nothing you made is lost, and undo stays. Autosave also keeps less in memory: at most a thirty-second of the Mac's memory per document, and nothing while memory is short.</li>
+<li>Open windows share one limit on the parts of the picture they keep out of view, so panning across a large document no longer fills the memory.</li>
+<li>Layer styles (shadows, glows, strokes) keep no memory for the parts of the layer where they show nothing. In a large test document that was two thirds of what the styles kept.</li>
+<li><b>Fill</b> without a selection stops at the edge of the canvas. It used to reach a little past it, so making the canvas bigger afterwards showed a stripe of the fill. A fill of the whole layer also takes almost no memory.</li>
+</ul>
+<h2>Photoshop files</h2>
+<p>Glimmer reads more of a Photoshop file as something you can go on editing. Every part it leaves out is named in the Import Report, which also says how close Glimmer's picture is to the one saved in the file.</p>
+<ul>
+<li><b>Layer effects</b> in a Photoshop file come in as Glimmer's own layer styles, which you can edit: drop and inner shadows, outer glows, strokes and color overlays. Glimmer draws them its own way, so they can look slightly different; the Import Report says how close the picture is. Bevel and emboss, satin, inner glow, and gradient and pattern overlays are left out, and the report names them.</li>
+<li><b>Text</b> in a Photoshop file comes in as text you can edit, with its fonts, sizes, colors and alignment. Where it looks clearly different in Glimmer, or its font isn't on your Mac, the file's own picture of it is kept as a hidden layer under it.</li>
+<li><b>Vector masks</b> on layers of pixels come in as paths you can edit.</li>
+<li><b>Gradient fills</b> come in as gradient fill layers you can edit.</li>
+<li><b>Posterize, Threshold and Exposure</b> adjustment layers come in as Glimmer's own. Glimmer's Posterize now splits the levels as Photoshop does.</li>
+<li><b>Smart objects</b> with a picture placed inside the file come in as smart objects you can transform again, placed as they were, perspective included. Where Glimmer's picture of one differs clearly (a warped one, for example), the file's own pixels show and the smart object lies hidden under them, to switch on when you want it. Smart objects linked to a file outside stay pixels, and the files they link to are never opened, looked for or followed.</li>
+</ul>
+<h2>RAW</h2>
+<ul>
+<li>The small window shown while a RAW file is developed has a <b>Stop</b> button (or Esc), and then nothing opens. If you open another RAW file at once, it waits until the stopped one has finished, so two large files are never developed at the same time.</li>
+</ul>
+<h2>Accessibility</h2>
+<ul>
+<li>Every number field has a name for VoiceOver, the Layers panel's Opacity included.</li>
+</ul>
+<h2>Swedish</h2>
+<ul>
+<li>The Edit menu reads like Apple's Swedish: "Ångra nytt lager", not "Ångra Nytt lager".</li>
+<li>Everything in the window has Swedish, including palette categories and plurals.</li>
+</ul>
+<h2>Sibling apps</h2>
+<ul>
+<li>Glimmer works with <b>Drömmer</b>, the series' presentation app. Drömmer can hand Glimmer a picture to edit and get it back when you press ⌘S. Glimmer's Assistant can use Drömmer's operations while Drömmer is open.</li>
+</ul>
+<h2>For agents</h2>
+<ul>
+<li>An agent can now do whatever the menus and panels do, except painting with a brush. New steps:</li>
+<li>selection: <code>expand_selection</code>, <code>contract_selection</code>, <code>load_channel</code>, <code>clear_selection</code>;</li>
+<li>colours and text: <code>set_background</code>, <code>update_adjustment</code>, <code>set_text</code>, <code>read_text</code>;</li>
+<li>fills and shapes: <code>fill_pattern</code>, <code>add_fill_layer</code>, <code>add_shape</code>;</li>
+<li>paths: <code>add_path</code>, <code>fill_path</code>, <code>stroke_path</code>, <code>path_to_selection</code>, <code>rename_path</code>, <code>delete_path</code>, <code>type_on_path</code>;</li>
+<li>on-device effects: <code>match_color</code>, <code>lens_blur</code>;</li>
+<li>paid, each needing <code>allowPaid</code>: <code>expand_canvas</code>, <code>relight</code>, <code>remove_reflections</code> and <code>harmonize</code>.</li>
+<li>Export also writes a web project (<code>"format": "aips"</code>).</li>
+<li><code>GET /documents/{id}</code> now also gives an adjustment layer's settings, a fill layer's kind and the document's paths.</li>
+<li>Every number a step takes has its range in the operation's schema (<code>minimum</code>, <code>maximum</code>).</li>
+<li>A layer's <code>bounds</code> are the same in every answer (GET document, <code>add_image</code>, <code>add_text</code>, <code>transform_layer</code>), and <code>overflowsCanvas: true</code> says when they reach past the canvas. A masked layer's bounds used to differ between them.</li>
+<li>A step ends only once its work is in the document, so the next step sees it (a filter or an AI job used to still be running). A request that takes longer than 50 seconds answers 202 with its job, still running, instead of an answer that hangs; one that has ended answers with its results.</li>
+<li>A request is refused in a fixed order, the same in all the series' apps: what is wrong with the request itself (unknown names, values outside their range), then the document, then what is missing (a model not installed, a selection a paid step needs), then the price (402). A value can be put right without installing or paying first.</li>
+</ul>
+</body></html>

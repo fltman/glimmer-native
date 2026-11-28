@@ -66,12 +66,31 @@ The guide walked through without signing, notarizing, uploading or pushing anyth
 | notarytool profile `brattoo-notary` (the DMG) | klart | There (Anders, 2026-11-28); not queried from here. `release.sh` stops before building if it is missing. |
 | Sparkle key | saknas | The update rehearsal signs its appcast with it (the last GUI round). On release day `generate_keys -p` must print the key starting `68SC/iBt…`; never a new key. |
 | Update rehearsal with the bookmark entitlement (step 9) | saknas | `scripts/rehearse-update.sh` (0.3.1 to 0.4.0, local appcast), approved by Anders 2026-11-28 for the last GUI round. Installs a test app under `~/Applications`, removed afterwards. |
-| Release notes | klart (utkast) | `docs/RELEASE-NOTES-DRAFT.md`, English and Swedish, for 0.4.0. Becomes `docs/release-notes/0.4.0.html` and `.sv.html` before the release. |
+| Release notes | klart | `docs/release-notes/0.4.0.html` and `0.4.0.sv.html`, made from `docs/RELEASE-NOTES-DRAFT.md`; `release.sh` puts them beside the appcast. |
 | Appcast | väntar på Anders | Written by `release.sh` from the notarized DMG. |
 | glimmer.brattoo.com | klart | `appcast.xml`, `Glimmer-0.3.1.html`, `releases/Glimmer-0.3.1.dmg` and the site answer 200 over HTTPS. |
 | The site and the manual | klart | Built in strict mode by the gate; the manual and FAQ say what is built since 0.3.1 (Photoshop text, effects, vector masks, gradient fills, adjustment layers and smart objects; the reserved keys; the agent's job wait, time limit and error order; troubleshooting for the last two). |
 | Legal check (fal's terms, the Photoshop specification, the patent points) | klart (beslut) | Not before 0.4.0: Anders, 2026-11-28 ("släpp utan"). |
-| Notarization, DMG, tag, push, GitHub release | väntar på Anders | `release.sh 0.4.0 --publish`, only on his word ("släpp 0.4.0"). |
+| Build, sign, notarize, DMG, appcast | väntar på Anders | On his word ("släpp 0.4.0"), in the mode that publishes nothing (below). |
+| Upload to glimmer.brattoo.com | väntar på Anders | The coordinator, with the-apps `tools/publish-site.sh`, on his word in its window. |
+| Commit of the version, tag, push, GitHub release | väntar på Anders | On his word; before the push every commit in `origin/main..HEAD` is searched for home paths, `/Volumes` and keys, and the result reported (the-apps COMFORT.md 9f7c520). |
+
+### Release day for 0.4.0, as agreed (the coordinator, 2026-11-28)
+
+`--publish` commits, tags, pushes and creates the GitHub release itself; for 0.4.0 those steps are split off. On
+Anders's "släpp 0.4.0":
+
+```sh
+DOWNLOAD_PREFIX=https://glimmer.brattoo.com/releases/ scripts/release.sh 0.4.0
+```
+
+No flag: the real feed (`https://glimmer.brattoo.com/appcast.xml`, checked in the built app), the tests, the version
+set in project.yml, archive, Developer ID, notarization of the app and the DMG, stapling, the appcast (the DMG's link
+under `releases/`, as 0.3.1's), and Gatekeeper's checks. It commits, tags, pushes and uploads nothing.
+(`--notarize-only` is not this: it builds for the local rehearsal feed.) Then the publishing folder
+(`build/release/updates/`: the DMG, `appcast.xml`, `Glimmer-0.4.0.html` and `.sv.html`) goes to the coordinator with
+each file's sha256, and the coordinator uploads it. The version's change to project.yml, site/agents.md and
+site/app.json is committed through the gate; tag, push and the GitHub release follow on Anders's word.
 
 ### Anders's own checks before release
 
