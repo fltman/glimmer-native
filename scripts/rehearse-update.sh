@@ -13,6 +13,9 @@
 # Both copies get an identity of their own, com.brattoo.glimmer.rehearsal (Anders, 2026-11-28), so the rehearsal
 # shares no folder, settings or keychain item with an installed Glimmer. Sparkle's installer services are reached by
 # names made from that identity (<id>-spks, <id>-spki), so the entitlements are changed to match before signing.
+# But Sparkle itself starts only under com.brattoo.glimmer (Updater.mayUpdate, held by check-fetching.sh): under this
+# identity the copy launches and can't check for updates (found 2026-11-28; that rehearsal was skipped on Anders's word,
+# the entitlements of 0.3.1 and 0.4.0 being the same). A rehearsal of the update itself needs Glimmer's own identity.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OLD="$1/Glimmer.app"; NEW="$2/Glimmer.app"

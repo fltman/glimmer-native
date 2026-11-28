@@ -1216,3 +1216,25 @@ pixels at the level itself; other luminance weights changed nothing); exposure 1
 reason: Brightness/Contrast (Photoshop's present one, 'CgEd', is not Glimmer's formula; its legacy mode not met in a
 file) and Hue/Saturation (Photoshop's has six color ranges besides the master; the sample uses them, and a master-only
 reading has no file to be checked against).
+
+## Two keychain prompts on Anders's screen, 2026-11-28 at 06:31 and 06:38 (what happened)
+
+In the last GUI round before 0.4.0, two test copies launched as Release builds: the offline Release copy for
+`check-release-outside.sh` (06:31) and the update rehearsal's 0.3.1 copy under its own identity (06:38). A Release
+build kept its keys under the service `com.brattoo.glimmer` whatever its own bundle id, and at launch it read that
+item (the cleanup of a leftover OpenRouter item). The copies are signed otherwise than the Glimmer that saved the
+item, so macOS asked for the keychain, on Anders's screen, and the copy waited on the question before starting its
+agent server. Nothing answered it; `test-app.sh` stopped each copy by its recorded pid after its wait, and the
+question went with it. `-ai.noKeychain`, which every test copy is started with, works in Debug builds only.
+
+Fixed in baeb2e5: keys are kept under the copy's own bundle id (`ProviderKeys.keychainService`), so Glimmer and its
+Debug build keep their items and a copy under another identity (a guest, `com.brattoo.glimmer.offline.release`,
+`com.brattoo.glimmer.rehearsal`) has its own and never reads Glimmer's. `SecretStore` is the only place that reads the
+keychain. The rule from it (the coordinator): if a keychain question shows on Anders's screen during a run, the run
+stops at once, the copy is stopped by its pid, nothing answers the question, and it is reported.
+
+The same morning, after baeb2e5 (07:03–07:17): the offline Release copy launched with no keychain question and
+`check-release-outside.sh` passed (HEAL, PSD and RAW where the switches say; no debug route in the release). The update
+rehearsal's 0.3.1 copy, under its own identity, launched with no question and its agent server answered, but Sparkle
+never started: it starts only under com.brattoo.glimmer (`Updater.mayUpdate`). Anders skipped the rehearsal: 0.3.1 and
+0.4.0 carry the same entitlements, and the bookmark entitlement it was for is already with users in 0.3.1.

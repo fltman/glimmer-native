@@ -60,12 +60,12 @@ The guide walked through without signing, notarizing, uploading or pushing anyth
 | Clean tree, everything committed | klart | Every commit through `commit-checked.sh`, which now also refuses a tree changed while it ran (e32411f). |
 | Tests | klart | The gate's package tests, the Debug build and the site build in strict mode, on every commit. |
 | Release build and its switches (`check-release-binary.sh`) | klart | `GLIMMER_COMMIT_RELEASE=1` on the release-preparation commit: the Release configuration builds unsigned, and PSD, RAW and Heal (all YES in `Config/Features.xcconfig`) are in the binary. |
-| Switches seen from outside (`check-release-outside.sh`) | saknas | Needs a running Release copy: in the last GUI round. |
+| Switches seen from outside (`check-release-outside.sh`) | klart | A running Release copy (07:03, 2026-11-28, after baeb2e5): HEAL, PSD and RAW where the switches say, no debug route. |
 | Signing identity | klart | "Developer ID Application: Brattoo AB (V783A2L763)" is in the keychain (`security find-identity`). |
 | Xcode account (notarization) | klart | Signed in with the Brattoo AB team (Anders, 2026-11-28). |
 | notarytool profile `brattoo-notary` (the DMG) | klart | There (Anders, 2026-11-28); not queried from here. `release.sh` stops before building if it is missing. |
-| Sparkle key | saknas | The update rehearsal signs its appcast with it (the last GUI round). On release day `generate_keys -p` must print the key starting `68SC/iBt…`; never a new key. |
-| Update rehearsal with the bookmark entitlement (step 9) | saknas | `scripts/rehearse-update.sh` (0.3.1 to 0.4.0, local appcast), approved by Anders 2026-11-28 for the last GUI round. Installs a test app under `~/Applications`, removed afterwards. |
+| Sparkle key | klart | In the keychain: the rehearsal builds read its public key and signed a local appcast with it (2026-11-28). On release day `release.sh` stops if it is missing; never a new key. |
+| Update rehearsal with the bookmark entitlement (step 9) | klart (beslut) | Skipped on Anders's word (2026-11-28): 0.3.1 and 0.4.0 carry exactly the same entitlements, and 0.3.1, already with users, has the bookmark one, so the change step 9 was about is behind us. Tried and why it can't run: under an identity of its own (his choice, so his Glimmer is untouched) the copy never starts Sparkle (`Updater.mayUpdate`: com.brattoo.glimmer only, held by `check-fetching.sh`); it launched and its agent server answered, with no keychain question. |
 | Release notes | klart | `docs/release-notes/0.4.0.html` and `0.4.0.sv.html`, made from `docs/RELEASE-NOTES-DRAFT.md`; `release.sh` puts them beside the appcast. |
 | Appcast | väntar på Anders | Written by `release.sh` from the notarized DMG. |
 | glimmer.brattoo.com | klart | `appcast.xml`, `Glimmer-0.3.1.html`, `releases/Glimmer-0.3.1.dmg` and the site answer 200 over HTTPS. |
