@@ -724,7 +724,8 @@ import Testing
     /// by the time it is made, and then it is the answer in place, never 202 "done" (run 23:33, 2026-11-27).
     @Test func aLateAnswerNeverSays202Done() throws {
         let server = try Self.source("AgentServer.swift")
-        #expect(server.contains("if atOnce || (!finishedInTime && outcome.results == nil) {"))
+        #expect(server.contains("if StepAnswer.choose(atOnce: atOnce, finishedInTime: finishedInTime, hasResults: outcome.results != nil) == .running {"))
+        #expect(server.contains("await StepAnswer.finishes(job.task, within: syncStepLimit)"), "the package's tested rule, not a copy (StepAnswerTests)")
     }
 
     /// The gate commits only the tree its checks saw (the-apps COMFORT.md, from Jämmer, 4f051b7): commit-checked.sh

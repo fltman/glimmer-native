@@ -1024,10 +1024,10 @@ enum AgentRouter {
         }
         let atOnce = obj["async"] as? Bool == true || steps.contains(where: { AgentAPI.paidOps.contains($0.op) })
         // Awaited on its own line: the right side of || is an autoclosure, which can't await.
-        let finishedInTime = atOnce ? false : await Self.finishes(job.task, within: syncStepLimit)
+        let finishedInTime = atOnce ? false : await StepAnswer.finishes(job.task, within: syncStepLimit)
         // Steps that work on the main thread keep the answer itself waiting: past the limit it may find them done
         // (run 23:33, 2026-11-27, said 202 with the job done). Done is answered in place, never 202 "done".
-        if atOnce || (!finishedInTime && outcome.results == nil) {
+        if StepAnswer.choose(atOnce: atOnce, finishedInTime: finishedInTime, hasResults: outcome.results != nil) == .running {
             AgentJobs.shared.add(job)
             var answer: [String: Any] = ["job": job.json]
             if !atOnce {
@@ -1054,18 +1054,6 @@ enum AgentRouter {
 
     /// What the job's steps came to, for the answer given in place.
     @MainActor final class StepOutcome { var results: [AIController.APIStepResult]? }
-
-    /// Whether `task` ends within `seconds` (it runs on either way).
-    static func finishes(_ task: Task<Void, Never>?, within seconds: Double) async -> Bool {
-        guard let task else { return true }
-        return await withTaskGroup(of: Bool.self) { group in
-            group.addTask { await task.value; return true }
-            group.addTask { try? await Task.sleep(for: .seconds(seconds)); return false }
-            let first = await group.next() ?? false
-            group.cancelAll()
-            return first
-        }
-    }
 
     /// One item of `GET /api/v1/requirements`: the register's entry, and whether it is on this Mac.
     static func requirementJSON(_ r: Requirement) -> [String: Any] {
