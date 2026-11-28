@@ -9,23 +9,31 @@
 # DMG of the new app, writes a local appcast signed with the Sparkle key in the keychain,
 # serves it, and installs the old app in ~/Applications/Glimmer Update Rehearsal.
 # Then open the old app, choose Glimmer › Check for Updates…, and install.
+#
+# Both copies get an identity of their own, com.brattoo.glimmer.rehearsal (Anders, 2026-11-28), so the rehearsal
+# shares no folder, settings or keychain item with an installed Glimmer. Sparkle's installer services are reached by
+# names made from that identity (<id>-spks, <id>-spki), so the entitlements are changed to match before signing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OLD="$1/Glimmer.app"; NEW="$2/Glimmer.app"
 [[ -d "$OLD" && -d "$NEW" ]] || { echo "Usage: $0 <old-export-dir> <new-export-dir>"; exit 1; }
 WORK=build/rehearsal/update; INSTALL="$HOME/Applications/Glimmer Update Rehearsal"
+REHEARSAL_ID=com.brattoo.glimmer.rehearsal
 IDENTITY="Developer ID Application: Brattoo AB (V783A2L763)"
 rm -rf "$WORK" && mkdir -p "$WORK/old" "$WORK/new" "$WORK/feed"
 
 patch() {  # Points the app at the local feed and re-signs it (nested code keeps its signatures).
   local app="$1" plist="$1/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :SUFeedURL http://localhost:8765/appcast.xml" "$plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $REHEARSAL_ID" "$plist"
   /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$plist" 2>/dev/null || true
   /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" \
     -c "Add :NSAppTransportSecurity:NSExceptionDomains dict" \
     -c "Add :NSAppTransportSecurity:NSExceptionDomains:localhost dict" \
     -c "Add :NSAppTransportSecurity:NSExceptionDomains:localhost:NSExceptionAllowsInsecureHTTPLoads bool true" "$plist"
   codesign -d --entitlements - --xml "$app" > "$WORK/entitlements.plist" 2>/dev/null
+  sed -i '' "s/com\.brattoo\.glimmer-spk/$REHEARSAL_ID-spk/g" "$WORK/entitlements.plist"
+  grep -q "$REHEARSAL_ID-spks" "$WORK/entitlements.plist" || { echo "The installer's names weren't changed in the entitlements."; exit 1; }
   codesign --force --options runtime --timestamp --entitlements "$WORK/entitlements.plist" --sign "$IDENTITY" "$app"
   codesign --verify --deep --strict "$app"
 }
@@ -47,7 +55,10 @@ echo "▸ Appcast:"; grep -E "<title>|sparkle:version|shortVersionString|edSigna
 
 rm -rf "$INSTALL" && mkdir -p "$INSTALL" && ditto "$WORK/old/Glimmer.app" "$INSTALL/Glimmer.app"
 echo "▸ Installed $(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$INSTALL/Glimmer.app/Contents/Info.plist") at $INSTALL"
-lsof -tiTCP:8765 -sTCP:LISTEN >/dev/null 2>&1 && kill $(lsof -tiTCP:8765 -sTCP:LISTEN) || true
+# Only a server this script started (python's http.server on 8765) is stopped; anything else on the port stops the run.
+for pid in $(lsof -tiTCP:8765 -sTCP:LISTEN 2>/dev/null); do
+  [[ "$(ps -o command= -p $pid)" == *"http.server 8765"* ]] && kill $pid || { echo "Port 8765 is taken by another program (pid $pid); nothing was stopped."; exit 1; }
+done
 (cd "$WORK/feed" && nohup python3 -m http.server 8765 --bind 127.0.0.1 > ../server.log 2>&1 &)
 sleep 1
 curl -sf http://localhost:8765/appcast.xml >/dev/null && echo "▸ Serving $WORK/feed at http://localhost:8765/"
