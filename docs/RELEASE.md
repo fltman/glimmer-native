@@ -67,13 +67,13 @@ The guide walked through without signing, notarizing, uploading or pushing anyth
 | Sparkle key | klart | In the keychain: the rehearsal builds read its public key and signed a local appcast with it (2026-11-28). On release day `release.sh` stops if it is missing; never a new key. |
 | Update rehearsal with the bookmark entitlement (step 9) | klart (beslut) | Skipped on Anders's word (2026-11-28): 0.3.1 and 0.4.0 carry exactly the same entitlements, and 0.3.1, already with users, has the bookmark one, so the change step 9 was about is behind us. Tried and why it can't run: under an identity of its own (his choice, so his Glimmer is untouched) the copy never starts Sparkle (`Updater.mayUpdate`: com.brattoo.glimmer only, held by `check-fetching.sh`); it launched and its agent server answered, with no keychain question. |
 | Release notes | klart | `docs/release-notes/0.4.0.html` and `0.4.0.sv.html`, made from `docs/RELEASE-NOTES-DRAFT.md`; `release.sh` puts them beside the appcast. |
-| Appcast | väntar på Anders | Written by `release.sh` from the notarized DMG. |
-| glimmer.brattoo.com | klart | `appcast.xml`, `Glimmer-0.3.1.html`, `releases/Glimmer-0.3.1.dmg` and the site answer 200 over HTTPS. |
+| Appcast | klart | Written by `release.sh` from the notarized DMG (sha256 24a6f2ba…526f), its link under `releases/`. |
+| glimmer.brattoo.com | klart | 0.4.0 published (2026-11-28): `appcast.xml`, `Glimmer-0.4.0.html` and `.sv.html`, `releases/Glimmer-0.4.0.dmg`, checked from outside over HTTPS. |
 | The site and the manual | klart | Built in strict mode by the gate; the manual and FAQ say what is built since 0.3.1 (Photoshop text, effects, vector masks, gradient fills, adjustment layers and smart objects; the reserved keys; the agent's job wait, time limit and error order; troubleshooting for the last two). |
 | Legal check (fal's terms, the Photoshop specification, the patent points) | klart (beslut) | Not before 0.4.0: Anders, 2026-11-28 ("släpp utan"). |
-| Build, sign, notarize, DMG, appcast | väntar på Anders | On his word ("släpp 0.4.0"), in the mode that publishes nothing (below). |
-| Upload to glimmer.brattoo.com | väntar på Anders | The coordinator, with the-apps `tools/publish-site.sh`, on his word in its window. |
-| Commit of the version, tag, push, GitHub release | väntar på Anders | On his word; before the push every commit in `origin/main..HEAD` is searched for home paths, `/Volumes` and keys, and the result reported (the-apps COMFORT.md 9f7c520). |
+| Build, sign, notarize, DMG, appcast | klart | On his "släpp 0.4.0" (2026-11-28), in the mode that publishes nothing (below); built from 4b93f91, the version committed as f1eadff. `Glimmer-0.4.0.dmg`: 9,022,058 bytes, sha256 da42c651…24c5. |
+| Upload to glimmer.brattoo.com | klart | The coordinator, with the-apps `tools/publish-site.sh`, on his word in its window (2026-11-28). |
+| Commit of the version, tag, push, GitHub release | klart | f1eadff and the annotated tag v0.4.0 pushed on his "ok att pusha", after the search of `origin/main..HEAD` for home paths, `/Volumes` and keys (the-apps COMFORT.md 9f7c520). The GitHub release (https://github.com/fltman/glimmer-native/releases/tag/v0.4.0) by the coordinator on his "ja" in its window, published 2026-11-28 10:21 (+0100): notes from `docs/release-notes/0.4.0.html`, and the DMG, whose size and sha256 on GitHub match the ones above. |
 
 ### Release day for 0.4.0, as agreed (the coordinator, 2026-11-28)
 
