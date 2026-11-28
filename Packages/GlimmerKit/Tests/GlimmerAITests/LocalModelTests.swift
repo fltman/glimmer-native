@@ -406,6 +406,25 @@ extension ChatAdapterTests {
         }
     }
 
+    /// fal's own words for a refusal are shown as they came (answers injected in the documented form; built from its
+    /// documentation, not tried with a real call: Anders's yes to fal, 2026-11-28).
+    @Test func falsErrorsAreShownAsTheyCame() async throws {
+        let model = FalImageModel(key: "k", model: "m", session: FakeProvider.session)
+        FakeProvider.script([(401, #"{"detail":"Invalid key"}"#)])
+        await #expect { _ = try await model.generate(prompt: "p", images: [], seed: nil) } throws: {
+            let words = ($0 as? LocalizedError)?.errorDescription ?? ""
+            return words.contains("401") && words.contains("Invalid key")
+        }
+    }
+
+    /// Its terms stand by the key field: what fal keeps, and that its storage is public by default.
+    @Test func falsTermsStandByItsKey() throws {
+        let fal = try #require(AIProvider.named("fal"))
+        #expect(fal.fromDocumentationOnly && fal.termsURL != nil && fal.keysURL != nil)
+        #expect(fal.termsNote?.contains("public by default") == true && fal.termsNote?.contains("90 days") == true)
+        #expect(!PaidPrice.knownInAdvance(service: "fal"), "no price stated: each job asks")
+    }
+
     @Test func everyNewImageServiceIsBuiltAndOffered() {
         for slug in ["openai", "google", "fal", "hedra"] {
             #expect(AIProvider.named(slug)?.built.contains(.image) == true && AIProvider.named(slug)?.offers(.image) == true, "\(slug)")
