@@ -1195,3 +1195,12 @@ finds missing only as it runs (a selection an earlier step was to make) is said 
 them, by design, the X-Glimmer-Agent header (403): it is no sign-in but the guard that keeps a web page from posting
 to the app. `scripts/test-agent-errors.sh` tries each condition alone and each pair in an offline copy, with no key;
 it is untried until the next GUI round.
+
+## The export panel's Cancel is pressed by a person (2026-11-28)
+
+`scripts/test-psd-save-panel.sh` sees the export's save panel come up from inside the test copy (the debug
+save-panel route), but can't close it: the route's Cancel (the stand-in panel's cancel, 9d02c3e; ending its sheet,
+0f6ffb8) left it up three times, and Glimmer's window has no sheet attached, before or after (ac7e850's diagnosis,
+round 03:53, 2026-11-28). In a sandboxed app the panel is drawn by another process, which tests don't touch. The
+check is a printed note now, and the Cancel is in Anders's own round (the coordinator's rule). The script's other
+13 checks stand: the panel comes up named for the document, the sheet writes the file, macOS and Glimmer read it.

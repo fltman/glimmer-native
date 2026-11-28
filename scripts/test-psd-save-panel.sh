@@ -49,8 +49,10 @@ CANCEL=$(echo "$ROUTE" | python3 -I -c 'import sys,json;print(json.load(sys.stdi
 # Whether Glimmer's own window has the sheet attached, before and after the Cancel (a diagnosis, said, not checked).
 echo "   the window's sheet: $(echo "$ROUTE" | python3 -I -c 'import sys,json;d=json.load(sys.stdin);print("before", d.get("sheetBefore"), "after", d.get("sheetAfter"))' 2>/dev/null)"
 check "the panel's own Cancel is asked for ($CANCEL)" '[[ "$CANCEL" == True ]]'
-for _ in {1..10}; do [[ "$(panel)" == False* ]] && break; sleep 0.5; done
-check "the panel answered Cancel and is gone" '[[ "$(panel)" == False* ]]'
+# Not checked: the panel can't be closed from inside the app. Glimmer's window has no sheet attached (the route says
+# so, before and after); the sandboxed panel is drawn by another process (three runs, 2026-11-26 and 27). Its Cancel
+# is in Anders's own round (the coordinator's rule, 2026-11-28).
+echo "   the panel's own Cancel: pressed by a person, in Anders's round (the window has no sheet to end)"
 # 2. The sheet writes the file: the Debug export folder answers for the panel.
 OUT=$(folder true | python3 -c 'import sys,json;print(json.load(sys.stdin)["folder"])')
 check "the Debug export folder is on: $OUT" '[[ -d "$OUT" ]]'
