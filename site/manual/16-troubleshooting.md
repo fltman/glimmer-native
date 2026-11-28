@@ -163,6 +163,14 @@ Every POST needs the header `X-Glimmer-Agent: 1`. Requests with an `Origin` head
 
 The step goes to the picture service chosen in **Glimmer › Settings › AI** (OpenRouter unless you chose another); the message names it. The agent must send `"allowPaid": true`, and a key for that service must be saved in Glimmer.
 
+### The agent gets 202 with a job that is still running
+
+The request took longer than 50 seconds, so Glimmer answered with its job instead of keeping the agent waiting. The steps go on, in order: poll `GET /api/v1/jobs/{id}` until its `status` is `done`, `failed` or `canceled`. A finished job carries the same results a direct answer would have.
+
+### The agent gets 422 no_selection before anything about the price
+
+A paid step needs a selection, there is none, and no step before it in the request makes one. Glimmer says what is missing before what it costs, so add a step that selects (for example `select_subject`) and send the request again. Nothing was run.
+
 ### The agent gets 422 with the reason unknown_price
 
 The step is paid and Glimmer does not know its price in advance, which today is true of every paid step. `allowPaid` alone does not mean "whatever it costs": the agent must also send `"allowUnknownPrice": true`, on every call. Nothing was run.

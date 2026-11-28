@@ -486,7 +486,7 @@ public enum AgentAPI {
 
         ### Long jobs
 
-        Paid steps can take a minute, so a `steps` request that contains a paid step always runs as a job, and so does any request with `"async": true`. Such a request answers `202 Accepted` at once:
+        A step ends only once its work is in the document (a filter, a selection made by a model, an upscale), so the next step sees it. Paid steps can take a minute, so a `steps` request that contains a paid step always runs as a job, and so does any request with `"async": true`. Such a request answers `202 Accepted` at once. Any other request answers when it is done, unless that takes longer than 50 seconds: then it answers `202` with its job, still `running`, instead of an answer that hangs (never `202` with a job already `done`):
 
         ```json
         {"job": {"id": "C1A2…", "kind": "steps", "document": "8F0C…", "status": "running", "progress": 0}}
@@ -514,7 +514,7 @@ public enum AgentAPI {
 
         Errors are JSON: `{"error": {"code": "…", "message": "…"}}`. A failed step also gives its index: `{"error": {"code": "step_failed", "message": "…", "step": 1}}`.
 
-        A `steps` request is checked in this order before anything runs: the names (400), the values against each operation's `minimum` and `maximum` (422, reason `out_of_range`), what the step needs installed (`model_missing`), and the price (402). So a value can be put right without first installing a model.
+        A `steps` request is refused in this order, the same in every app of the series, before anything runs: what is wrong with the request itself, for every step (the names: 400; the values against each operation's `minimum` and `maximum`: 422, reason `out_of_range`), then the document (404), then what is missing, for every step (a model not installed: `model_missing`; a selection a paid step needs when no step before it makes one: 422, reason `no_selection`), then the price (402). So a value can be put right without first installing a model or paying. Before all of them, a POST without the `X-Glimmer-Agent: 1` header is refused (403): that header is what keeps a web page from posting to the app.
 
         A name that an operation or an endpoint doesn't have is never passed over. The message names it and lists what there is, and nothing was applied (in a `steps` request, no step ran). For `{"steps": [{"op": "crop", "params": {"aspect": "16:9", "widht": 800}}]}` the answer is 400 with:
 

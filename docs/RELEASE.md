@@ -48,6 +48,47 @@ kill $(lsof -tiTCP:8765 -sTCP:LISTEN)
 
 Take `/tmp/gui-test.lock` before launching the test app (the update relaunches it), and release it afterwards.
 
+## Dry run for <VERSION> (2026-11-28)
+
+The guide walked through without signing, notarizing, uploading or pushing anything (the coordinator, for Anders:
+"documents and checks only"). Published: 0.3.1 (appcast version 4); 112 commits since. Anders picks the number.
+
+| Step | Status | What was looked at |
+|---|---|---|
+| Version | väntar på Anders | 0.3.1 published; the next number is his. `release.sh <VERSION>` sets it. |
+| Scope | klart | Frozen 2026-11-28: only release preparation and fixes from here. |
+| Clean tree, everything committed | klart | Every commit through `commit-checked.sh`, which now also refuses a tree changed while it ran (e32411f). |
+| Tests | klart | The gate's package tests, the Debug build and the site build in strict mode, on every commit. |
+| Release build and its switches (`check-release-binary.sh`) | klart | `GLIMMER_COMMIT_RELEASE=1` on the release-preparation commit: the Release configuration builds unsigned, and PSD, RAW and Heal (all YES in `Config/Features.xcconfig`) are in the binary. |
+| Switches seen from outside (`check-release-outside.sh`) | saknas | Needs a running Release copy: in the last GUI round. |
+| Signing identity | klart | "Developer ID Application: Brattoo AB (V783A2L763)" is in the keychain (`security find-identity`). |
+| Xcode account (notarization) | väntar på Anders | Signed in under Xcode › Settings › Accounts with the Brattoo AB team. Not checked from here. |
+| notarytool profile `brattoo-notary` (the DMG) | väntar på Anders | Set up for 0.3.x; not queried from here (it would read the keychain). `release.sh` stops before building if it is missing. |
+| Sparkle key | väntar på Anders | Not read from here (keychain). On release day: `generate_keys -p` must print the key starting `68SC/iBt…`; never a new key. |
+| Update rehearsal with the bookmark entitlement (step 9) | saknas | `scripts/rehearse-update.sh` (old build to new, local appcast). Needs the GUI lock and installs a test app under `~/Applications`; to run only on the coordinator's or Anders's word. |
+| Release notes | klart (utkast) | `docs/RELEASE-NOTES-DRAFT.md`, English and Swedish, with <VERSION>. Becomes `docs/release-notes/<VERSION>.html` and `.sv.html` when the version is made. |
+| Appcast | väntar på Anders | Written by `release.sh` from the notarized DMG. |
+| glimmer.brattoo.com | klart | `appcast.xml`, `Glimmer-0.3.1.html`, `releases/Glimmer-0.3.1.dmg` and the site answer 200 over HTTPS. |
+| The site and the manual | klart | Built in strict mode by the gate; the manual and FAQ say what is built since 0.3.1 (Photoshop text, effects, vector masks, gradient fills, adjustment layers and smart objects; the reserved keys; the agent's job wait, time limit and error order; troubleshooting for the last two). |
+| Legal check (fal's terms, the Photoshop specification, the patent points) | väntar på Anders | Recommended before release (steps 10 and 13); the release does not wait for it by his and the coordinator's decisions. |
+| Notarization, DMG, tag, push, GitHub release | väntar på Anders | `release.sh <VERSION> --publish`, only on his yes. |
+
+### Anders's own checks before release
+
+What only his hands or files can try (the detail is in his round's LÄS-MIG):
+
+1. **The export panel's Cancel:** File › Export… › Photoshop File… › Save…, then Cancel. The tests can't press it.
+2. **His own Photoshop files:** one from another program (Affinity, Photopea, Pixelmator, GIMP), and ones Photoshop
+   wrote with a type layer, a gradient fill (at an angle, and a radial one), a smart object (a warped one, a linked
+   one) and adjustment layers. The Import Report should match what he sees.
+3. **His own RAW files:** his cameras, a ProRAW and a Lightroom DNG; colours against the camera's own JPEG.
+4. **fal and the other services never called for real:** a paid test with his own key, each asked before it costs.
+5. **Heal Selection:** whether its quality is good enough to stay in the release.
+6. **Things the GUI scripts don't cover:** painting with the brush by the pointer; pinch and two-finger pan on the
+   trackpad; the haptic tap of a snap; the paid-result question when a window closes; Drömmer's round trip.
+7. **For release day:** the version number; the Sparkle key check; signed in to Xcode with the team; the legal check
+   if he wants it before.
+
 ## Release day
 
 ### Before
