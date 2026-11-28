@@ -15382,6 +15382,16 @@
         }
       }
     },
+    "Run %@ with %@?": {
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kör %1$@ med %2$@?"
+          }
+        }
+      }
+    },
     "Paid steps in this plan:": {
       "localizations": {
         "sv": {

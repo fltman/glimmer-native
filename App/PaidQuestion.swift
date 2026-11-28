@@ -13,6 +13,10 @@ struct PaidQuestion: Identifiable {
     /// For a plan: its paid steps, as the plan shows them.
     var steps: [String] = []
     let start: @MainActor () -> Void
+
+    /// A job's title may carry its prompt in quotes already (Generate “a red balloon”), and the
+    /// question's title then shows it as it is; a plan's request is quoted by the title.
+    var quotesItself: Bool { what.contains("“") || what.contains("”") }
 }
 
 struct PaidQuestionSheet: View {
@@ -22,7 +26,13 @@ struct PaidQuestionSheet: View {
     var body: some View {
         let provider = AIController.imageProvider
         VStack(alignment: .leading, spacing: 12) {
-            Text("Run “\(question.what)” with \(provider.name)?")
+            Group {
+                if question.quotesItself {
+                    Text("Run \(question.what) with \(provider.name)?")
+                } else {
+                    Text("Run “\(question.what)” with \(provider.name)?")
+                }
+            }
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
