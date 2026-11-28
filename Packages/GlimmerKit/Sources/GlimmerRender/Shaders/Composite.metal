@@ -401,7 +401,9 @@ static float3 adjustColor(float3 lin, constant AdjustUniforms &u, texture2d<floa
         case 10: c = 1.0 - c; break;  // invert
         case 11: {  // posterize
             float n = max(2.0, P(u, 0));
-            c = saturate(floor(c * n) / (n - 1.0));
+            // Photoshop's: 256 input values in n equal bins (v·n/256), level k at k/(n−1). Splitting 0…1 into n bins
+            // put a boundary one value off in places (4.4 % of a Photoshop sample's pixels; the same 0 % since, 2026-11-28).
+            c = saturate(floor(c * n * (255.0 / 256.0) + 1e-4) / (n - 1.0));
             break;
         }
         case 12: {  // threshold

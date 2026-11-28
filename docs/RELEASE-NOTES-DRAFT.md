@@ -75,6 +75,8 @@ Kept in plain words; the internal pattern numbers are left out.
   layer under it.
 - **Vector masks** on layers of pixels come in as paths you can edit.
 - **Gradient fills** come in as gradient fill layers you can edit.
+- **Posterize, Threshold and Exposure** adjustment layers come in as Glimmer's own. Glimmer's Posterize now splits the
+  levels as Photoshop does.
 - **Smart objects** with a picture placed inside the file come in as smart objects you can transform again. Linked ones stay
   pixels, and the files they link to are never opened.
 

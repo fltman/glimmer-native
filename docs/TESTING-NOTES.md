@@ -289,7 +289,7 @@ Per file, Glimmer's picture of the layers against the picture saved in the file:
 | 16bit5x5, group, blend-modes normal / multiply / darker-color / lighter-color, adjustments levels, adjustments curves | match |
 | adjustments invert | 0.6 % of the pixels visibly, mean 0.1 |
 | blend-modes dissolve | differs (79 %): Dissolve is not built, the layers come in as Normal, and the report says so |
-| adjustments brightness/contrast, exposure, hue/saturation, posterize, threshold | differ (71 to 99 %): those adjustment kinds are left out and named |
+| adjustments brightness/contrast, exposure, hue/saturation, posterize, threshold | differ (71 to 99 %): those adjustment kinds are left out and named. Since 2026-11-28 posterize matches, threshold 0.2 % of the pixels visibly (mean 0.6), exposure 1.1 % (mean 1.4); brightness/contrast and hue/saturation still left out (below) |
 | fill_adjustments (every adjustment kind, shapes with effects) | differs (100 %): 14 kinds left out and named, effects not read |
 | mask-vector-density | differs (37 %): vector masks on pixel layers are not read, and said |
 | gradient-fill | 32 bits per channel: opened as the file's flattened picture, and said |
@@ -1204,3 +1204,15 @@ save-panel route), but can't close it: the route's Cancel (the stand-in panel's 
 round 03:53, 2026-11-28). In a sandboxed app the panel is drawn by another process, which tests don't touch. The
 check is a printed note now, and the Cancel is in Anders's own round (the coordinator's rule). The script's other
 13 checks stand: the panel comes up named for the document, the sheet writes the file, macOS and Glimmer read it.
+
+## Photoshop adjustment layers Glimmer has: Posterize, Threshold, Exposure (2026-11-28)
+
+Read as the specification lays them out ('post' levels, 'thrs' level, 'expA' version 1 with exposure, offset and gamma
+as floats), within Glimmer's ranges; anything else leaves the layer out and named, as before. Measured on Photoshop's
+own sample of each against its flattened picture: posterize matches, once Glimmer's Posterize splits 256 input values
+into n bins as Photoshop does (it split 0…1, which put a boundary one value off in places: 4.4 % of the pixels; the
+golden image of Posterize was recorded again for it, alone); threshold is 0.2 % of the pixels visibly off (mean 0.6:
+pixels at the level itself; other luminance weights changed nothing); exposure 1.1 % (mean 1.4). Left out, with their
+reason: Brightness/Contrast (Photoshop's present one, 'CgEd', is not Glimmer's formula; its legacy mode not met in a
+file) and Hue/Saturation (Photoshop's has six color ranges besides the master; the sample uses them, and a master-only
+reading has no file to be checked against).

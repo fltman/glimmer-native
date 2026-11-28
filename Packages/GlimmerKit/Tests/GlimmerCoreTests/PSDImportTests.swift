@@ -226,6 +226,37 @@ import PSDTestSupport
         #expect(second.notes.map(\.kind) == [.adjustmentLeftOut])
     }
 
+    /// Posterize, Threshold and Exposure come in as Glimmer's own (2026-11-28), as the specification lays them out;
+    /// Photoshop's samples of each are checked against their flattened pictures in TESTING-NOTES.
+    @Test func posterizeThresholdAndExposureComeInAsAdjustmentLayers() throws {
+        typealias W = PSDTestWriter
+        func float(_ v: Float) -> Data { W.be32(v.bitPattern) }
+        let posterize = Self.block("Posterize 1", [("post", W.be16(21) + W.be16(0))])
+        let threshold = Self.block("Threshold 1", [("thrs", W.be16(232) + W.be16(0))])
+        let exposure = Self.block("Exposure 1", [("expA", W.be16(1) + float(2.03) + float(0.0775) + float(1.52) + W.be16(0))])
+        let (state, report) = try PSDImport.document(from: PSDImportTests.file([PSDImportTests.pixels("Photo"), posterize, threshold, exposure]), limits: PSDImportTests.limits)
+        #expect(state.layers.map(\.name) == ["Photo", "Posterize 1", "Threshold 1", "Exposure 1"] && report.notes.isEmpty, "\(report.notes)")
+        #expect(state.layers[1].content.theAdjustment?.kind == .posterize && state.layers[1].content.theAdjustment?.numbers["levels"] == 21)
+        #expect(state.layers[2].content.theAdjustment?.kind == .threshold && state.layers[2].content.theAdjustment?.numbers["level"] == 232.0 / 255)
+        let e = try #require(state.layers[3].content.theAdjustment)
+        #expect(e.kind == .exposure && abs((e.numbers["exposure"] ?? 0) - 2.03) < 1e-5 && abs((e.numbers["offset"] ?? 0) - 0.0775) < 1e-5 && abs((e.numbers["gamma"] ?? 0) - 1.52) < 1e-5)
+        // Outside the specification or Glimmer's ranges, or cut short: left out and named, never guessed at.
+        var cases: [(String, String, Data)] = []
+        cases.append(("one level", "post", W.be16(1)))
+        cases.append(("300 levels", "post", W.be16(300)))
+        cases.append(("level 0", "thrs", W.be16(0)))
+        cases.append(("exposure 30", "expA", W.be16(1) + float(30) + float(0) + float(1)))
+        cases.append(("not a number", "expA", W.be16(1) + float(.nan) + float(0) + float(1)))
+        cases.append(("version 2", "expA", W.be16(2) + float(1) + float(0) + float(1)))
+        cases.append(("cut short", "expA", W.be16(1) + float(1)))
+        cases.append(("empty", "post", Data()))
+        for (name, key, body) in cases {
+            let (s, r) = try PSDImport.document(from: PSDImportTests.file([PSDImportTests.pixels("Photo"), Self.block(name, [(key, body)])]), limits: PSDImportTests.limits)
+            let names: [String] = s.layers.map { $0.name }, kinds: [PSDImportReport.Kind] = r.notes.map { $0.kind }
+            #expect(names == ["Photo"] && kinds == [.adjustmentLeftOut], "\(name)")
+        }
+    }
+
     @Test func aTextLayersWordsAreInTheReport() throws {
         var title = PSDImportTests.pixels("Title")
         title.extraBlocks = [("TySh", PSDTestWriter.typeTool("Hello world"))]

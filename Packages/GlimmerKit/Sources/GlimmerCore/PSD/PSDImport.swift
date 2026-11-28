@@ -303,7 +303,41 @@ public enum PSDImport {
             result.flags[Adjustment.naturalCurveFlag] = true   // drawn between the points as Photoshop draws it
             return result
         }
+        // Posterize: the number of levels (2…255), then two bytes not used.
+        if let block = source.blocks["post"] {
+            var r = PSDBytes(block)
+            if let levels = try? r.u16(), (2...255).contains(levels) {
+                var result = Adjustment(.posterize)
+                result.numbers["levels"] = Double(levels)
+                return result
+            }
+        }
+        // Threshold: the level (1…255), then two bytes not used.
+        if let block = source.blocks["thrs"] {
+            var r = PSDBytes(block)
+            if let level = try? r.u16(), (1...255).contains(level) {
+                var result = Adjustment(.threshold)
+                result.numbers["level"] = Double(level) / 255
+                return result
+            }
+        }
+        // Exposure: version 1, then exposure, offset and gamma as 4-byte floats, within Glimmer's ranges.
+        if let block = source.blocks["expA"], let settings = exposure(block) {
+            var result = Adjustment(.exposure)
+            result.numbers["exposure"] = settings.exposure
+            result.numbers["offset"] = settings.offset
+            result.numbers["gamma"] = settings.gamma
+            return result
+        }
         return nil
+    }
+
+    static func exposure(_ block: Data) -> (exposure: Double, offset: Double, gamma: Double)? {
+        var r = PSDBytes(block)
+        func float() -> Double? { (try? r.u32()).map { Double(Float(bitPattern: $0)) } }
+        guard (try? r.u16()) == 1, let e = float(), let o = float(), let g = float(),
+              e.isFinite, o.isFinite, g.isFinite, (-5...5).contains(e), (-0.5...0.5).contains(o), (0.1...3).contains(g) else { return nil }
+        return (e, o, g)
     }
 
     static let channels: [CurveChannel] = [.rgb, .red, .green, .blue]
