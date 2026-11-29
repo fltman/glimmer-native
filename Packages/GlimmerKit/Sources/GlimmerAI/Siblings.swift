@@ -537,16 +537,36 @@ public actor SiblingClient {
         }
     }
 
+    /// The waits between tries while a sibling's waveform is still being made or answers as all zeros:
+    /// about six seconds in all. Tests shorten them.
+    var waveformWaits: [Duration] = [.milliseconds(400), .milliseconds(800), .milliseconds(1_600), .milliseconds(3_200)]
+    func setWaveformWaits(_ waits: [Duration]) { waveformWaits = waits }
+
     /// The waveform of a sibling's document (`GET …/waveform?width=`), one amplitude per column.
+    /// A waveform still being made (202, or `"status": "building"`) or one that is zero in every column is
+    /// asked for again a few times: a sibling that has just opened or received the sound may answer before it
+    /// has read it (the series film's cover, 2026-11-30: Jämmer answered zeros and Glimmer drew a flat line).
+    /// If it is still empty after that, the step fails with the reason, and nothing is drawn.
     public func waveform(_ app: SiblingApp, document key: String?, columns: Int) async throws -> SiblingWaveform {
         let doc = try await document(app, key)
-        let (status, data) = try await send(app, "GET", "/api/v1/documents/\(doc.id)/waveform",
-                                            query: ["width": String(min(max(columns, 8), 4_000))])
-        guard status == 200 else { throw SiblingError.failed(app, Self.message(status, data)) }
-        guard let wave = SiblingWaveform.parse(data, documentName: doc.name) else {
-            throw SiblingError.failed(app, String(localized: "The waveform couldn't be read."))
+        var waits = waveformWaits[...]
+        while true {
+            let (status, data) = try await send(app, "GET", "/api/v1/documents/\(doc.id)/waveform",
+                                                query: ["width": String(min(max(columns, 8), 4_000))])
+            guard status == 200 || status == 202 else { throw SiblingError.failed(app, Self.message(status, data)) }
+            let root = try? JSONDecoder().decode([String: JSONValue].self, from: data)
+            let building = status == 202 || root?["status"]?.string == "building"
+                || root?["waveform"]?.object?["status"]?.string == "building"
+            let wave = building ? nil : SiblingWaveform.parse(data, documentName: doc.name)
+            if let wave, wave.amplitudes.contains(where: { $0 > 0 }) { return wave }
+            if !building, wave == nil { throw SiblingError.failed(app, String(localized: "The waveform couldn't be read.")) }
+            guard let wait = waits.popFirst() else {
+                throw SiblingError.failed(app, building
+                    ? String(localized: "The waveform of “\(doc.name)” was still being made after several tries, so Glimmer drew nothing. Try again in a moment.")
+                    : String(localized: "The waveform of “\(doc.name)” is silent in every column, so Glimmer drew nothing instead of a flat line. If the sound was just opened or sent, try again in a moment."))
+            }
+            try await Task.sleep(for: wait)
         }
-        return wave
     }
 }
 

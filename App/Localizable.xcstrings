@@ -9831,6 +9831,28 @@
         }
       }
     },
+    "The waveform of “%@” is silent in every column, so Glimmer drew nothing instead of a flat line. If the sound was just opened or sent, try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vågformen för ”%@” är tyst i varje kolumn, så Glimmer ritade ingenting i stället för ett platt streck. Om ljudet nyss öppnades eller skickades, försök igen om en stund."
+          }
+        }
+      }
+    },
+    "The waveform of “%@” was still being made after several tries, so Glimmer drew nothing. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vågformen för ”%@” höll fortfarande på att göras efter flera försök, så Glimmer ritade ingenting. Försök igen om en stund."
+          }
+        }
+      }
+    },
     "The whole image already frames the subject well.": {
       "localizations": {
         "sv": {

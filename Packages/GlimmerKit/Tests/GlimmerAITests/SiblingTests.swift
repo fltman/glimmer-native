@@ -9,10 +9,15 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var seen: [Seen] = []
     nonisolated(unsafe) static var running = true
     nonisolated(unsafe) static var statusBundleID: String?
+    /// How many of Episode 7's waveform answers come first as not ready: "building", then all zeros.
+    nonisolated(unsafe) static var waveformNotReady = 0
+    /// Episode 7's waveform: zero in every column, every time (a silent or unread sound).
+    nonisolated(unsafe) static var waveformSilent = false
     static let lock = NSLock()
 
-    static func reset(running: Bool = true, bundleID: String? = nil) {
-        lock.withLock { seen = []; self.running = running; statusBundleID = bundleID }
+    static func reset(running: Bool = true, bundleID: String? = nil, waveformNotReady: Int = 0, waveformSilent: Bool = false) {
+        lock.withLock { seen = []; self.running = running; statusBundleID = bundleID
+                        self.waveformNotReady = waveformNotReady; self.waveformSilent = waveformSilent }
     }
     static var requests: [Seen] { lock.withLock { seen } }
 
@@ -82,6 +87,13 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         case ("DELETE", "/api/v1/jobs/WAITING"): return (200, ["job": ["id": "WAITING", "status": "canceled"]])
         case ("GET", "/api/v1/documents/D1/waveform"):
             let width = Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "width" }?.value ?? "4") ?? 4
+            let (notReady, silent) = lock.withLock { () -> (Int, Bool) in
+                let n = waveformNotReady; if n > 0 { waveformNotReady -= 1 }; return (n, waveformSilent) }
+            if notReady > 1 { return (202, ["status": "building"]) }
+            if notReady == 1 || silent {
+                let zeros = (0..<width).map { _ in [0.0, 0.0] }
+                return (200, ["waveform": ["width": width, "tracks": [["name": "Voice", "channels": [zeros, zeros]]]]])
+            }
             let left = (0..<width).map { i in [-0.1 * Double(i % 5), 0.1 * Double(i % 5)] }
             let right = (0..<width).map { _ in [-0.05, 0.05] }
             return (200, ["waveform": ["width": width, "tracks": [["name": "Voice", "channels": [left, right]]]]])
@@ -247,6 +259,32 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
         // The louder channel wins per column.
         #expect(wave.amplitudes[0] == 0.05 && abs(wave.amplitudes[4] - 0.4) < 1e-9)
         #expect(FakeJammer.requests.last?.url.query == "width=10")
+    }
+
+    /// The series film's cover (2026-11-30): Jämmer answered a waveform of zeros and Glimmer drew a flat line.
+    /// Still being made, then zeros, then the sound: asked for again until it has one.
+    @Test func waveformNotReadyIsAskedForAgain() async throws {
+        FakeJammer.reset(waveformNotReady: 2)
+        let client = FakeJammer.client()
+        await client.setWaveformWaits([.milliseconds(1), .milliseconds(1), .milliseconds(1)])
+        let wave = try await client.waveform(.jammer, document: nil, columns: 10)
+        #expect(abs(wave.amplitudes[4] - 0.4) < 1e-9)
+        #expect(FakeJammer.requests.filter { $0.url.path.hasSuffix("/waveform") }.count == 3)
+    }
+
+    /// Zeros in every column after every try: the step fails with the reason, and no flat line is drawn.
+    @Test func silentWaveformFailsWithTheReason() async throws {
+        FakeJammer.reset(waveformSilent: true)
+        let client = FakeJammer.client()
+        await client.setWaveformWaits([.milliseconds(1), .milliseconds(1)])
+        do {
+            _ = try await client.waveform(.jammer, document: nil, columns: 10)
+            Issue.record("a silent waveform was accepted")
+        } catch let error as SiblingError {
+            #expect(error.errorDescription?.contains("silent in every column") == true)
+            #expect(error.errorDescription?.contains("Episode 7") == true)
+        }
+        #expect(FakeJammer.requests.filter { $0.url.path.hasSuffix("/waveform") }.count == 3)
     }
 }
 
