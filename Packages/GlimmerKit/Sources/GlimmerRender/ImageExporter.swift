@@ -107,9 +107,10 @@ public struct ExportLimitError: Error, LocalizedError, Equatable {
 
 public enum ImageExporter {
     /// Flattens the document to a CGImage in linear extended sRGB (Float16, premultiplied).
-    public static func flatten(_ state: DocumentState, context: MetalContext) throws -> CGImage {
+    /// `region`: only that part of the canvas (the image is its size), for work that knows where its pixels can be.
+    public static func flatten(_ state: DocumentState, region: PixelRect? = nil, context: MetalContext) throws -> CGImage {
         let compositor = try DocumentCompositor(context: context)
-        let (buffer, bytesPerRow, rect) = try compositor.renderPixels(state)
+        let (buffer, bytesPerRow, rect) = try compositor.renderPixels(state, region: region)
         let data = Data(bytesNoCopy: buffer.contents(), count: buffer.length, deallocator: .custom { _, _ in
             _ = buffer  // keep the Metal buffer alive as long as the data
         })

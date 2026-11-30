@@ -121,6 +121,46 @@ import Testing
         #expect(CGImageSourceGetType(try #require(CGImageSourceCreateWithData(data as CFData, nil))) as String? == "com.adobe.photoshop-image")
     }
 
+    /// A pixel layer is rendered for the file only where its tiles are and as far as its effects reach (in an 8K document
+    /// the whole canvas was rendered for each layer). On a canvas of several tiles, a small layer away from the origin
+    /// whose shadow runs into the next tile row: its rectangle in the file is where its pixels and its shadow are, as a
+    /// render of the whole canvas shows them, and the picture read back is the document's.
+    @Test func aLayerAwayFromTheOriginIsWrittenWhereItAndItsShadowAre() throws {
+        var state = DocumentState(width: 1200, height: 800)
+        var small = Layer(name: "Small", content: .raster(try Self.tiles(width: 100, height: 60, at: SIMD2(600, 430)) { x, _ in (UInt8(100 + x), 180, 60, 255) }))
+        var shadow = ShadowEffect()
+        shadow.angle = 135; shadow.distance = 40; shadow.size = 16   // the light from the upper left: down and to the right, across y = 512
+        small.effects.dropShadow = shadow
+        state.layers = [Layer(name: "Ground", content: .fill(.solid(SRGBColor(1, 1, 1)))), small]
+        let (data, _) = try PSDExport.data(for: state, context: try context())
+        let file = try PSDFile(data, limits: PSDFile.Limits(maxCanvasPixels: 4_000_000, maxDecodedBytes: 64_000_000))
+        let written = try #require(file.layers.first { $0.name == "Small" }).rect
+        // Where the layer and its shadow are, from a render of the whole canvas with the layer alone, by the export's own
+        // measure (alpha over half an 8-bit step).
+        var alone = state; alone.layers = [small]
+        let whole = try ImageExporter.flatten(alone, context: try context())
+        let bytes = try #require(whole.dataProvider?.data as Data?)
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        bytes.withUnsafeBytes { raw in
+            for y in 0..<whole.height {
+                let row = raw.baseAddress!.advanced(by: y * whole.bytesPerRow).assumingMemoryBound(to: Float16.self)
+                for x in 0..<whole.width where Double(row[x * 4 + 3]) > 0.5 / 255 {
+                    minX = min(minX, x); minY = min(minY, y); maxX = max(maxX, x); maxY = max(maxY, y)
+                }
+            }
+        }
+        #expect(maxY >= 512, "the shadow reaches into the next tile row (\(maxY))")
+        #expect(written == PSDFile.Rect(top: minY, left: minX, bottom: maxY + 1, right: maxX + 1), "\(written) against \(minX),\(minY)–\(maxX),\(maxY)")
+        // And its pixels are, byte for byte, what the whole canvas rendered gives for that rectangle. (The picture read back
+        // differs from the document where the shadow is, as it did before: a layer with effects is written as pixels,
+        // and its multiplied shadow becomes plain pixels; the export's report says so.)
+        let full = try PSDExport.Pixels(whole, depth: 8, overWhite: false)
+        let box = try #require(full.box)
+        let layer = try #require(file.layers.first { $0.name == "Small" })
+        #expect(layer.planes[-1] == full.cropped(full.alpha, to: box) && layer.planes[0] == full.cropped(full.red, to: box)
+                && layer.planes[1] == full.cropped(full.green, to: box) && layer.planes[2] == full.cropped(full.blue, to: box))
+    }
+
     @Test func whatTheFileCannotCarryIsSaidAndTheFlattenedPictureStillShowsIt() throws {
         let before = try Self.document(extras: true)
         let (data, report) = try PSDExport.data(for: before, context: try context())

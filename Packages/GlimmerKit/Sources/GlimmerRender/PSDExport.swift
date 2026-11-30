@@ -174,15 +174,24 @@ public enum PSDExport {
                 // A fill's own outline stays in its pixels; a plain layer's mask is written as a mask.
                 if case .fill = layer.content, layer.vectorMask != nil { solo.mask = layer.mask; record.mask = nil }
                 alone.layers = [solo]
-                let pixels = try Pixels(ImageExporter.flatten(alone, context: context), depth: depth, overWhite: false)
+                // A pixel layer is rendered only where its tiles are, and as far beyond as its effects reach: in an 8K
+                // document a photo of a seventh of the canvas used to be rendered and read over the whole of it, in a
+                // 265 MB buffer each (2026-11-30: 14 layers, 14 s and 1.4 GB more memory). Anything else, the canvas.
+                var region = state.bounds
+                if case .raster(let grid) = solo.content {
+                    region = grid.tileBounds.map { RegionOps.expand($0, by: solo.effects.hasEnabled ? solo.effects.reach : 0) }?
+                        .intersection(state.bounds) ?? PixelRect(x: 0, y: 0, width: 0, height: 0)
+                }
+                let pixels = region.isEmpty ? nil : try Pixels(ImageExporter.flatten(alone, region: region, context: context), depth: depth, overWhite: false)
                 // Pixels are stored in tiles; a tile that lies wholly outside the canvas holds something that is not written.
                 if case .raster(let grid) = layer.content, let bounds = grid.tileBounds {
                     let size = TileGeometry.size
                     let canvasTiles = PixelRect(x: 0, y: 0, width: (state.width + size - 1) / size * size, height: (state.height + size - 1) / size * size)
                     if bounds.intersection(canvasTiles) != bounds { report.notes.append(.init(.clippedToCanvas, layer: layer.name)) }
                 }
-                if let box = pixels.box {
-                    record.rect = PSDFile.Rect(top: box.y, left: box.x, bottom: box.maxY, right: box.maxX)
+                if let pixels, let box = pixels.box {
+                    // The box is in the region's own pixels; the file's rectangle is on the canvas.
+                    record.rect = PSDFile.Rect(top: region.y + box.y, left: region.x + box.x, bottom: region.y + box.maxY, right: region.x + box.maxX)
                     record.planes = [-1: pixels.cropped(pixels.alpha, to: box), 0: pixels.cropped(pixels.red, to: box),
                                      1: pixels.cropped(pixels.green, to: box), 2: pixels.cropped(pixels.blue, to: box)]
                 } else {
@@ -318,39 +327,97 @@ public enum PSDExport {
             var minX = width, minY = height, maxX = -1, maxY = -1
             let rowBytes = image.bytesPerRow
             let top = depth == 16 ? 65_535.0 : 255.0
-            func encode(_ v: Double) -> Double {
-                let c = min(max(v, 0), 1)
-                return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055
-            }
+            // sRGB codes by search among the linear values where the code steps up, not by pow for every channel of
+            // every pixel: the same codes (Pixels.code), and an 8K layer in a fraction of the time (2026-11-30: three pow
+            // calls and a Data subscript per channel made a 16-layer 8K document's PSD export take 106 s in Debug).
+            let table = depth == 16 ? Self.table16 : Self.table8
+            let width = width, height = height, wide = bytes == 2
             source.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-                func store(_ plane: inout Data, _ i: Int, _ value: Double) {
-                    let v = UInt16((min(max(value, 0), 1) * top).rounded())
-                    if bytes == 2 { plane[i * 2] = UInt8(v >> 8); plane[i * 2 + 1] = UInt8(v & 0xFF) } else { plane[i] = UInt8(v) }
-                }
-                for y in 0..<height {
-                    let row = raw.baseAddress!.advanced(by: y * rowBytes).assumingMemoryBound(to: Float16.self)
-                    for x in 0..<width {
-                        let a = Double(row[x * 4 + 3])
-                        var r = Double(row[x * 4]), g = Double(row[x * 4 + 1]), b = Double(row[x * 4 + 2])
-                        let i = y * width + x
-                        if overWhite {
-                            // Over white in linear light, where the picture is premultiplied.
-                            let clear = 1 - min(max(a, 0), 1)
-                            r += clear; g += clear; b += clear
-                            store(&alpha, i, 1)
-                        } else {
-                            if a > 0 { r /= a; g /= a; b /= a } else { r = 0; g = 0; b = 0 }
-                            store(&alpha, i, a)
-                            if a > 0.5 / top { minX = min(minX, x); minY = min(minY, y); maxX = max(maxX, x); maxY = max(maxY, y) }
-                        }
-                        store(&red, i, encode(r)); store(&green, i, encode(g)); store(&blue, i, encode(b))
+                red.withUnsafeMutableBytes { rp in green.withUnsafeMutableBytes { gp in blue.withUnsafeMutableBytes { bp in alpha.withUnsafeMutableBytes { ap in
+                    let r8 = rp.bindMemory(to: UInt8.self), g8 = gp.bindMemory(to: UInt8.self), b8 = bp.bindMemory(to: UInt8.self), a8 = ap.bindMemory(to: UInt8.self)
+                    func put(_ plane: UnsafeMutableBufferPointer<UInt8>, _ i: Int, _ v: UInt16) {
+                        if wide { plane[i * 2] = UInt8(v >> 8); plane[i * 2 + 1] = UInt8(v & 0xFF) } else { plane[i] = UInt8(v) }
                     }
-                }
+                    func linear(_ value: Double) -> UInt16 { UInt16((min(max(value, 0), 1) * top).rounded()) }
+                    table.steps.withUnsafeBufferPointer { steps in table.start.withUnsafeBufferPointer { start in
+                        for y in 0..<height {
+                            let row = raw.baseAddress!.advanced(by: y * rowBytes).assumingMemoryBound(to: Float16.self)
+                            for x in 0..<width {
+                                let a = Double(row[x * 4 + 3])
+                                var r = Double(row[x * 4]), g = Double(row[x * 4 + 1]), b = Double(row[x * 4 + 2])
+                                let i = y * width + x
+                                if overWhite {
+                                    // Over white in linear light, where the picture is premultiplied.
+                                    let clear = 1 - min(max(a, 0), 1)
+                                    r += clear; g += clear; b += clear
+                                    put(a8, i, UInt16(top))
+                                } else {
+                                    if a > 0 { r /= a; g /= a; b /= a } else { r = 0; g = 0; b = 0 }
+                                    put(a8, i, linear(a))
+                                    if a > 0.5 / top { minX = min(minX, x); minY = min(minY, y); maxX = max(maxX, x); maxY = max(maxY, y) }
+                                }
+                                put(r8, i, Self.code(r, steps, start)); put(g8, i, Self.code(g, steps, start)); put(b8, i, Self.code(b, steps, start))
+                            }
+                        }
+                    } }
+                } } } }
             }
             if maxX >= minX, maxY >= minY {
                 box = PixelRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
                 reachesEdge = minX == 0 || minY == 0 || maxX == width - 1 || maxY == height - 1
             }
+        }
+
+        /// The sRGB code (0...top) of a linear value, as the transfer function and rounding give it: encoded, kept to 0...1,
+        /// scaled to top and rounded. The reference the search below must agree with, value for value.
+        static func reference(_ v: Double, top: Double) -> UInt16 {
+            let c = min(max(v, 0), 1)
+            let e = c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055
+            return UInt16((min(max(e, 0), 1) * top).rounded())
+        }
+
+        /// For each code k from 1 to top, the smallest linear value whose reference code is k or more (by bisection on
+        /// Double, so the boundary is the reference's own). Made once per depth.
+        static func stepValues(top: Int) -> [Double] {
+            (1...top).map { k in
+                var lo = 0.0, hi = 1.0   // reference(lo) < k <= reference(hi)
+                while true {
+                    let mid = (lo + hi) / 2
+                    if mid <= lo || mid >= hi { return hi }
+                    if Int(reference(mid, top: Double(top))) >= k { hi = mid } else { lo = mid }
+                }
+            }
+        }
+        static let steps8 = stepValues(top: 255)
+        static let steps16 = stepValues(top: 65_535)
+
+        /// The step values, and for each of `buckets` equal parts of 0...1 the code at its lower edge: a value's code is
+        /// its bucket's start plus the steps it passes inside the bucket, usually none or one or two (a binary search
+        /// mispredicted its way through eight or sixteen branches, three times a pixel).
+        struct Table: Sendable {
+            let steps: [Double], start: [UInt16]
+            init(_ steps: [Double], buckets: Int) {
+                self.steps = steps
+                var start = [UInt16](repeating: 0, count: buckets), code = 0
+                for b in 0..<buckets {
+                    let edge = Double(b) / Double(buckets)
+                    while code < steps.count, steps[code] <= edge { code += 1 }
+                    start[b] = UInt16(code)
+                }
+                self.start = start
+            }
+        }
+        static let table8 = Table(steps8, buckets: 4_096)
+        static let table16 = Table(steps16, buckets: 262_144)
+
+        /// The code of a linear value: the steps it reaches, counted from its bucket's lower edge (which it reaches too).
+        @inline(__always)
+        static func code(_ v: Double, _ steps: UnsafeBufferPointer<Double>, _ start: UnsafeBufferPointer<UInt16>) -> UInt16 {
+            guard v > 0 else { return 0 }   // also NaN
+            guard v < 1 else { return UInt16(steps.count) }
+            var code = Int(start[min(Int(v * Double(start.count)), start.count - 1)])
+            while code < steps.count, steps[code] <= v { code += 1 }
+            return UInt16(code)
         }
 
         func cropped(_ plane: Data, to box: PixelRect) -> Data {
