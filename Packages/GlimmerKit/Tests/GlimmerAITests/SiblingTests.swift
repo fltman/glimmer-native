@@ -109,7 +109,13 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
     }
 }
 
-@Suite(.serialized) struct SiblingClientTests {
+/// Until `condition` holds, in cancellable steps: the suite's time limit is the only bound, so a slow Mac waits
+/// longer instead of failing, and an event that never comes fails on the limit instead of hanging.
+func waitUntil(_ condition: @autoclosure () async -> Bool) async throws {
+    while !(await condition()) { try await Task.sleep(for: .milliseconds(2)) }
+}
+
+@Suite(.serialized, .timeLimit(.minutes(2))) struct SiblingClientTests {
     @Test func findsJammerAndNotFlimmer() async {
         FakeJammer.reset()
         let client = FakeJammer.client()
@@ -219,19 +225,15 @@ final class FakeJammer: URLProtocol, @unchecked Sendable {
             }
         }
         // A job that is only queued is still waited for: asked again and again until the caller gives up.
+        // Asked three times (however busy the Mac is), then given up.
         let waiting = Task { try await client.follow(.jammer, job: "WAITING", interval: .milliseconds(5)) }
-        try await Task.sleep(for: .milliseconds(120))
-        #expect(FakeJammer.requests.filter { $0.url.path.hasSuffix("/jobs/WAITING") }.count >= 3)
+        try await waitUntil(FakeJammer.requests.filter { $0.url.path.hasSuffix("/jobs/WAITING") }.count >= 3)
         waiting.cancel()
         // Given up by the caller: the wait ends (as a cancellation, or as the cancelled request's own error).
         await #expect(throws: (any Error).self) { try await waiting.value }
         // And the sibling is told to stop: the DELETE arrives, though the task that waited was cancelled (b38eab2).
-        var told = false
-        for _ in 0..<100 where !told {
-            told = FakeJammer.requests.contains { $0.method == "DELETE" && $0.url.path == "/api/v1/jobs/WAITING" }
-            if !told { try await Task.sleep(for: .milliseconds(10)) }
-        }
-        #expect(told, "Stop didn't reach the sibling's job")
+        // Waited for as long as it takes; a DELETE that never comes fails on the suite's time limit.
+        try await waitUntil(FakeJammer.requests.contains { $0.method == "DELETE" && $0.url.path == "/api/v1/jobs/WAITING" })
     }
 
     @Test func refusalsAndErrors() async throws {
