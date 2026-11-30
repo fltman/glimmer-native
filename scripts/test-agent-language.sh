@@ -97,14 +97,15 @@ for what, method, path, body in cases:
     bad = [(t, swedish(t)) for t in texts if swedish(t)]
     check(f"{what}: {code}, told in English ({'; '.join(t for t in texts if len(t) > 12)[:110]})", is_error and not bad, f"not an error ({code})" if not is_error else str(bad)[:300])
 check(f"at least 12 of the {len(cases)} requests were refused or failed (so there was something to read): {errors}", errors >= 12)
-# The names of undo steps: a steps request is "Agent Edit", and the app's own names come back as written in English.
+# The names of undo steps: a steps request is named by its first step and who asked ("Add Adjustment · Agent"), and the
+# app's own names come back as written in English.
 call("POST", S, {"steps": [{"op": "add_adjustment", "params": {"type": "black_white"}}]})
 code, raw = call("POST", f"/documents/{doc}/undo")
 name = json.loads(raw).get("undone")
-check(f"undoing a steps request names it “Agent Edit” (got “{name}”)", name == "Agent Edit")
+check(f"undoing a steps request names it “Add Adjustment · Agent” (got “{name}”)", name == "Add Adjustment · Agent")
 code, raw = call("POST", f"/documents/{doc}/redo")
 name = json.loads(raw).get("redone")
-check(f"redoing it names it the same (got “{name}”)", name == "Agent Edit")
+check(f"redoing it names it the same (got “{name}”)", name == "Add Adjustment · Agent")
 code, raw = call("POST", f"/documents/{doc}/layers?name=second", open(image, "rb").read(), "image/jpeg")
 code, raw = call("POST", f"/documents/{doc}/undo")
 name = json.loads(raw).get("undone", "")

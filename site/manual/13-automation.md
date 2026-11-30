@@ -126,7 +126,7 @@ The API is built so that only programs on your own Mac can use it, and only on p
 - Steps that cost money go to the picture service chosen in Settings (OpenRouter unless you chose another). They are refused unless the request explicitly allows paid steps and also says that it accepts a price that is not known in advance, and a key for that service is saved in Glimmer.
 - The API never reads or writes files by path. Images travel in the requests and responses.
 
-Each request with editing steps is one undo step, named **Agent Edit**.
+Each request with editing steps is one undo step. History and the Edit menu name it by its first step and by who asked: **Add Text · Agent**, or **Add Text and 2 More · Flimmer** when a sibling app sent three steps.
 
 A request is checked whole before anything runs. A value outside its range is refused with the range it may have, and nothing is applied. That includes the settings inside a step, such as an adjustment's sliders: a model that sends Photoshop's −100…100 for a −1…1 slider gets the reason back instead of a black photo. A new adjustment layer that an agent adds while there is a selection is masked to the selection, as in the window, but the selection stays for the steps after it.
 

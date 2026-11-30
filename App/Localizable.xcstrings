@@ -38,6 +38,17 @@
         }
       }
     },
+    "%@ and %lld More": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ och %2$lld till"
+          }
+        }
+      }
+    },
     "%@ Shape Path": {
       "extractionState": "manual",
       "localizations": {
@@ -463,6 +474,72 @@
         }
       }
     },
+    "Add Adjustment": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till justering"
+          }
+        }
+      }
+    },
+    "Add Fill Layer": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till fyllnadslager"
+          }
+        }
+      }
+    },
+    "Add Path": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till bana"
+          }
+        }
+      }
+    },
+    "Add Shape": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till form"
+          }
+        }
+      }
+    },
+    "Agent": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
+    "Contract Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minska markering"
+          }
+        }
+      }
+    },
     "Diamond": {
       "extractionState": "manual",
       "localizations": {
@@ -470,6 +547,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Romb"
+          }
+        }
+      }
+    },
+    "Edit Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigera bilden"
+          }
+        }
+      }
+    },
+    "Erase Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radera markerat"
+          }
+        }
+      }
+    },
+    "Expand Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utöka markering"
+          }
+        }
+      }
+    },
+    "Fill Pattern": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyll med mönster"
+          }
+        }
+      }
+    },
+    "Inpaint Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generera om markering"
           }
         }
       }
@@ -529,6 +661,28 @@
         }
       }
     },
+    "Path to Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bana till markering"
+          }
+        }
+      }
+    },
+    "Read Text": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs text"
+          }
+        }
+      }
+    },
     "Reflected": {
       "extractionState": "manual",
       "localizations": {
@@ -536,6 +690,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speglad"
+          }
+        }
+      }
+    },
+    "Run Command": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kör kommando"
+          }
+        }
+      }
+    },
+    "Select Layer": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Välj lager"
+          }
+        }
+      }
+    },
+    "Select Rectangle": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera rektangel"
+          }
+        }
+      }
+    },
+    "Set Background": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange bakgrundsfärg"
+          }
+        }
+      }
+    },
+    "Set Foreground": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ange förgrundsfärg"
+          }
+        }
+      }
+    },
+    "Set Layer": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra lager"
+          }
+        }
+      }
+    },
+    "Set Text": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byt text"
           }
         }
       }
@@ -10042,6 +10273,17 @@
         }
       }
     },
+    "Transform Layer": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transformera lager"
+          }
+        }
+      }
+    },
     "Transparency grid": {
       "localizations": {
         "sv": {
@@ -10299,6 +10541,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oskarp mask…"
+          }
+        }
+      }
+    },
+    "Update Adjustment": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändra justering"
           }
         }
       }

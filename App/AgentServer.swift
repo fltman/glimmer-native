@@ -1006,9 +1006,12 @@ enum AgentRouter {
         let job = AgentJobs.Job(kind: "steps", documentID: session.agentID)
         let total = Double(steps.count)
         let outcome = StepOutcome()
+        let requester = AgentAPI.sibling(r)
         job.task = Task { @MainActor in
             job.status = "running"
-            let results = await session.ai.runAPISteps(steps, allowUnknownPrice: allowUnknownPrice) { done in job.progress = Double(done) / total }
+            let results = await session.ai.runAPISteps(steps, requester: requester, allowUnknownPrice: allowUnknownPrice) { done in
+                job.progress = Double(done) / total
+            }
             outcome.results = results
             job.result = ["results": stepList(results), "document": detail(session)]
             if let failed = results.firstIndex(where: { $0.status == "failed" }) {

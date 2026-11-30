@@ -83,7 +83,7 @@ if (( mcode == 0 )); then ok "the menus, walked ($(echo "$menus" | tail -1 | cut
 fixture panel:layers && read_state "the Layers panel with 13 layers" "Paint 4" || bad "fixture panel:layers"
 fixture panel:paths && read_state "the Paths tab" "Paths" || bad "fixture panel:paths"
 fixture panel:channels && read_state "the Channels tab" "Channels" || bad "fixture panel:channels"
-fixture panel:history && read_state "the History tab with steps" "Agent Edit" || bad "fixture panel:history"
+fixture panel:history && read_state "the History tab with steps, named by what the agent did" "Select Rectangle" || bad "fixture panel:history"
 fixture assistant && read_state "the Assistant: requests, a plan with a failed and a skipped step, an error, a refusal" "Claude declined this request (cyber). Nothing was changed." || bad "fixture assistant"
 read_state "the plan's failed step says why" "No font named “Nope” is installed."
 fixture waiting && read_state "a plan and a command that wait for Run, because the request didn't name them" "I think you mean Rasterize Layer. You didn't name it, so it waits for you." || bad "fixture waiting"

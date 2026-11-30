@@ -369,6 +369,23 @@ extension AIController {
 
     // MARK: Agent API
 
+    /// The request's name in History and the Edit menu: its first step and who asked ("Add Text · Agent", "Add Text and
+    /// 2 More · Flimmer"), in the window's language; agents are told the English (AgentHistoryName).
+    static func historyName(_ steps: [AgentStep], requester: String?) -> String {
+        let titles = steps.map { step in
+            let command = step.op == "run_command"
+                ? AgentPlanner.runnableCommands.first { $0.id.rawValue == step.string("id") }?.title : nil
+            return AgentHistoryName.title(op: step.op, command: command)
+        }
+        let english = AgentHistoryName.english(titles: titles, by: requester)
+        let first = titles.first.map { String(localized: String.LocalizationValue($0)) } ?? String(localized: "Agent Edit")
+        let shown = AgentHistoryName.name(first: first, more: max(0, titles.count - 1), by: requester ?? String(localized: "Agent")) {
+            String(localized: "\($0) and \($1) More")
+        }
+        if shown != english { GlimmerDocument.englishActionNames[shown] = english }
+        return shown
+    }
+
     struct APIStepResult {
         let op: String
         let status: String  // done, failed, skipped
@@ -382,13 +399,14 @@ extension AIController {
     }
 
     /// Runs steps from the local agent API as one undo step. Stops at the first
-    /// failure and reports the rest as skipped.
-    func runAPISteps(_ steps: [AgentStep], allowUnknownPrice: Bool = false, progress: ((Int) -> Void)? = nil) async -> [APIStepResult] {
+    /// failure and reports the rest as skipped. `requester` is the sibling that sent them, when it said so.
+    func runAPISteps(_ steps: [AgentStep], requester: String? = nil, allowUnknownPrice: Bool = false,
+                     progress: ((Int) -> Void)? = nil) async -> [APIStepResult] {
         agentAllowsUnknownPrice = allowUnknownPrice
         runningAPISteps = true
         defer { agentAllowsUnknownPrice = false; runningAPISteps = false }
         session.commitLiveEdit()
-        session.document.beginTransaction("Agent Edit")   // a catalogue key, like every action name: translated where the window shows it
+        session.document.beginTransaction(Self.historyName(steps, requester: requester))
         defer { session.document.endTransaction(undoManager: session.undoManager) }
         var results: [APIStepResult] = []
         var stopped = false
