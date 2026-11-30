@@ -70,18 +70,54 @@ TIMED="PerformanceTests"
 # allocate and fail for nothing (HostileImageTests, 2026-11-26). They run after the others, in a process of their own,
 # and decide the commit like any test.
 ALONE="AloneTests"
+# The package's tests under a watchdog (the-apps COMFORT row 79, after Jämmer's gate hung two hours on a blocked test):
+# built first, without one; then run under run-supervised.sh with a limit (GLIMMER_TEST_RUN_LIMIT, 600 s), through
+# script(1), so that each line is in the log as it is printed and survives the run being stopped. Stopped, it names the
+# tests that began and never ended: a test blocked on a thread is not interrupted by .timeLimit.
+watched_test() {   # watched_test <log> <swift test arguments…>
+  local log=$1 sup="" s code limit=${GLIMMER_TEST_RUN_LIMIT:-600}; shift
+  for s in "$PWD/../the-apps/tools/run-supervised.sh" "$HOME/Projekt/the-apps/tools/run-supervised.sh"; do [[ -x "$s" ]] && { sup=$s; break; }; done
+  [[ -n "$sup" ]] || { echo "error: run-supervised.sh not found" | tee "$log"; return 1; }
+  swift build --build-tests --package-path Packages/GlimmerKit > "$log" 2>&1 || return 1
+  "$sup" --timeout "$limit" -- script -q "$log.raw" swift test --skip-build --package-path Packages/GlimmerKit "$@" < /dev/null > /dev/null 2>&1; code=$?   # (script needs stdin that is not a socket)
+  sed 's/\x1b\[[0-9;]*m//g' "$log.raw" | tr -d '\r\004\010' >> "$log"; rm -f "$log.raw"
+  if (( code == 124 || code == 125 || code == 143 )); then
+    { echo "✘ Test run stopped by the watchdog after $limit s. Begun and never ended:"
+      python3 -I -c '
+import re, sys
+from collections import Counter
+begun, ended = Counter(), Counter()
+for line in open(sys.argv[1], encoding="utf8", errors="replace"):
+    # Whole tests only: a parameterised test says each case has begun, but ends once, "with 2 test cases passed".
+    if m := re.match(r"\s*◇ Test (?!case )(.+?) started\.", line): begun[m.group(1)] += 1
+    elif m := re.match(r"\s*[✔✘➜] Test (?!case )(.+?)(?: with \d+ test cases?)? (passed|failed|skipped)", line): ended[m.group(1)] += 1
+left = begun - ended
+print("\n".join(f"    {name}" for name in sorted(left)) or "    (none: it stopped between tests)")' "$log"
+    } | tee -a "$log"
+    # script(1) gives its command a session of its own, which the supervisor's group stop doesn't reach: what is left
+    # of this package's test bundles is stopped by pid, each checked to run from this package's build.
+    local p c
+    for p in $(pgrep -f "$PWD/Packages/GlimmerKit/.build/" 2>/dev/null); do
+      c=$(ps -o command= -p "$p" 2>/dev/null)
+      [[ "$c" == *"$PWD/Packages/GlimmerKit/.build/"*.xctest* ]] && { kill -KILL "$p" 2>/dev/null; echo "    (stopped what was left of the test run: pid $p)" | tee -a "$log"; }
+    done
+  fi
+  return $code
+}
 tests() {
   local only=() runs=5
   (( FULL )) || { only=(--filter "^(${(j:|:)${(@ok)T}})\\."); runs=1; }
-  swift test --package-path Packages/GlimmerKit "${only[@]}" --skip "$TIMED" --skip "$ALONE" 2>&1 | tee "$LOGS/tests-full.log" | grep -E "error:|✘|Test run with"
+  watched_test "$LOGS/tests-full.log" "${only[@]}" --skip "$TIMED" --skip "$ALONE"
+  grep -E "error:|✘|Test run with" "$LOGS/tests-full.log"
   ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/tests-full.log" && [[ $(grep -c "✔ Test run with" "$LOGS/tests-full.log") -ge $runs ]]
 }
 alone() {
-  swift test --package-path Packages/GlimmerKit --filter "$ALONE" 2>&1 | tee "$LOGS/alone-full.log" | grep -E "error:|✘|Test run with"
+  watched_test "$LOGS/alone-full.log" --filter "$ALONE"
+  grep -E "error:|✘|Test run with" "$LOGS/alone-full.log"
   ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/alone-full.log" && grep -q "✔ Test run with [1-9]" "$LOGS/alone-full.log"
 }
 timed_tests() {
-  if swift test --package-path Packages/GlimmerKit --filter "$TIMED" > "$LOGS/timed.log" 2>&1 && ! grep -q "recorded an issue" "$LOGS/timed.log"; then
+  if watched_test "$LOGS/timed.log" --filter "$TIMED" > /dev/null && ! grep -q "recorded an issue" "$LOGS/timed.log"; then
     echo "✔ timing tests (not part of the gate)"
   else
     echo "⚠ a timing test missed its limit (load average $(sysctl -n vm.loadavg | awk '{print $2}')): $LOGS/timed.log. Not a reason to refuse this commit; run scripts/test-performance.sh on a quiet Mac."
