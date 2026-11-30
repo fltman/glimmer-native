@@ -63,12 +63,37 @@ public enum StepParameters {
         for p in op.params {
             guard let range = p.range, let value = step.params[p.name] else { continue }
             guard let n = value.number, n.isFinite else { return "\(step.op): \(p.name) must be a number." }
-            if !range.contains(n) {
-                func f(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
-                return "\(step.op): \(p.name) must be \(f(range.lowerBound))…\(f(range.upperBound)); it was \(f(n))."
+            if !range.contains(n) { return message(step.op, p.name, range, n) }
+        }
+        // The settings inside `params` (an adjustment's sliders, a filter's fields), against the ranges `nestedSchemas`
+        // publishes. They were not checked (the series film, 2026-11-30): a local model's Brightness/Contrast far outside
+        // −1…1 went to the shader as it was and left the photo nearly black.
+        if let nested = step.params["params"]?.object, let ranges = nestedRanges(op: step.op, type: step.params["type"]?.string) {
+            for (key, range) in ranges {
+                guard let value = nested[key] else { continue }
+                guard let n = value.number, n.isFinite else { return "\(step.op): params.\(key) must be a number." }
+                if !range.contains(n) { return message(step.op, "params.\(key)", range, n) }
             }
         }
         return nil
+    }
+
+    private static func message(_ op: String, _ name: String, _ range: ClosedRange<Double>, _ n: Double) -> String {
+        func f(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
+        return "\(op): \(name) must be \(f(range.lowerBound))…\(f(range.upperBound)); it was \(f(n))."
+    }
+
+    /// The number settings an operation's `params` object takes for this `type`, with their ranges; nil for none.
+    static func nestedRanges(op: String, type: String?) -> [(String, ClosedRange<Double>)]? {
+        guard let type else { return nil }
+        switch op {
+        case "add_adjustment", "update_adjustment":
+            return AdjustmentKind(rawValue: type).map { $0.sliders.map { ($0.key, $0.range) } }
+        case "apply_filter":
+            return FilterKind(rawValue: type).map { $0.fields.filter { !$0.isToggle }.map { ($0.key, $0.range) } }
+        default:
+            return nil
+        }
     }
 
     /// The setting names an operation's `params` object takes for this `type`, or nil when the

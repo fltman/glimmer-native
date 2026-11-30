@@ -59,6 +59,32 @@ import GlimmerCore
         #expect(ranged >= 25)
     }
 
+    /// The settings inside `params` are held to the ranges their schema publishes (the series film, 2026-11-30: a
+    /// local model planned Brightness/Contrast far outside −1…1 and the photo went nearly black). Every adjustment
+    /// slider and filter field, at both ends and just past them.
+    @Test func nestedSettingsAreHeldToTheirRanges() {
+        var checked = 0
+        for (op, types) in [("add_adjustment", AdjustmentKind.allCases.map(\.rawValue)), ("apply_filter", FilterKind.allCases.map(\.rawValue))] {
+            for type in types {
+                for (key, range) in StepParameters.nestedRanges(op: op, type: type) ?? [] {
+                    func step(_ n: Double) -> AgentStep { AgentStep(op: op, params: ["type": .string(type), "params": .object([key: .number(n)])]) }
+                    #expect(StepParameters.outOfRange(in: step(range.lowerBound)) == nil, "\(op) \(type).\(key) at its lowest")
+                    #expect(StepParameters.outOfRange(in: step(range.upperBound)) == nil, "\(op) \(type).\(key) at its highest")
+                    #expect(StepParameters.outOfRange(in: step(range.upperBound + 1))?.contains("params.\(key)") == true, "\(op) \(type).\(key) above")
+                    #expect(StepParameters.outOfRange(in: step(range.lowerBound - 1))?.contains("params.\(key)") == true, "\(op) \(type).\(key) below")
+                    checked += 1
+                }
+            }
+        }
+        #expect(checked >= 40)
+        // What the film's model sent, in kind: Photoshop's scale for Brightness/Contrast.
+        let film = AgentStep(op: "add_adjustment", params: ["type": .string("brightness_contrast"),
+                                                            "params": .object(["brightness": .number(-30), "contrast": .number(50)])])
+        #expect(StepParameters.outOfRange(in: film) == "add_adjustment: params.brightness must be -1…1; it was -30.")
+        #expect(StepParameters.outOfRange(in: AgentStep(op: "add_adjustment", params: ["type": .string("vibrance"),
+                                                                                        "params": .object(["vibrance": .string("lots")])])) == "add_adjustment: params.vibrance must be a number.")
+    }
+
     @Test func theNestedSettingsAreCheckedAgainstTheirKind() {
         var checked = 0
         func walk(_ op: String, _ types: [String]) {
