@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><title>Glimmer 0.5.0</title>
+<style>body{font:13px -apple-system,sans-serif;margin:12px;color:#222}h2{font-size:14px;margin:12px 0 4px}ul{margin:0 0 8px;padding-left:18px}li{margin:2px 0}p{margin:4px 0}@media(prefers-color-scheme:dark){body{color:#ddd}}</style>
+</head><body>
+<h2>Justera en del av bilden</h2>
+<ul>
+<li><b>Ett nytt justeringslager får markeringen som mask</b>, som i Photoshop: markera himlen, välj Exponering, och bara himlen ändras. Markeringen tas sedan bort, i samma ångra-steg. Utan markering gäller justeringen hela bilden, som förut.</li>
+<li><b>Markera himmel och Magisk markering följer bildens kanter.</b> Kanten gick förut i trappsteg vid trädtoppar och åsar, och en justering med den som mask lämnade ljusa block av himmel kvar. Nu får trädtoppar och snöiga toppar en ren kant.</li>
+</ul>
+<h2>Räta upp dokument</h2>
+<ul>
+<li>Hittar en sida som fortsätter utanför bildens kant. Förut kunde den säga att den inte hittade något, fast sidan syntes tydligt.</li>
+<li>Ett hörn av sidan utanför bildens kant lämnar inte längre en tom kil: den upprätade sidan behåller det som bilden visar av den.</li>
+</ul>
+<h2>Kommandofältet och ⌘K</h2>
+<ul>
+<li>"lägg till lagermask" visar <b>Visa allt</b> först, som Photoshops meny gör, och <b>Visa markering</b> när det finns en markering.</li>
+<li>Ord som skrivs som de står i ett kommandos namn hittar det kommandot före "Fråga assistenten". Lika bra träffar kommer i samma ordning varje gång.</li>
+</ul>
+<h2>Assistenten och agenter</h2>
+<ul>
+<li><b>Historiken säger vem som gjorde vad:</b> en agents ändring heter det den gjorde och vem som bad om den, till exempel "Lägg till text · Agent" eller "Lägg till text och 2 till · Flimmer", i stället för "Agentredigering" varje gång.</li>
+<li>När en plan har körts kontrollerar assistenten resultatet. Den kontrollen säger nu <b>Kontrollerar resultatet…</b>, och Stopp säger att det planen ändrade ligger kvar (⌘Z ångrar det). Förut stod det "Planerar…" och att inget hade ändrats.</li>
+<li>Ett värde långt utanför sitt intervall från en modell, som Photoshops −100…100 för ett reglage på −1…1, avvisas med det intervall det får ha, i stället för att göra bilden svart.</li>
+<li>En vågform från Jämmer som inte är klar än, eller är tyst, efterfrågas igen. Sedan säger steget varför, i stället för att rita en platt linje.</li>
+<li>Prisfrågan visar ett jobbs prompt en gång, inte inom ett extra par citattecken.</li>
+</ul>
+<h2>För dig som bygger agenter</h2>
+<ul>
+<li><b>Ändrat beteende:</b> <code>add_adjustment</code>, och sparade åtgärder, maskar det nya lagret med markeringen när det finns en. Markeringen ligger kvar, så stegen efter verkar fortfarande inom den; stegets info säger <code>"masked": true</code>. Avmarkera först för en justering över hela bilden.</li>
+<li>Inställningarna i ett stegs <code>params</code> hålls inom sina intervall precis som stegets egna värden: 422 <code>out_of_range</code>, till exempel <code>add_adjustment: params.brightness must be -1…1; it was -30.</code></li>
+<li><code>run_command</code> med <code>image.straightenDocument</code> väntar tills det nya dokumentet är öppet, och misslyckas med orsaken <code>not_found</code> när det inte finns något att räta upp. Förut svarade den klart med en gång.</li>
+<li>Ångra och gör om svarar med begärans nya namn på engelska, till exempel <code>Add Adjustment · Agent</code>, i stället för <code>Agent Edit</code>.</li>
+</ul>
+</body></html>

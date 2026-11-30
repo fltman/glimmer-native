@@ -114,8 +114,9 @@ What only his hands or files can try (the detail is in his round's LÄS-MIG). An
 
 1. **Anders:** decide the version (e.g. 0.3.0) and that the repo goes public now. The appcast's download links point to the GitHub release, and **they only work for users when the repository is public**.
 2. Clean working tree, everything committed. `scripts/release.sh --publish` refuses otherwise.
-3. Tests: `scripts/test.sh` (package tests and app build); UI tests with the GUI lock:
-   `xcodebuild test -project Glimmer.xcodeproj -scheme Glimmer -destination 'platform=macOS'`
+3. Tests: `GLIMMER_COMMIT_RELEASE=1 scripts/commit-checked.sh` on the release-preparation commit (the whole suite,
+   the Release build and its binary check), and `scripts/check-release-outside.sh` (a running Release copy). There are
+   no XCUITest UI tests any more (removed 2026-11-30, docs/TESTING-NOTES.md); the GUI scripts cover their flows.
 4. Sparkle key present and the same as before:
    `$(find build/DerivedData/SourcePackages/artifacts -path "*Sparkle/bin" -type d | head -1)/generate_keys -p`
    must print the key starting `68SC/iBt…`. If it prints nothing, import the backup with `generate_keys -f <file>`. **Never** release with a new key.
