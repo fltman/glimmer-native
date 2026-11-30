@@ -370,7 +370,14 @@ public enum ImageExporter {
         return out
     }
 
+    /// In an autorelease pool of its own: ImageIO hands back autoreleased objects, among them the image it converted, and the
+    /// threads exports run on (Swift's cooperative pool) don't drain a pool between jobs. Without it an 8K PNG export left
+    /// about 490 MB behind until the thread happened to drain (measured 2026-11-30, the 8K pass).
     static func encodeOnce(_ image: CGImage, options: ExportOptions) throws -> Data {
+        try autoreleasepool { try encodeOnceInPool(image, options: options) }
+    }
+
+    private static func encodeOnceInPool(_ image: CGImage, options: ExportOptions) throws -> Data {
         if options.format == .webp { return try encodeWebP(image, options: options) }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(

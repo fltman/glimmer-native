@@ -78,9 +78,14 @@ public enum PSDExport {
 
     /// `flattened`: write one merged layer instead of the document's layers (for a document
     /// whose layers would blend differently in another program).
+    /// In an autorelease pool: what Core Graphics hands back autoreleased (each layer's picture among it) would otherwise wait
+    /// for the thread to drain, and an export's thread (Swift's cooperative pool) doesn't between jobs: an 8K export of 14
+    /// layers left about 730 MB behind (2026-11-30, the 8K pass).
     public static func data(for state: DocumentState, depth: Int = 8, flattened: Bool = false, context: MetalContext) throws -> (data: Data, report: PSDExportReport) {
-        let (file, report) = try file(for: state, depth: depth, flattened: flattened, context: context)
-        return (try PSDWriter.data(for: file), report)
+        try autoreleasepool {
+            let (file, report) = try file(for: state, depth: depth, flattened: flattened, context: context)
+            return (try PSDWriter.data(for: file), report)
+        }
     }
 
     public static func file(for state: DocumentState, depth: Int = 8, flattened: Bool = false, context: MetalContext) throws -> (file: PSDFile, report: PSDExportReport) {
@@ -182,7 +187,8 @@ public enum PSDExport {
                     region = grid.tileBounds.map { RegionOps.expand($0, by: solo.effects.hasEnabled ? solo.effects.reach : 0) }?
                         .intersection(state.bounds) ?? PixelRect(x: 0, y: 0, width: 0, height: 0)
                 }
-                let pixels = region.isEmpty ? nil : try Pixels(ImageExporter.flatten(alone, region: region, context: context), depth: depth, overWhite: false)
+                // Each layer's picture goes before the next is made (a pool per layer, not one for the whole export).
+                let pixels = region.isEmpty ? nil : try autoreleasepool { try Pixels(ImageExporter.flatten(alone, region: region, context: context), depth: depth, overWhite: false) }
                 // Pixels are stored in tiles; a tile that lies wholly outside the canvas holds something that is not written.
                 if case .raster(let grid) = layer.content, let bounds = grid.tileBounds {
                     let size = TileGeometry.size
