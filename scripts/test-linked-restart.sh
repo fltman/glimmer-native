@@ -49,7 +49,7 @@ if [[ "${GLIMMER_HOLDS_GUI_LOCK:-}" != 1 ]]; then
   done
   # Under the series' supervisor: a time limit, and it ends when whoever started it is gone; the trap stops the test copy by its pid.
   [[ -x "$TOOLS/run-supervised.sh" ]] || { echo "Can't find run-supervised.sh in $TOOLS."; exit 1; }
-  exec "$TOOLS/with-gui-lock.sh" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$TOOLS/run-supervised.sh" --timeout "${GLIMMER_TEST_LIMIT:-1800}" --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
+  exec "$TOOLS/with-gui-lock.sh" glimmer --wait "${GLIMMER_LOCK_WAIT:-600}" -- "$TOOLS/run-supervised.sh" --timeout "${GLIMMER_TEST_LIMIT:-600}" --watch "$PPID" -- env GLIMMER_HOLDS_GUI_LOCK=1 "$0" "$@"
 fi
 [[ "$(cat /tmp/gui-test.lock/owner 2>/dev/null)" == glimmer ]] || { echo "Not holding the GUI lock; not starting."; exit 75; }
 # Idle again under the lock (the wait for it may have been long), 30 s at most, and then the lock goes back.
@@ -74,12 +74,18 @@ zmodload zsh/datetime
 fails=0
 ok() { echo "✔ $1"; }
 bad() { echo "✘ $1"; fails=$((fails + 1)); }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+check() { STEP="$1"; if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+# Where the run is, for the watchdog's message: the part (its "==" heading), the last check begun, and a wait in progress.
+PART="starting"; STEP="-"; WAITING=""
+part() { PART="$1"; echo "== $1"; }
 
 running() { for p in $(pgrep -x Glimmer || true); do [[ "$(ps -o command= -p "$p")" == "$APP/Contents/MacOS/Glimmer"* ]] && echo $p; done; }
 PID=""; PORT=""
 stop() { if [[ -n "$PID" ]] && kill -0 "$PID" 2>/dev/null; then kill -TERM "$PID"; for _ in {1..20}; do kill -0 "$PID" 2>/dev/null || break; sleep 0.25; done; fi; }
-trap stop EXIT INT TERM
+# The watchdog: the run is under run-supervised.sh with a 10-minute limit (GLIMMER_TEST_LIMIT), which ends it with TERM and
+# so gives the GUI lock back. The waits inside are for events, without caps of their own (written()); this is their bound.
+trap stop EXIT INT
+trap 'echo "✘ stopped by the watchdog after ${GLIMMER_TEST_LIMIT:-600} s, in “$PART”${WAITING:+, waiting for $WAITING}, after the check “$STEP”"; stop; exit 124' TERM
 
 # The guest copy's own leftovers (com.brattoo.glimmer.debug.guest only; nothing of the Debug build or the real app).
 DATA="$HOME/Library/Containers/com.brattoo.glimmer.debug.guest/Data"
@@ -146,9 +152,10 @@ for d in json.load(sys.stdin)["documents"]:
 # the run's supervisor (GLIMMER_TEST_LIMIT) is the only bound. A copy that no longer answers (refused) fails at once.
 written() {
   local r
+  WAITING="the journal to be written"
   while :; do
     r=$(curl -s --max-time 5 $B/debug/journal-idle)
-    case $? in 0) [[ $r == *true* ]] && return 0 ;; 7) return 1 ;; esac
+    case $? in 0) [[ $r == *true* ]] && { WAITING=""; return 0; } ;; 7) WAITING=""; return 1 ;; esac
     sleep 0.25
   done
 }
@@ -173,7 +180,7 @@ DIR="$PWD/build/linktest"; rm -rf "$DIR"; mkdir -p "$DIR"; FILE="$DIR/photo.png"
 cp site/source-images/mug.png "$FILE"
 clean || exit 1
 
-echo "== hand over into the start document and Quit at once, nothing changed"
+part "hand over into the start document and Quit at once, nothing changed"
 # The picture takes the place of Glimmer's untouched start document. Nothing was edited: Quit must ask nothing.
 start
 open -a "$APP" "$FILE"; sleep 4
@@ -181,7 +188,7 @@ check "the handed-over file is linked, in the start document's window: $(docs | 
 check "Glimmer quits from its menu, without a question" 'quit'
 clean
 
-echo "== hand over, edit, save back"
+part "hand over, edit, save back"
 start
 open -a "$APP" "$FILE"; sleep 3
 L=$(linked); ID=${L##*|}
@@ -189,7 +196,7 @@ check "the handed-over file is linked: $(docs | tr '\n' ' ')" '[[ -n "$L" ]]'
 edit $ID "One" top
 check "Save Back writes the file in place" 'saveback'
 
-echo "== Quit right after saving back, relaunch"
+part "Quit right after saving back, relaunch"
 check "the journal has the entry, with nothing waiting: $(journal)" '[[ "$(journal)" == "1 entries, 0 unreturned, 0 broken" ]]'
 check "Glimmer quits from its menu, without a question" 'quit'
 start
@@ -210,7 +217,7 @@ check "the menu has Save Back and no plain Save" 'hasmenu "File" "Save Back to p
 edit $ID "Two" center
 check "Save Back still writes the file after the relaunch (sandbox)" 'saveback'
 
-echo "== Quit with an unsaved edit, relaunch"
+part "Quit with an unsaved edit, relaunch"
 N=$(layers $ID)
 edit $ID "Three" bottom
 check "the journal says an edit waits: $(journal)" 'written && [[ "$(journal)" == "1 entries, 1 unreturned, 0 broken" ]]'
@@ -223,7 +230,7 @@ check "the unsaved edit is still in it ($(layers $ID) layers, $N before the edit
 check "Save Back writes the file" 'saveback'
 check "after Save Back it no longer says so and nothing waits: $(recovered)" '[[ "$(recovered)" == *"photo.png:-:0"* ]]'
 
-echo "== stopped hard right after a step, relaunch"
+part "stopped hard right after a step, relaunch"
 N=$(layers $ID)
 edit $ID "Four" top
 written; echo "   the journal after the step: $(journal)"
@@ -234,7 +241,7 @@ check "after the hard stop the window is back and linked: $(docs | tr '\n' ' ')"
 check "with the step made just before it ($(layers $ID) layers, $N before) and marked as brought back: $(recovered)" '[[ $(layers $ID) == $((N + 1)) && "$(recovered)" == *"photo.png:recovered:"* ]]'
 check "Save Back writes the file" 'saveback'
 
-echo "== stopped in the middle of a step's write, relaunch"
+part "stopped in the middle of a step's write, relaunch"
 # The app stops itself (SIGKILL) inside the journal's write of the next step: after the first changed file of the new
 # work copy, with the new copy complete but not yet in place, and with it in place but the record not yet written again.
 for AT in file swap record; do
@@ -255,7 +262,7 @@ for AT in file swap record; do
 done
 check "Save Back writes the file" 'saveback'
 
-echo "== killed with an unsaved edit, then the same file is handed over again, cold"
+part "killed with an unsaved edit, then the same file is handed over again, cold"
 N=$(layers $ID)
 edit $ID "Cold" bottom
 written
@@ -267,7 +274,7 @@ check "one linked window for the file: $(docs | tr '\n' ' ')" '[[ -n "$L" && $(d
 check "it is the kept document with the unsaved edit ($(layers $ID) layers, $N before the edit)" '[[ $(layers $ID) == $((N + 1)) ]]'
 check "Save Back writes the file" 'saveback'
 
-echo "== killed with an unsaved edit, another file handed over cold, then a normal launch"
+part "killed with an unsaved edit, another file handed over cold, then a normal launch"
 N=$(layers $ID)
 edit $ID "Later" top
 written
@@ -292,7 +299,7 @@ check "at the next normal launch the first file's window is back, linked: $(docs
 check "with its unsaved edit ($(layers $ID) layers, $N before the edit)" '[[ $(layers $ID) == $((N + 1)) ]]'
 check "Save Back writes the file" 'saveback'
 
-echo "== the file is renamed while Glimmer is closed, relaunch"
+part "the file is renamed while Glimmer is closed, relaunch"
 # With windows not kept, only a document with something waiting comes back: so something waits.
 [[ "${GLIMMER_RESTORE:-on}" == on ]] || { edit $ID "Waiting" center; written; }
 check "Glimmer quits from its menu, without a question" 'quit'
@@ -307,7 +314,7 @@ L=$(linked); ID=${L##*|}
 check "and back again: $(docs | tr '\n' ' ')" '[[ -n "$L" ]]'
 [[ -n "$ID" ]] || { echo "no linked document; stopping"; stop; exit 1; }
 
-echo "== the file is gone, relaunch"
+part "the file is gone, relaunch"
 edit $ID "Five" center
 check "Glimmer quits from its menu, without a question" 'quit'
 rm "$FILE"
@@ -325,7 +332,7 @@ check "Save explains instead of opening Save As (text fields in the sheet: $PANE
 check "nothing was written where the file was" '[[ ! -e "$FILE" ]]'
 check "the app is still running" 'kill -0 $PID'
 
-echo "== the file is removed, restored and replaced while Glimmer is running"
+part "the file is removed, restored and replaced while Glimmer is running"
 cp site/source-images/mug.png "$FILE"
 open -a "$APP" "$FILE"; sleep 3
 L=$(linked); ID=${L##*|}
@@ -350,7 +357,7 @@ check "after the file is replaced by another one (new inode $(stat -f %i "$FILE"
 check "Save Back writes the replacing file" 'saveback'
 check "the app is still running" 'kill -0 $PID'
 
-echo "== closing a linked window after saving back asks nothing"
+part "closing a linked window after saving back asks nothing"
 cp site/source-images/mug.png "$FILE"
 open -a "$APP" "$FILE"; sleep 3
 L=$(linked); ID=${L##*|}
@@ -365,7 +372,7 @@ fi
 check "the app is still running" 'kill -0 $PID'
 check "the entry that can't be read is still there at the end" '[[ -f "$JOURNAL/not-an-entry/junk.txt" ]]'
 
-echo "== a document of the person's own, untitled and changed, at Quit (not linked: what the system does with it)"
+part "a document of the person's own, untitled and changed, at Quit (not linked: what the system does with it)"
 OWN=$(curl -s --max-time 20 -H 'X-Glimmer-Agent: 1' -H 'Content-Type: application/json' -X POST $B/documents -d '{"width":640,"height":480,"name":"own"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
 edit $OWN "Mine" center; sleep 2
 menu "Glimmer" "Quit Glimmer" >/dev/null; for _ in {1..24}; do kill -0 $PID 2>/dev/null || break; sleep 0.25; done
