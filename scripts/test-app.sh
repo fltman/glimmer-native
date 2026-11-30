@@ -45,10 +45,13 @@ IDLE="$TOOLS/user-idle.sh"
 # Nobody at the Mac for 90 s before the copy starts (it comes to the front). Waited for first without the GUI lock, so
 # a wait for the Mac to be free never holds up the other apps' runs (2026-11-26: an Allocations run sat under the
 # lock waiting for idle while two siblings queued); then checked again under the lock, briefly.
+# GLIMMER_IDLE_SECONDS: how long nobody must have touched the Mac, 90 by default; 0 when Anders has said "now"
+# (2026-11-30: "när jag säger nu så kan du köra nu").
 idle_for() {   # idle_for <seconds>: 0 once nobody has touched the Mac for 90 s, 1 if that didn't happen within <seconds>
   [[ -x "$IDLE" ]] || return 0
+  (( ${GLIMMER_IDLE_SECONDS:-90} == 0 )) && return 0
   local waited=0
-  until "$IDLE" --atleast 90 >/dev/null 2>&1; do
+  until "$IDLE" --atleast ${GLIMMER_IDLE_SECONDS:-90} >/dev/null 2>&1; do
     (( waited >= $1 )) && return 1
     sleep 5; waited=$(( waited + 5 ))
   done
