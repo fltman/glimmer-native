@@ -5,3 +5,14 @@ Collected here as things are merged; moved into `docs/release-notes/<version>.ht
 (Everything collected up to 2026-11-17 is in `0.3.0.html`.)
 
 (Everything collected up to 2026-11-19 is in `0.3.1.html` and `0.3.1.sv.html`.)
+
+(Everything collected up to 2026-11-28 is in `0.4.0.html` and `0.4.0.sv.html`.)
+
+## Since 0.4.0
+
+- **A new adjustment layer takes the selection as its mask**, as in Photoshop: select the sky, choose Exposure, and only the sky changes. In the window the selection is then dropped (one undo step). Without a selection the adjustment covers the whole image, as before.
+- **Behaviour change for agents:** the API's `add_adjustment`, and saved actions, now mask the new layer to the selection when there is one. The selection is kept, so the steps after it still act inside it. The step's info says `"masked": true`. Deselect first for an adjustment over the whole image.
+- **The omnibar and ⌘K:** "add layer mask" lists Reveal All first (Reveal Selection while there is a selection), as Photoshop's menu does. Words typed as they stand in a command's name ("reveal all") find that command before "Ask the assistant". Equally good matches keep the same order every time.
+- **Agents:** the settings inside a step's `params` (an adjustment's sliders, a filter's fields) are held to their ranges like the step's own values: 422 `out_of_range`, for example `add_adjustment: params.brightness must be -1…1; it was -30.` A model's Photoshop-scale value no longer blackens the photo.
+- A sibling's waveform that is still being made, or silent, is asked for again; then the step fails with the reason instead of drawing a flat line.
+- The price question shows a job's quoted prompt once, not inside a second pair of quotes.

@@ -381,6 +381,23 @@ public struct DocumentState: Sendable {
         activeLayerID = layer.id
     }
 
+    /// A new adjustment layer above the active one, as Photoshop makes it: with a selection, the
+    /// selection becomes the layer's mask. The window then drops the selection (Photoshop's way);
+    /// an agent's step keeps it (`keepSelection`), so the steps after it still act inside it.
+    /// Answers whether the layer was masked.
+    @discardableResult
+    public mutating func insertAdjustmentLayer(_ layer: Layer, keepSelection: Bool) -> Bool {
+        var layer = layer
+        guard let selection, layer.mask == nil else {
+            insertLayerAboveActive(layer)
+            return false
+        }
+        layer.mask = selection.asMask
+        insertLayerAboveActive(layer)
+        if !keepSelection { self.selection = nil }
+        return true
+    }
+
     @discardableResult
     public mutating func duplicateActiveLayer() -> Layer? {
         guard let path = path(of: activeLayerID), let original = layer(at: path) else { return nil }

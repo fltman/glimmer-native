@@ -35,9 +35,12 @@ public enum FuzzyMatch {
         // Prefer shorter candidates for the same matches.
         score -= Double(t.count) * 0.02
         if t.starts(with: q) { score += 4 }
-        // A contiguous run ("blur" in "Gaussian Blur") beats scattered word initials.
+        // A contiguous run ("blur" in "Gaussian Blur") beats scattered word initials. Several words
+        // typed as they stand in the name ("reveal all" in "Add Layer Mask (Reveal All)") count as
+        // a run too: their letters were matched greedily above, and scattered.
         let lowered = String(t), needle = String(q)
-        if let r = lowered.range(of: needle) {
+        let phrase = fold(query).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if let r = lowered.range(of: needle) ?? (phrase.contains(" ") ? lowered.range(of: phrase) : nil) {
             score += 4 + Double(q.count)
             if r.lowerBound == lowered.startIndex || !(lowered[lowered.index(before: r.lowerBound)].isLetter) { score += 3 }
         }
@@ -101,13 +104,23 @@ public struct PaletteItem: Identifiable, Sendable, Hashable {
     public let subtitle: String
     public let keywords: [String]
     public let action: Action
+    /// Added to every match's score: lifts the usual one of a family of look-alike names ahead of
+    /// its siblings, as Photoshop's menu does (Reveal All before Hide All). Small, so a better
+    /// match still wins.
+    public let weight: Double
 
-    public init(id: String, title: String, subtitle: String, keywords: [String] = [], action: Action) {
+    public init(id: String, title: String, subtitle: String, keywords: [String] = [], action: Action, weight: Double = 0) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.keywords = keywords
         self.action = action
+        self.weight = weight
+    }
+
+    /// The same item under another name (the omnibar's "Reveal Selection" while there is a selection).
+    public func titled(_ title: String) -> PaletteItem {
+        PaletteItem(id: id, title: title, subtitle: subtitle, keywords: keywords, action: action, weight: weight)
     }
 }
 
@@ -150,23 +163,26 @@ public enum CommandSearch {
                               usage: [String: CommandUsage] = [:], now: Date = Date()) -> [(item: PaletteItem, score: Double)] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return items.prefix(limit).map { ($0, 0) } }
-        var results: [(PaletteItem, Double)] = []
-        for item in items {
+        var results: [(item: PaletteItem, score: Double, order: Int)] = []
+        func lift(_ item: PaletteItem) -> Double { item.weight + (usage[item.id]?.boost(now: now) ?? 0) }
+        for (order, item) in items.enumerated() {
             var best = FuzzyMatch.score(trimmed, item.title).map { $0 * 1.0 }
             if let s = FuzzyMatch.score(trimmed, "\(item.subtitle) \(item.title)") { best = max(best ?? -.infinity, s * 0.8) }
             for k in item.keywords {
                 if let s = FuzzyMatch.score(trimmed, k) { best = max(best ?? -.infinity, s * 0.7) }
             }
-            if let best { results.append((item, best + (usage[item.id]?.boost(now: now) ?? 0))) }
+            if let best { results.append((item, best + lift(item), order)) }
         }
         // Nothing matched as typed: forgive a typo, in the title or a keyword (SIBLINGS.md, "Komfort").
         if results.isEmpty {
-            for item in items {
+            for (order, item) in items.enumerated() {
                 let scores = ([item.title] + item.keywords).compactMap { FuzzyMatch.typoScore(trimmed, $0) }
-                if let best = scores.max() { results.append((item, best + (usage[item.id]?.boost(now: now) ?? 0))) }
+                if let best = scores.max() { results.append((item, best + lift(item), order)) }
             }
         }
-        return Array(results.sorted { $0.1 > $1.1 }.prefix(limit))
+        // Equal scores keep the order the items were given in (the menus' order), every time.
+        return results.sorted { $0.score != $1.score ? $0.score > $1.score : $0.order < $1.order }
+            .prefix(limit).map { ($0.item, $0.score) }
     }
 
     /// Whether the text reads as a request for the assistant rather than a
@@ -183,7 +199,11 @@ public enum CommandSearch {
                 if s > (best[item.id]?.score ?? -.infinity) { best[item.id] = (item, s) }
             }
         }
-        return best.values.sorted { $0.score > $1.score }.prefix(limit).map(\.item)
+        // A dictionary's order changes from launch to launch: equal scores go by the items' order.
+        let order = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return best.values.sorted {
+            $0.score != $1.score ? $0.score > $1.score : (order[$0.item.id] ?? 0) < (order[$1.item.id] ?? 0)
+        }.prefix(limit).map(\.item)
     }
 
     public static func looksLikeAssistantRequest(_ query: String, bestScore: Double?) -> Bool {

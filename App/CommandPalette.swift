@@ -26,7 +26,7 @@ enum Palette {
         var items = registry.descriptors.filter { (!$0.isSystemProvided || Palette.paletteOnly.contains($0.id)) && $0.id != .commandPalette }.map { d in
             PaletteItem(id: d.id.rawValue, title: d.title, subtitle: d.id.adjustmentKind != nil ? "Adjustment"
                             : d.id.filterKind.map { "Filter › \($0.group)" } ?? (d.category == .ai ? "AI" : d.category.rawValue.capitalized),
-                        keywords: d.keywords + localized(d.title), action: .command(d.id))
+                        keywords: d.keywords + localized(d.title), action: .command(d.id), weight: preferred.contains(d.id) ? 0.5 : 0)
         }
         items += CanvasNSView.availableTools.map { t in
             PaletteItem(id: "tool.\(t.rawValue)", title: t.title, subtitle: "Tool" + (t.shortcutKey.map { " (\(String($0).uppercased()))" } ?? ""),
@@ -40,6 +40,13 @@ enum Palette {
     }()
 
     static let recentsKey = "palette.recents"
+
+    /// The usual one of look-alike commands, listed first as in Photoshop's menu ("add layer mask"
+    /// gives Reveal All before Hide All).
+    static let preferred: Set<CommandID> = [.addMaskRevealAll]
+
+    /// Reveal All's name while there is a selection: what it does then (EditorSession.perform).
+    static let revealSelectionTitle = "Add Layer Mask (Reveal Selection)"
 
     /// A row's category in the window's language ("FILTER › OSKÄRPA", "VERKTYG (B)"): each part of the
     /// English subtitle is a catalog key; a tool's key letter stays as it is.
@@ -62,7 +69,11 @@ enum Palette {
     /// Commands plus the saved assistant actions.
     @MainActor
     static func items(_ session: EditorSession) -> [PaletteItem] {
-        allItems + session.ai.savedActions.map {
+        let hasSelection = session.state.selection != nil
+        let commands = !hasSelection ? allItems : allItems.map {
+            $0.action == .command(.addMaskRevealAll) ? $0.titled(revealSelectionTitle) : $0
+        }
+        return commands + session.ai.savedActions.map {
             PaletteItem(id: "action.\($0.id)", title: $0.name, subtitle: "Action", keywords: ["action", "saved", "macro"],
                         action: .savedAction($0.id.uuidString))
         }

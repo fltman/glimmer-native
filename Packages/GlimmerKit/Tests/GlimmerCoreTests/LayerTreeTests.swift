@@ -422,3 +422,39 @@ private func raster(_ name: String) -> Layer {
         #expect(GraphicsMemoryError().errorDescription?.contains("merge some layers") == true)
     }
 }
+
+@Suite struct NewAdjustmentMaskTests {
+    @Test func aNewAdjustmentIsMaskedByTheSelection() {
+        let photo = Layer(name: "Photo", content: .raster(TileGrid()))
+        var state = DocumentState(width: 64, height: 64, layers: [photo], activeLayerID: photo.id)
+        let sky = Selection.rectangle(CGRectLike(x0: 0, y0: 0, x1: 64, y1: 20))
+        state.selection = sky
+        func isSky(_ mask: LayerMask?) -> Bool {
+            guard let mask else { return false }
+            return mask.defaultValue == sky.defaultValue && mask.tiles.tileBounds == sky.tiles.tileBounds && mask.tiles.tileBounds != nil
+        }
+
+        // The window: masked, and the selection dropped (Photoshop's way).
+        var window = state
+        let a = Layer(name: "Exposure", content: .adjustment(Adjustment(.exposure)))
+        let windowMasked = window.insertAdjustmentLayer(a, keepSelection: false)
+        #expect(windowMasked)
+        #expect(isSky(window.layer(id: a.id)?.mask))
+        #expect(window.selection == nil)
+        #expect(window.activeLayerID == a.id)
+
+        // An agent's step: masked, and the selection kept for the steps after it.
+        var agent = state
+        let agentMasked = agent.insertAdjustmentLayer(a, keepSelection: true)
+        #expect(agentMasked)
+        #expect(isSky(agent.layer(id: a.id)?.mask))
+        #expect(agent.selection != nil)
+
+        // No selection: the whole image, as before.
+        var plain = state
+        plain.selection = nil
+        let plainMasked = plain.insertAdjustmentLayer(a, keepSelection: false)
+        #expect(!plainMasked)
+        #expect(plain.layer(id: a.id)?.mask == nil)
+    }
+}

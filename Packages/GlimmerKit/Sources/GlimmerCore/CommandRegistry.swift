@@ -296,7 +296,7 @@ public struct CommandRegistry: Sendable {
                           shortcut: KeyShortcut("g", [.command, .shift])),
         CommandDescriptor(.toggleClipping, "Create/Release Clipping Mask", category: .layer,
                           shortcut: KeyShortcut("g", [.command, .option]), keywords: ["clip"]),
-        CommandDescriptor(.addMaskRevealAll, "Add Layer Mask (Reveal All)", category: .layer, keywords: ["mask"]),
+        CommandDescriptor(.addMaskRevealAll, "Add Layer Mask (Reveal All)", category: .layer, keywords: ["mask", "reveal selection"]),
         CommandDescriptor(.addMaskHideAll, "Add Layer Mask (Hide All)", category: .layer, keywords: ["mask"]),
         CommandDescriptor(.toggleMask, "Enable/Disable Layer Mask", category: .layer, keywords: ["mask"]),
         CommandDescriptor(.deleteMask, "Delete Layer Mask", category: .layer, keywords: ["mask"]),

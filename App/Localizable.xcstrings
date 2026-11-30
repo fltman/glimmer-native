@@ -778,6 +778,17 @@
         }
       }
     },
+    "Add Layer Mask (Reveal Selection)": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till lagermask (visa markering)"
+          }
+        }
+      }
+    },
     "Add Noise": {
       "localizations": {
         "sv": {

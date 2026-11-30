@@ -118,7 +118,7 @@ enum HeadlessEditor {
             case "add_adjustment":
                 guard let kind = AdjustmentKind(rawValue: step.string("type") ?? "") else { throw Failure(message: "Unknown adjustment.") }
                 state.activeLayerID = state.layers.last?.id
-                state.insertLayerAboveActive(Layer(name: kind.title, content: .adjustment(AIController.adjustment(kind, step.object("params")))))
+                state.insertAdjustmentLayer(Layer(name: kind.title, content: .adjustment(AIController.adjustment(kind, step.object("params")))), keepSelection: true)
             case "apply_filter":
                 guard let kind = FilterKind(rawValue: step.string("type") ?? "") else { throw Failure(message: "Unknown filter.") }
                 var values: [String: Double] = [:]

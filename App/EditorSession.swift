@@ -789,7 +789,11 @@ final class EditorSession {
             return
         }
         if let kind = id.adjustmentKind {
-            addLayer(Layer(name: layerName(kind.title), content: .adjustment(Adjustment(kind))), actionName: stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)"))
+            // With a selection, the selection becomes its mask and is dropped, as in Photoshop (one undo step).
+            let layer = Layer(name: layerName(kind.title), content: .adjustment(Adjustment(kind)))
+            edit(stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)")) {
+                $0.insertAdjustmentLayer(layer, keepSelection: false)
+            }
             return
         }
         if let kind = id.filterKind {
