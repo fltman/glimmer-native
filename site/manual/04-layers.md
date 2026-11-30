@@ -138,7 +138,9 @@ A layer mask hides parts of a layer without erasing them. White in the mask show
 - **Layer › Layer Mask › Add Layer Mask (Reveal All)** adds a white mask that shows the whole layer. If you have a selection, the mask shows only the selected area instead, and the selection goes away.
 - **Layer › Layer Mask › Add Layer Mask (Hide All)** adds a black mask that hides the whole layer.
 
-The **+ Mask** button in the Layers panel works like Reveal All. A layer can have one mask.
+The **+ Mask** button in the Layers panel works like Reveal All. In the omnibar and the command palette, that row reads **Add Layer Mask (Reveal Selection)** while there is a selection, which is what it does then. A layer can have one mask.
+
+A new adjustment layer made while there is a selection gets the selection as its mask straight away. See [Adding an adjustment](07-adjustments-and-filters.md#adding-an-adjustment).
 
 ### Painting a mask
 

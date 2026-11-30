@@ -128,6 +128,8 @@ The API is built so that only programs on your own Mac can use it, and only on p
 
 Each request with editing steps is one undo step, named **Agent Edit**.
 
+A request is checked whole before anything runs. A value outside its range is refused with the range it may have, and nothing is applied. That includes the settings inside a step, such as an adjustment's sliders: a model that sends Photoshop's −100…100 for a −1…1 slider gets the reason back instead of a black photo. A new adjustment layer that an agent adds while there is a selection is masked to the selection, as in the window, but the selection stays for the steps after it.
+
 ### Requests from Flimmer, Jämmer and Drömmer
 
 Glimmer's sibling apps, Flimmer (video), Jämmer (sound) and Drömmer (presentations), use the same API. Their assistants can ask Glimmer for the same editing steps an agent can use, open an image as a new document, and get the result back. When a sibling changes a document, Glimmer shows **Requested by Flimmer** (or Jämmer, or Drömmer) over the canvas for a few seconds, so you know where the change came from. You can undo it like any other edit. The siblings get no extra rights: they follow the same rules as any agent, and paid steps run only if you already confirmed the cost in the app that asked.
@@ -180,7 +182,7 @@ An agent, or Flimmer when it asks Glimmer for an episode cover, can export the o
 
 ### Editing an image for Flimmer
 
-Flimmer can hand you a picture to edit in Glimmer, such as a frame or a title card, and pick up the result when you save. The image opens in a new Glimmer window, and the bar at the top says **For Flimmer – ⌘S saves back** next to the file name.
+Flimmer can hand you a picture to edit in Glimmer, such as a frame or a title card, and pick up the result when you save. The image opens in a new Glimmer window (or in the empty window Glimmer opened at launch, if you haven't touched it), Glimmer comes to the front, and the bar at the top says **For Flimmer – ⌘S saves back** next to the file name.
 
 ![A Glimmer window editing frame-0412.jpg, with "For Flimmer – ⌘S saves back" next to the file name at the top](../screens/linked-editing.webp)
 
@@ -208,7 +210,7 @@ Glimmer's assistant can ask its sibling apps for things too. When you ask the as
 
 ![A podcast cover in Glimmer: a mountain lake photo with "Episode 7" at the top and white waveform bars from Jämmer along the bottom, each on its own layer](../screens/waveform-cover.webp)
 
-- **A waveform for a cover.** Ask, for example, "make a waveform of the sound in Jämmer for the cover". Glimmer fetches the waveform of the document in Jämmer and draws it as a new shape layer: bars (the default) or one smooth outline, in the foreground color, across the middle, top or bottom of the image. It's a solid color layer with the waveform as its vector mask, so you can recolor it, move it, add a stroke or a shadow, and edit the shape with the pen. The whole request is one undo step.
+- **A waveform for a cover.** Ask, for example, "make a waveform of the sound in Jämmer for the cover". Glimmer fetches the waveform of the document in Jämmer and draws it as a new shape layer: bars (the default) or one smooth outline, in the foreground color, across the middle, top or bottom of the image. If Jämmer is still making the waveform, Glimmer asks again for a few seconds; if the sound is silent, or the waveform isn't ready in time, the assistant says so instead of drawing a flat line. It's a solid color layer with the waveform as its vector mask, so you can recolor it, move it, add a stroke or a shadow, and edit the shape with the pen. The whole request is one undo step.
 - **Changes in the other app.** Ask for something in Jämmer, such as "add a short echo to the episode in Jämmer", and the assistant asks Jämmer to do it. The change happens in Jämmer's window, where you can undo it. Nothing changes in Glimmer.
 
 When you name a document ("the episode called Interview"), the assistant uses that one; otherwise it picks the document in front. If the assistant needs Jämmer and it isn't running, Glimmer says **Jämmer is not running** and offers **Open Jämmer**. Glimmer never opens a sibling unless you click that button.

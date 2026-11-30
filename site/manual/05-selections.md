@@ -146,4 +146,4 @@ The bar hides while you transform, crop, liquify, edit text, use a filter dialog
 
 The fill and clear keys work on pixel layers. Without a selection, ⌥⌫ and ⌘⌫ fill the whole layer.
 
-To turn a selection into a mask that you can keep and edit, choose **Layer › Layer Mask › Add Layer Mask (Reveal All)** while the selection is active. See [Layers](04-layers.md#layer-masks).
+To turn a selection into a mask that you can keep and edit, choose **Layer › Layer Mask › Add Layer Mask (Reveal All)** while the selection is active. See [Layers](04-layers.md#layer-masks). A new adjustment layer does the same by itself: made while there is a selection, it is masked to it. See [Adding an adjustment](07-adjustments-and-filters.md#adding-an-adjustment).

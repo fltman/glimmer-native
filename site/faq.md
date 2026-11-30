@@ -20,13 +20,13 @@ If Glimmer is useful to you, you can support the work on [Patreon](https://www.p
 
 ## Do the AI features cost money?
 
-Only the ones that use OpenRouter. Generating images, editing with a prompt, Generative Fill, Remove Object, Expand, Relight, Harmonize, Remove Reflections, Clean Up and the assistant's planning call OpenRouter with your own API key, and OpenRouter bills you for what you use. What a call costs depends on the model you choose in Settings. Glimmer shows the cost of each job in the AI panel's job list when OpenRouter reports it.
+Only the ones that send a request to a service: OpenRouter, or another service you chose in Settings. Generating images, editing with a prompt, Generative Fill, Remove Object, Expand, Relight, Harmonize, Remove Reflections, Clean Up and the assistant's planning call that service with your own API key, and the service bills you for what you use. What a call costs depends on the model you choose in Settings. Glimmer shows the cost of each job in the AI panel's job list when OpenRouter reports it.
 
-Everything that runs on the Mac is free: Auto Enhance, Auto Color, Match Color, Auto Straighten, Suggest Crop, Select Subject, Select People, Select Sky, Magic Select, Remove Background, Heal Selection, Lens Blur, Straighten Document, Image Text to Layers, Real-ESRGAN upscaling, Batch Process and photo rating, and simple requests that Apple Intelligence answers.
+Everything that runs on the Mac is free, including the Assistant with a model in Ollama: Auto Enhance, Auto Color, Match Color, Auto Straighten, Suggest Crop, Select Subject, Select People, Select Sky, Magic Select, Remove Background, Heal Selection, Lens Blur, Straighten Document, Image Text to Layers, Real-ESRGAN upscaling, Batch Process and photo rating, and simple requests that Apple Intelligence answers.
 
 ## Can I use another AI service than OpenRouter?
 
-Yes. In **Glimmer › Settings › AI** you can choose another service for the Assistant's text (among them Berget and Grunden, which run in Sweden, and Ollama on your own Mac, which sends nothing anywhere) and another for making pictures. Each has its own key. Several are built from the services' documentation and have not been tried with a real call yet; the manual's table says which. See [Other services](manual/11-ai-with-openrouter.md#other-services).
+Yes. In **Glimmer › Settings › AI** you can choose another service for the Assistant's text (among them Berget and Grunden, which run in Sweden, and Ollama on your own Mac, which sends nothing anywhere) and another for making pictures (OpenAI, Google, fal.ai or Hedra besides OpenRouter). Each has its own key. Several are built from the services' documentation and have not been tried with a real call yet; the manual's table says which. See [Other services](manual/11-ai-with-openrouter.md#other-services).
 
 ## Do I see what an AI picture will cost before I make it?
 
@@ -75,6 +75,10 @@ Yes. Edit the text, select the words and change the font, style, size or color i
 ## How do I resize an image?
 
 Choose **Image › Image Size…** (⌥⌘I), type a new width or height in pixels and click **Resize**. With **Keep proportions** on, the other side follows. Text stays editable and layer styles are scaled along. To add room around the image without scaling it, choose **Image › Canvas Size…** (⌥⌘C). The assistant and agents can do both. See [Transform, crop and image](manual/08-transform-crop-and-image.md).
+
+## Can I apply an adjustment to just part of the photo?
+
+Yes. Make a selection first, for example with **Select › Sky** or **Select › Subject**, then add the adjustment. As in Photoshop, the new adjustment layer gets the selection as its mask, so only that part changes. You can paint the mask afterwards to refine it. See [Adding an adjustment](manual/07-adjustments-and-filters.md#adding-an-adjustment).
 
 ## Can AI agents control Glimmer?
 

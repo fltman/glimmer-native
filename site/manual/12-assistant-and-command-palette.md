@@ -37,6 +37,8 @@ Each row shows its category on the left and its shortcut, if it has one, on the 
 
 The search is fuzzy. The letters you type must appear in order, but not next to each other, so "gblur" finds Gaussian Blur. Matches at the start of a word and unbroken runs of letters rank higher. Accents don't matter ("oppna" finds "Öppna"), and when nothing matches as typed, a word with one letter wrong, missing or swapped still finds its command ("gausian" finds Gaussian Blur). A match in the title counts more than a match in the category or in the command's keywords. The keywords let you find commands by other words: "white balance" finds Auto Color, and "outpaint" finds Expand.
 
+Several words typed as they stand in a command's name count as one unbroken run, so "reveal all" finds Add Layer Mask (Reveal All) ahead of the assistant row. Of commands that only differ at the end, the usual one comes first, as in Photoshop's menu: "add layer mask" lists Reveal All before Hide All. Equally good matches always come in the same order, the order of the menus.
+
 When Glimmer runs in Swedish, the Swedish titles are searchable too, alongside the English ones. Typing "webben" finds Export for Web….
 
 ### Commands that can't run now
