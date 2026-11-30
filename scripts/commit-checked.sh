@@ -4,10 +4,16 @@
 # was chained after the checks without their result deciding it.)
 #
 #   scripts/commit-checked.sh <file with the commit message>
-#   GLIMMER_COMMIT_RELEASE=1 scripts/commit-checked.sh <file>   (also the release build and its binary check)
+#   GLIMMER_COMMIT_FULL=1 scripts/commit-checked.sh <file>      (the whole suite: when a block merges into main)
+#   GLIMMER_COMMIT_RELEASE=1 scripts/commit-checked.sh <file>   (the whole suite, the release build and its binary check)
 #
-# Runs: the site texts against the switches, check-strings, the package tests, the Debug
-# build, and the site build in strict mode. Each check's whole output is kept in build/commit-check/.
+# Targeted (the-apps SIBLINGS.md 60820e0, Anders 2026-11-30): every commit runs the fast source checks and the site
+# build in strict mode, plus a build and the tests for what changed: the package target and the targets that depend
+# on it directly, their test targets, and the Debug build when the package's sources or the app changed. The whole
+# suite (every test target, the …AloneTests, the timing tests) runs with GLIMMER_COMMIT_FULL=1 when a block merges
+# into main, and before every release (release.sh runs scripts/test.sh). Package.swift, Config/ (the package reads
+# Features.xcconfig) and the shared test support make a commit full by themselves. Still judged by the exit code;
+# the tree still stands still. Each check's whole output is kept in build/commit-check/.
 set -uo pipefail
 # A full build or test suite: one at a time across the three sessions (scripts/with-build-lock.sh).
 [[ "${GLIMMER_BUILD_LOCKED:-0}" == 1 ]] || exec "$(dirname "$0")/with-build-lock.sh" "$0" "$@"
@@ -19,6 +25,37 @@ LOGS=build/commit-check; mkdir -p $LOGS
 # What the checks see is what is committed: the tree is marked now, and a file changed while they run, also one
 # changed and changed back, refuses the commit at the end (the-apps COMFORT.md, from Jämmer, 4f051b7).
 scripts/check-unchanged.sh start "$LOGS" || { echo "Couldn't mark the tree's state."; exit 1; }
+# What changed decides what is built and tested. A target's tests run when it or a target it depends on directly
+# changed (Package.swift: Render and Tools and AI use Core, Tools uses Render, GlimmerRenderTests uses AI); the app
+# uses every target, so a change to the package's sources builds the app too.
+FULL=0; [[ "${GLIMMER_COMMIT_FULL:-0}" == 1 || "${GLIMMER_COMMIT_RELEASE:-0}" == 1 ]] && FULL=1
+APP=0; typeset -A T
+KNOWN=(GlimmerCoreTests GlimmerRenderTests GlimmerToolsTests GlimmerAITests GlimmerHealTests)
+for f in "${(@f)$(git status --porcelain -uall | cut -c4- | sed 's/.* -> //')}"; do
+  case "$f" in
+    Packages/GlimmerKit/Package.swift|Packages/GlimmerKit/Package.resolved|Config/*) FULL=1 ;;
+    Packages/GlimmerKit/Sources/*)
+      APP=1
+      case "${${f#Packages/GlimmerKit/Sources/}%%/*}" in
+        GlimmerCore) T[GlimmerCoreTests]=1 T[GlimmerRenderTests]=1 T[GlimmerToolsTests]=1 T[GlimmerAITests]=1 ;;
+        GlimmerRender) T[GlimmerRenderTests]=1 T[GlimmerToolsTests]=1 ;;
+        GlimmerTools) T[GlimmerToolsTests]=1 ;;
+        GlimmerAI) T[GlimmerAITests]=1 T[GlimmerRenderTests]=1 ;;
+        GlimmerHeal) T[GlimmerHealTests]=1 ;;
+        *) FULL=1 ;;
+      esac ;;
+    Packages/GlimmerKit/Tests/Support/PSDTestSupport/*) T[GlimmerCoreTests]=1 T[GlimmerRenderTests]=1 ;;
+    Packages/GlimmerKit/Tests/Support/*) FULL=1 ;;
+    Packages/GlimmerKit/Tests/*)
+      target="${${f#Packages/GlimmerKit/Tests/}%%/*}"
+      if (( ${KNOWN[(Ie)$target]} )); then T[$target]=1; else FULL=1; fi ;;
+    Packages/*) FULL=1 ;;
+    App/*|project.yml|QuickLook/*) APP=1 ;;
+  esac
+done
+(( FULL )) && APP=1
+if (( FULL )); then echo "▸ the whole suite"
+else echo "▸ targeted: tests ${${(j:, :)${(@ok)T}}:-none}; Debug build: $( (( APP )) && echo yes || echo no)"; fi
 run() {   # run <name> <command…>
   local name="$1"; shift
   if "$@" > "$LOGS/$name.log" 2>&1; then echo "✔ $name"; else echo "✘ $name failed: $LOGS/$name.log"; tail -5 "$LOGS/$name.log" | sed 's/^/    /'; echo "Nothing was committed."; exit 1; fi
@@ -34,8 +71,10 @@ TIMED="PerformanceTests"
 # and decide the commit like any test.
 ALONE="AloneTests"
 tests() {
-  swift test --package-path Packages/GlimmerKit --skip "$TIMED" --skip "$ALONE" 2>&1 | tee "$LOGS/tests-full.log" | grep -E "error:|✘|Test run with"
-  ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/tests-full.log" && [[ $(grep -c "✔ Test run with" "$LOGS/tests-full.log") -ge 5 ]]
+  local only=() runs=5
+  (( FULL )) || { only=(--filter "^(${(j:|:)${(@ok)T}})\\."); runs=1; }
+  swift test --package-path Packages/GlimmerKit "${only[@]}" --skip "$TIMED" --skip "$ALONE" 2>&1 | tee "$LOGS/tests-full.log" | grep -E "error:|✘|Test run with"
+  ! grep -qE "error:|✘ Test run|recorded an issue" "$LOGS/tests-full.log" && [[ $(grep -c "✔ Test run with" "$LOGS/tests-full.log") -ge $runs ]]
 }
 alone() {
   swift test --package-path Packages/GlimmerKit --filter "$ALONE" 2>&1 | tee "$LOGS/alone-full.log" | grep -E "error:|✘|Test run with"
@@ -84,11 +123,11 @@ run text-logic scripts/check-text-logic.py
 run fetching scripts/check-fetching.sh
 run status scripts/check-status.py
 run manual scripts/check-manual.py
-run tests tests
-run alone alone
-timed_tests
-run project project
-run debug-build debug_build
+if (( FULL || ${#T} )); then run tests tests; else echo "– tests: nothing in the package changed"; fi
+# The …AloneTests are in GlimmerRenderTests (HostileImageTests).
+if (( FULL || ${+T[GlimmerRenderTests]} )); then run alone alone; fi
+(( FULL )) && timed_tests
+if (( APP )); then run project project; run debug-build debug_build; else echo "– Debug build: neither the package's sources nor the app changed"; fi
 [[ "${GLIMMER_COMMIT_RELEASE:-0}" == 1 ]] && run release-build release_build
 run site site
 run unchanged scripts/check-unchanged.sh end "$LOGS"
