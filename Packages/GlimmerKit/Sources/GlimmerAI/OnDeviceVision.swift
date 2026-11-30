@@ -57,7 +57,7 @@ public actor MagicSelector {
     }
 
     private let store: ModelStore
-    private var encoded: (key: Int, outputs: MLFeatureProvider, size: SIMD2<Int>)?
+    private var encoded: (key: Int, outputs: MLFeatureProvider, size: SIMD2<Int>, guide: MaskRefinement.Guide)?
 
     public init(store: ModelStore = .shared) {
         self.store = store
@@ -71,7 +71,8 @@ public actor MagicSelector {
         let encoder = try await store.load(OnDeviceModel.segmentAnything.packages[0], of: .segmentAnything)
         let input = try pixelBuffer(image, width: Self.inputSize, height: Self.inputSize)
         let out = try await encoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["image": input]))
-        encoded = (key, out, SIMD2(image.width, image.height))
+        // The photo's colours, for putting the coarse masks onto its edges (MaskRefinement).
+        encoded = (key, out, SIMD2(image.width, image.height), MaskRefinement.guide(image))
     }
 
     /// The best of SAM's three candidate masks for `points`, at image size (0...255).
@@ -82,6 +83,16 @@ public actor MagicSelector {
     static func usable(_ points: [Point]) -> [Point] { Array(points.suffix(maxPoints)) }
 
     public func segment(_ points: [Point]) async throws -> GrayImage {
+        let low = try await coarse(points)
+        guard let encoded else { throw CocoaError(.featureUnsupported) }
+        return MaskRefinement.refine(low, guide: encoded.guide, width: encoded.size.x, height: encoded.size.y)
+    }
+
+    /// The photo's colours as kept by `prepare` (for tests of the refinement).
+    var guide: MaskRefinement.Guide? { encoded?.guide }
+
+    /// SAM's own answer, 0...255 at 256².
+    func coarse(_ points: [Point]) async throws -> GrayImage {
         let points = Self.usable(points)
         guard let encoded, !points.isEmpty else { throw CocoaError(.featureUnsupported) }
         let promptEncoder = try await store.load(OnDeviceModel.segmentAnything.packages[1], of: .segmentAnything)
@@ -114,7 +125,7 @@ public actor MagicSelector {
         for i in 0..<3 where scores[[0, NSNumber(value: i)]].floatValue > scores[[0, NSNumber(value: best)]].floatValue {
             best = i
         }
-        // Logits → 0...255 at 256², then stretched back to the image.
+        // Logits → 0...255 at 256².
         let side = 256
         var low = [Float](repeating: 0, count: side * side)
         for y in 0..<side {
@@ -123,7 +134,7 @@ public actor MagicSelector {
                 low[y * side + x] = 255 / (1 + exp(-logit * 4))  // sharpened sigmoid keeps soft edges
             }
         }
-        return GrayImage(width: side, height: side, values: low).resized(width: encoded.size.x, height: encoded.size.y)
+        return GrayImage(width: side, height: side, values: low)
     }
 
     public func reset() {

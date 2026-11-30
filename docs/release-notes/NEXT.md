@@ -16,3 +16,4 @@ Collected here as things are merged; moved into `docs/release-notes/<version>.ht
 - **Agents:** the settings inside a step's `params` (an adjustment's sliders, a filter's fields) are held to their ranges like the step's own values: 422 `out_of_range`, for example `add_adjustment: params.brightness must be -1…1; it was -30.` A model's Photoshop-scale value no longer blackens the photo.
 - A sibling's waveform that is still being made, or silent, is asked for again; then the step fails with the reason instead of drawing a flat line.
 - The price question shows a job's quoted prompt once, not inside a second pair of quotes.
+- **Select Sky and Magic Select follow the photo's edges.** The model's mask used to be stretched from 256 × 256, so its edge ran in steps beside tree tops and ridges, and an adjustment masked by it left light blocks of sky. The edge is now moved onto the photo's own colours: tree tops and snowy peaks keep a clean edge.
