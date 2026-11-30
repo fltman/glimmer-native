@@ -837,7 +837,7 @@ final class AIController {
         lensBlurTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(60))
             guard !Task.isCancelled else { return }
-            let grid = await detachedWork { () -> TileGrid? in
+            let grid = await imageWork { () -> TileGrid? in
                 if showDepth { return Self.depthTiles(live.depth, width: live.base.width, height: live.base.height) }
                 return try? DocumentEffects.lensBlur(live.base, depth: live.depth, parameters: parameters, context: metal)
             }

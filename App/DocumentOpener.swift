@@ -324,7 +324,8 @@ final class DocumentOpener {
             if let previous { await previous.value }
             guard !open.stopped else { return }
             model.waiting = false
-            let decode = Task.detached(priority: .userInitiated) { try RawLayer.make(from: data, fileName: fileName) }
+            // Task.detached kept: the task is held to be cancelled; its work is pooled as imageWork pools it.
+            let decode = Task.detached(priority: .userInitiated) { try autoreleasepool { try RawLayer.make(from: data, fileName: fileName) } }
             open.decode = decode
             let result = await decode.result
             guard !open.stopped else { return }   // stopped: the result is dropped here, and Stop has said so

@@ -23,7 +23,7 @@ extension AIController {
                                      position: step.string("position"))
         let path = wave.path(in: rect, style: style)
         let color = parseHexColor(step.string("color")) ?? s.foreground
-        let mask = await Task.detached { path.asSelection.asMask }.value
+        let mask = await imageWork { path.asSelection.asMask }
         let layer = Layer(name: path.name, mask: mask, vectorMask: path, content: .fill(.solid(color)))
         s.edit(stepName("Add Waveform")) { $0.insertLayerAboveActive(layer) }
     }

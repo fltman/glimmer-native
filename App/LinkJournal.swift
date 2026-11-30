@@ -168,6 +168,7 @@ final class LinkJournal {
         lastWrite[id] = nil
         let entry = folder.appending(path: id, directoryHint: .isDirectory)
         // After a write that is under way, so a late file does not bring the folder back.
+        // Task.detached kept: not image work (the journal's record written to disk).
         Task.detached { [busy = busy.contains(id)] in
             if busy { try? await Task.sleep(for: .milliseconds(400)) }
             try? FileManager.default.removeItem(at: entry)

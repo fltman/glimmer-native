@@ -159,7 +159,7 @@ extension AIController {
         let messageID = placeholder.id
         planTask = Task { [weak self] in
             do {
-                let image = canSee ? await Task.detached { metal.flatMap { Self.snapshotJPEG(state, metal: $0) } }.value : nil
+                let image = canSee ? await imageWork { metal.flatMap { Self.snapshotJPEG(state, metal: $0) } } : nil
                 // Running siblings (Jämmer, Flimmer) add their operations as tools; found off the main thread.
                 let siblings = await SiblingClient.shared.toolbox()
                 let (plan, _) = try await AgentPlanner.plan(goal: goal, context: context, history: history, image: image,
@@ -477,9 +477,9 @@ extension AIController {
         isPlanning = true
         isReviewing = true
         defer { isPlanning = false; isReviewing = false }
-        let images = await Task.detached {
+        let images = await imageWork {
             (Self.snapshotJPEG(before, metal: metal), Self.snapshotJPEG(after, metal: metal))
-        }.value
+        }
         guard let b = images.0, let a = images.1,
               let plan = try? await AgentPlanner.review(goal: goal, steps: steps, before: b, after: a,
                                                         model: model),
@@ -516,7 +516,7 @@ extension AIController {
         isSuggesting = true
         suggestionError = nil
         Task { [weak self] in
-            let image = await Task.detached { Self.snapshotJPEG(state, metal: metal) }.value
+            let image = await imageWork { Self.snapshotJPEG(state, metal: metal) }
             var found: [AgentPlanner.Suggestion] = []
             var failure: String?
             if let image {

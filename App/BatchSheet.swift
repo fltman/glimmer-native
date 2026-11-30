@@ -78,7 +78,7 @@ final class BatchRunner {
             for url in files {
                 if Task.isCancelled { break }
                 // Stop reaches the file being processed, not only the next one.
-                let result: Result<URL, Error> = await detachedWork {
+                let result: Result<URL, Error> = await imageWork {
                     Result { try Self.process(url, recipe: recipe, action: action, options: options,
                                               destination: destination, suffix: suffix) }
                 }
@@ -418,7 +418,7 @@ struct BatchSheet: View {
     private func add(_ urls: [URL]) {
         isAdding = true
         Task {
-            let found = await Task.detached(priority: .userInitiated) { BatchFiles.images(in: urls) }.value
+            let found = await imageWork(priority: .userInitiated) { BatchFiles.images(in: urls) }
             files = BatchFiles.merge(files, with: found)
             isAdding = false
         }

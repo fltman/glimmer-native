@@ -316,9 +316,9 @@ final class GlimmerDocument: Document {
                 spilling.insert(ObjectIdentifier(box))
                 let directory = spillDirectory, cache = spillCache
                 Task { @MainActor [weak self] in
-                    let failed = await Task.detached(priority: .utility) { () -> Bool in
+                    let failed = await imageWork(priority: .utility) { () -> Bool in
                         do { try box.moveToDisk(in: directory, cache: cache); return false } catch { return true }
-                    }.value
+                    }
                     guard let self else { return }
                     self.spilling.remove(ObjectIdentifier(box))
                     self.stepsOnDisk = self.snapshots.count { $0.isOnDisk }

@@ -361,7 +361,7 @@ enum AgentRouter {
                 throw APIError.unprocessable("no_raw_layer", "The front document's active layer has no RAW file.")
             }
             let data = raw.data
-            let measured: (decoder: Double, changes: [Double], draft: String, full: String) = try await Task.detached(priority: .userInitiated) {
+            let measured: (decoder: Double, changes: [Double], draft: String, full: String) = try await imageWork(priority: .userInitiated) {
                 var began = Date()
                 let draft = try RawDraft(data)
                 let made = Date().timeIntervalSince(began)
@@ -379,7 +379,7 @@ enum AgentRouter {
                     changes.append((Date().timeIntervalSince(began) * 1000).rounded())
                 }
                 return ((made * 1000).rounded(), changes + [warm], "\(draft.width)×\(draft.height)", "\(info.width)×\(info.height)")
-            }.value
+            }
             return .json(["decoderMs": measured.decoder, "firstPictureMs": measured.changes[0], "changesMs": Array(measured.changes.dropFirst().dropLast()), "warmUpMs": measured.changes.last ?? 0,
                           "draft": measured.draft, "full": measured.full])
         #endif
@@ -678,7 +678,7 @@ enum AgentRouter {
                 throw APIError.unprocessable(problem.tooLarge ? "too_large" : "raw_not_developed", problem.message)
             }
             do {
-                let made = try await Task.detached(priority: .userInitiated) { try RawLayer.make(from: data, fileName: name) }.value
+                let made = try await imageWork(priority: .userInitiated) { try RawLayer.make(from: data, fileName: name) }
                 return DocumentState(width: made.width, height: made.height, layers: [made.layer])
             } catch {
                 throw APIError.unprocessable("raw_not_developed", (error as? LocalizedError)?.errorDescription ?? "macOS gives no picture for this RAW file.")
@@ -734,9 +734,9 @@ enum AgentRouter {
     private static func render(_ session: EditorSession, options: ExportOptions) async throws -> Response {
         guard let metal = MetalContext.shared else { throw APIError.internalError("No Metal GPU available.") }
         let snapshot = session.state
-        let data = try await Task.detached(priority: .userInitiated) {
+        let data = try await imageWork(priority: .userInitiated) {
             try ImageExporter.encode(try ImageExporter.flatten(snapshot, context: metal), options: options)
-        }.value
+        }
         return Response(status: 200, contentType: options.format.contentType.preferredMIMEType ?? "application/octet-stream", body: data)
     }
 
@@ -762,7 +762,7 @@ enum AgentRouter {
             }
             guard let metal = MetalContext.shared else { throw APIError.internalError("No Metal GPU available.") }
             let snapshot = session.state
-            let data = try await detachedWork { try AipsExporter.exportProject(snapshot, context: metal) }
+            let data = try await imageWork { try AipsExporter.exportProject(snapshot, context: metal) }
             return Response(status: 200, contentType: "application/json", body: data)
         }
         #if GLIMMER_PSD
@@ -775,7 +775,7 @@ enum AgentRouter {
             let snapshot = session.state
             let result: (data: Data, report: PSDExportReport)
             do {
-                result = try await Task.detached(priority: .userInitiated) { try PSDExport.data(for: snapshot, depth: depth, flattened: flattened, context: metal) }.value
+                result = try await imageWork(priority: .userInitiated) { try PSDExport.data(for: snapshot, depth: depth, flattened: flattened, context: metal) }
             } catch let problem as PSDFile.Problem {
                 throw APIError.unprocessable("cannot_export", problem.message)
             }
@@ -820,7 +820,7 @@ enum AgentRouter {
         let sides = size.map { [$0] } ?? [3000, 1400]
         let opts = options
         do {
-            let data = try await Task.detached(priority: .userInitiated) { () throws -> Data in
+            let data = try await imageWork(priority: .userInitiated) { () throws -> Data in
                 let flat = try ImageExporter.flatten(snapshot, context: metal)
                 var lastError: Error?
                 for side in sides {
@@ -830,7 +830,7 @@ enum AgentRouter {
                     } catch let e as ExportLimitError { lastError = e }
                 }
                 throw lastError ?? ExportLimitError(smallest: 0, limit: opts.maxBytes ?? 0)
-            }.value
+            }
             return Response(status: 200, contentType: format.contentType.preferredMIMEType ?? "application/octet-stream", body: data)
         } catch let e as ExportLimitError {
             let hint = format == .png ? " Try jpeg." : (size == 3000 ? " Try size 1400." : "")

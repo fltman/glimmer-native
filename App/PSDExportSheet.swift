@@ -99,7 +99,7 @@ struct PSDExportSheet: View {
         working = true; problem = nil; prepared = nil
         defer { working = false }
         do {
-            prepared = try await Task.detached(priority: .userInitiated) { try PSDExport.data(for: state, depth: depth, flattened: flattened, context: metal) }.value
+            prepared = try await imageWork(priority: .userInitiated) { try PSDExport.data(for: state, depth: depth, flattened: flattened, context: metal) }
         } catch {
             problem = PersonMessage.text(for: error)
         }

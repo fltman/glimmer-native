@@ -14,10 +14,10 @@ extension AIController {
         if key == insightsKey, let insights { return insights }
         let snapshot = session.state
         let metal = try self.metal
-        let found = try await Task.detached(priority: .userInitiated) {
+        let found = try await imageWork(priority: .userInitiated) {
             // The analysis works on 1024 px at most: composited small, never flattened at full size first.
             SmartAnalysis.insights(of: try ImageExporter.previewSRGB(snapshot, maxSide: 1024, context: metal))
-        }.value
+        }
         insights = found
         insightsKey = key
         return found
@@ -147,10 +147,10 @@ extension AIController {
     func performSelectPeople() async throws {
         let snapshot = session.state
         let metal = try self.metal
-        let selection = try await Task.detached(priority: .userInitiated) {
+        let selection = try await imageWork(priority: .userInitiated) {
             let mask = try SubjectSegmentation.peopleMask(of: try ImageExporter.flattenedSRGB(snapshot, context: metal))
             return Selection.from(mask: mask.values.map { $0 / 255 }, rect: snapshot.bounds)
-        }.value
+        }
         session.document.edit("Select People", undoManager: session.undoManager, separateStep: true) { $0.selection = selection }
     }
 
@@ -184,10 +184,13 @@ extension AIController {
         let selector = selector
         isSegmenting = true
         defer { isSegmenting = false }
-        let selection = try await Task.detached(priority: .userInitiated) { () -> Selection? in
-            let image = try ImageExporter.flattenedSRGB(snapshot, context: metal)
-            // Depth and prompts on a small copy (both models work far below 4K anyway).
-            let small = EditorSession.downscaled(image, maxSide: 1024) ?? image
+        // detachedWork, not imageWork: the models are awaited. The picture's steps are pooled here, the models' inside them.
+        let selection = try await detachedWork(priority: .userInitiated) { () -> Selection? in
+            let (image, small) = try autoreleasepool { () -> (CGImage, CGImage) in
+                let image = try ImageExporter.flattenedSRGB(snapshot, context: metal)
+                // Depth and prompts on a small copy (both models work far below 4K anyway).
+                return (image, EditorSession.downscaled(image, maxSide: 1024) ?? image)
+            }
             let depth = try await DepthEstimator.depth(of: small)
             let k = Double(image.width) / Double(small.width)
             guard let points = SkySelection.prompts(image: small, depth: depth)?.map({
@@ -196,7 +199,7 @@ extension AIController {
             try await selector.prepare(image, key: key)
             let mask = try await selector.segment(points)
             return Selection.from(mask: mask.values.map { $0 / 255 }, rect: snapshot.bounds)
-        }.value
+        }
         guard let selection else { return false }
         session.document.edit("Select Sky", undoManager: session.undoManager, separateStep: true) { $0.selection = selection }
         return true
@@ -223,7 +226,7 @@ extension AIController {
     func straightenedDocument() async throws {
         let snapshot = session.state
         let metal = try self.metal
-        let found = try await Task.detached(priority: .userInitiated) { () -> CGImage? in
+        let found = try await imageWork(priority: .userInitiated) { () -> CGImage? in
             let full = try ImageExporter.flatten(snapshot, context: metal)
             // Found on a small composite (Vision looks at far fewer pixels anyway), straightened from the full one.
             let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048, context: metal)
@@ -233,7 +236,7 @@ extension AIController {
             let quad = DocumentDetection.Quad(topLeft: up(found.topLeft), topRight: up(found.topRight),
                                               bottomRight: up(found.bottomRight), bottomLeft: up(found.bottomLeft))
             return DocumentDetection.corrected(full, quad: quad)
-        }.value
+        }
         guard let image = found else {
             throw StepError("Glimmer found no document, sign or screen to straighten.", reason: "not_found")
         }
@@ -247,12 +250,12 @@ extension AIController {
         let snapshot = session.state
         guard let metal = try? self.metal else { return }
         Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) { () -> Result<([ImageText.Line], CGImage), Error> in
+            let result = await imageWork(priority: .userInitiated) { () -> Result<([ImageText.Line], CGImage), Error> in
                 Result {
                     let image = try ImageExporter.flattenedSRGB(snapshot, context: metal)
                     return (try ImageText.lines(in: image), image)
                 }
-            }.value
+            }
             guard let self else { return }
             switch result {
             case .success(let (lines, image)):

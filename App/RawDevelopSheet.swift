@@ -53,8 +53,10 @@ final class RawDraftWorker: @unchecked Sendable {
             let result: Result<(image: CGImage, settings: RawSettings, seconds: Double), Error>
             do {
                 let first = draft == nil
-                if first { draft = try RawDraft(data) }
-                let image = try draft!.picture(settings)
+                // Pooled per picture: this loop is one work item for a whole slider drag, and what Core Image and
+                // Core Graphics hand back autoreleased would otherwise stay until the drag ends.
+                if first { draft = try autoreleasepool { try RawDraft(data) } }
+                let image = try autoreleasepool { try draft!.picture(settings) }
                 result = .success((image, settings, Date().timeIntervalSince(began)))
                 if first {
                     // The first picture is shown at once; then, unless a control has already moved,
@@ -62,7 +64,7 @@ final class RawDraftWorker: @unchecked Sendable {
                     let deliver = deliver
                     DispatchQueue.main.async { MainActor.assumeIsolated { deliver(result) } }
                     lock.lock(); let idle = wanted == nil && !stopped; lock.unlock()
-                    if idle { draft?.warmUp(from: settings) }
+                    if idle { autoreleasepool { draft?.warmUp(from: settings) } }
                     continue
                 }
             } catch {
@@ -161,7 +163,7 @@ final class RawDevelopModel {
         let data = source.data, current = settings
         let point = CGPoint(x: unit.x * CGFloat(info.width), y: unit.y * CGFloat(info.height))
         Task {
-            let found = await Task.detached(priority: .userInitiated) { try? RawDevelopment.whiteBalance(for: data, settings: current, neutralAt: point) }.value
+            let found = await imageWork(priority: .userInitiated) { try? RawDevelopment.whiteBalance(for: data, settings: current, neutralAt: point) }
             guard let found else { problem = String(localized: "Couldn't read a white balance from that point."); return }
             settings.temperature = found.temperature
             settings.tint = found.tint
@@ -338,7 +340,7 @@ struct RawDevelopSheet: View {
         }
         Task {
             do {
-                let made = try await Task.detached(priority: .userInitiated) { try RawLayer.developedTimed(layer, with: settings) }.value
+                let made = try await imageWork(priority: .userInitiated) { try RawLayer.developedTimed(layer, with: settings) }
                 // Cancelled or given up meanwhile: the document stays as it was.
                 guard model.developRun == run else { RawDevelopTrace.last = "finished after being abandoned (\(Int(Date().timeIntervalSince(began))) s)"; return }
                 let beforeEdit = Date()

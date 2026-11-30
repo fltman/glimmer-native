@@ -454,9 +454,9 @@ final class EditorSession {
         navigatorTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(delay + (pixels > 36_000_000 ? 1200 : 0)))
             guard !Task.isCancelled else { return }
-            let image = await Task.detached(priority: .utility) { () -> CGImage? in
+            let image = await imageWork(priority: .utility) { () -> CGImage? in
                 try? ImageExporter.previewSRGB(snapshot, maxSide: 480, context: metal)
-            }.value
+            }
             guard !Task.isCancelled, let self, let image else { return }
             self.navigatorImage = image
         }
@@ -468,10 +468,10 @@ final class EditorSession {
         let below = state.below(layerID)
         try? await Task.sleep(for: .milliseconds(150))
         guard !Task.isCancelled else { return }
-        let histogram = await Task.detached(priority: .utility) { () -> Histogram? in
+        let histogram = await imageWork(priority: .utility) { () -> Histogram? in
             guard let full = try? ImageExporter.flattenedSRGB(below, context: metal) else { return nil }
             return Histogram(image: full)
-        }.value
+        }
         guard !Task.isCancelled, let histogram else { return }
         levelsHistogram = (layerID, histogram)
     }
@@ -1363,9 +1363,9 @@ final class EditorSession {
     func nameByContent(_ id: UUID, image: CGImage, currentName: String) {
         guard ImageLabel.isGeneric(currentName) else { return }
         Task { [weak self] in
-            let label = await Task.detached(priority: .utility) { () -> String? in
+            let label = await imageWork(priority: .utility) { () -> String? in
                 ImageLabel.name(for: Self.downscaled(image, maxSide: 512) ?? image)
-            }.value
+            }
             guard let self, let label, self.state.allLayers.first(where: { $0.id == id })?.name == currentName else { return }
             self.document.state.updateLayer(id) { $0.name = label }
         }
@@ -1410,9 +1410,9 @@ final class EditorSession {
                 self.isExporting = true
                 defer { self.isExporting = false }
                 do {
-                    try await Task.detached(priority: .userInitiated) {
+                    try await imageWork(priority: .userInitiated) {
                         try AipsExporter.exportProject(snapshot, context: metal).write(to: url, options: .atomic)
-                    }.value
+                    }
                     // A receipt like the image export's, with the way to the file (COMFORT.md 55, 56).
                     self.showToast(String(localized: "Exported \(url.lastPathComponent)."), actionTitle: "Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -1490,9 +1490,9 @@ final class EditorSession {
                 self.isExporting = true
                 defer { self.isExporting = false }
                 do {
-                    try await Task.detached(priority: .userInitiated) {
+                    try await imageWork(priority: .userInitiated) {
                         try ImageExporter.export(snapshot, options: options, to: url, context: metal)
-                    }.value
+                    }
                     let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                     self.showToast(String(localized: "Exported \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))."),
                                    actionTitle: "Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }

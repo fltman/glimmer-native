@@ -68,7 +68,7 @@ extension EditorSession {
         filterPreviewTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(60))
             guard !Task.isCancelled else { return }
-            let result = await detachedWork {
+            let result = await imageWork {
                 try? engine.apply(settings, to: tiles, frame: frame, selection: selection)
             }
             guard !Task.isCancelled, let self, let result else { return }
@@ -155,7 +155,7 @@ extension EditorSession {
         let tiles = layer.tiles, frame = state.bounds, selection = state.selection
         isPreviewingFilter = true
         return Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) { Result { try engine.apply(settings, to: tiles, frame: frame, selection: selection) } }.value
+            let result = await imageWork(priority: .userInitiated) { Result { try engine.apply(settings, to: tiles, frame: frame, selection: selection) } }
             guard let self else { return nil }
             self.isPreviewingFilter = false
             self.overrides = .none

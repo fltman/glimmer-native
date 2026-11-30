@@ -218,7 +218,7 @@ extension AIController {
     func performReadText() async throws {
         let snapshot = session.state
         let metal = try metal
-        let lines = try await detachedWork { try ImageText.lines(in: try ImageExporter.flattenedSRGB(snapshot, context: metal)) }
+        let lines = try await imageWork { try ImageText.lines(in: try ImageExporter.flattenedSRGB(snapshot, context: metal)) }
         stepInfo = ["text": ImageText.plainText(lines),
                     "lines": lines.map { ["text": $0.string, "x": Int($0.box.minX.rounded()), "y": Int($0.box.minY.rounded()),
                                           "width": Int($0.box.width.rounded()), "height": Int($0.box.height.rounded()),

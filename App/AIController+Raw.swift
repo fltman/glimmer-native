@@ -82,7 +82,7 @@ extension AIController {
         } catch let refusal as RawRequest.Refusal {
             throw StepError(refusal.message, reason: refusal.reason)
         }
-        let made = try await Task.detached(priority: .userInitiated) { try RawLayer.developedTimed(layer, with: settings) }.value
+        let made = try await imageWork(priority: .userInitiated) { try RawLayer.developedTimed(layer, with: settings) }
         // The layer may have gone or changed while the file was developed.
         guard s.state.layer(id: id)?.raw != nil else { throw StepError("The layer was removed while it was being developed.", reason: "unknown_layer") }
         s.edit(stepName("Develop RAW")) { state in state.updateLayer(id) { $0 = made.layer } }

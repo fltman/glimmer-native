@@ -370,11 +370,11 @@ extension EditorSession {
         let state = self.state
         Task { @MainActor in
             do {
-                try await Task.detached(priority: .userInitiated) {
+                try await imageWork(priority: .userInitiated) {
                     let access = link.url.startAccessingSecurityScopedResource()
                     defer { if access { link.url.stopAccessingSecurityScopedResource() } }
                     try link.write(try ImageExporter.flatten(state, context: metal))
-                }.value
+                }
                 markSavedWithoutPackage()
                 showToast(String(localized: "Saved \(link.fileName) for \(link.requester)"))
                 done?()

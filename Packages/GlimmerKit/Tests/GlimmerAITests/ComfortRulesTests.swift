@@ -659,7 +659,7 @@ import Testing
         }
         #expect(agent.contains("if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }"))
         #expect(filters.contains("func applyFilter(_ settings: FilterSettings) -> Task<Error?, Never>?"))
-        #expect(filters.contains("        return Task { [weak self] in\n            let result = await Task.detached"), "the work that runs off the main thread is what is returned")
+        #expect(filters.contains("        return Task { [weak self] in\n            let result = await imageWork"), "the work that runs off the main thread is what is returned")
     }
 
     /// A test copy is stopped only by the pid test-app.sh recorded for it, while that pid is still the copy's program
@@ -806,5 +806,25 @@ import Testing
         #expect(tools.contains("PixelOps(context: metal).fill(layer.tiles"))
         #expect(tools.contains("(state.selection ?? .covering(state.bounds)).asMask"))
         #expect(agent.contains("PixelOps(context: metal).fill(layer.tiles"))
+    }
+
+    /// Image work off the main actor runs in an autorelease pool (the-apps COMFORT, after the 8K pass, 2026-11-30): Core
+    /// Graphics, ImageIO, Vision and Core ML hand back autoreleased objects, and Swift's cooperative threads don't drain a
+    /// pool between jobs, so an 8K document's exports left about 1.2 GB behind. imageWork pools its work; a Task.detached
+    /// in App/ is allowed only with "Task.detached kept:" and the reason on the line above it.
+    @Test func imageWorkIsPooled() throws {
+        let root = SiteExportTests.repo
+        let helper = try String(contentsOf: root.appending(path: "Packages/GlimmerKit/Sources/GlimmerCore/DetachedWork.swift"), encoding: .utf8)
+        #expect(helper.contains("try await detachedWork(priority: priority) { try autoreleasepool { try body() } }")
+                && helper.contains("await detachedWork(priority: priority) { autoreleasepool { body() } }"), "imageWork runs its work in a pool")
+        let app = root.appending(path: "App")
+        var unexplained: [String] = []
+        for name in try FileManager.default.contentsOfDirectory(atPath: app.path) where name.hasSuffix(".swift") {
+            let lines = try String(contentsOf: app.appending(path: name), encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() where line.contains("Task.detached") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                if i == 0 || !lines[i - 1].contains("Task.detached kept:") { unexplained.append("\(name):\(i + 1)") }
+            }
+        }
+        #expect(unexplained.isEmpty, "Task.detached without imageWork and without a reason: \(unexplained)")
     }
 }

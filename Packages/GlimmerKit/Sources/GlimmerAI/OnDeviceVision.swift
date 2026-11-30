@@ -26,12 +26,14 @@ func pixelBuffer(_ image: CGImage, width: Int, height: Int) throws -> CVPixelBuf
 public enum DepthEstimator {
     public static func depth(of image: CGImage, store: ModelStore = .shared) async throws -> GrayImage {
         let model = try await store.load(OnDeviceModel.depth.packages[0], of: .depth)
-        let input = try pixelBuffer(image, width: 518, height: 392)
+        // The steps around the (async) prediction in autorelease pools: Core Graphics and Core Video hand back autoreleased
+        // objects, and Swift's cooperative threads don't drain a pool between jobs (imageWork, 2026-11-30).
+        let input = try autoreleasepool { try pixelBuffer(image, width: 518, height: 392) }
         let output = try await model.prediction(from: MLDictionaryFeatureProvider(dictionary: ["image": input]))
         guard let depth = output.featureValue(for: "depth")?.imageBufferValue else {
             throw CocoaError(.coderReadCorrupt)
         }
-        var gray = try SubjectSegmentation.grayImage(from: depth, width: image.width, height: image.height)
+        var gray = try autoreleasepool { try SubjectSegmentation.grayImage(from: depth, width: image.width, height: image.height) }
         // Normalize: Depth Anything predicts relative inverse depth (larger = nearer).
         let lo = gray.values.min() ?? 0, hi = gray.values.max() ?? 255
         let span = max(hi - lo, 1e-3)
@@ -69,10 +71,10 @@ public actor MagicSelector {
     public func prepare(_ image: CGImage, key: Int) async throws {
         if encoded?.key == key { return }
         let encoder = try await store.load(OnDeviceModel.segmentAnything.packages[0], of: .segmentAnything)
-        let input = try pixelBuffer(image, width: Self.inputSize, height: Self.inputSize)
+        let input = try autoreleasepool { try pixelBuffer(image, width: Self.inputSize, height: Self.inputSize) }
         let out = try await encoder.prediction(from: MLDictionaryFeatureProvider(dictionary: ["image": input]))
         // The photo's colours, for putting the coarse masks onto its edges (MaskRefinement).
-        encoded = (key, out, SIMD2(image.width, image.height), MaskRefinement.guide(image))
+        encoded = (key, out, SIMD2(image.width, image.height), autoreleasepool { MaskRefinement.guide(image) })
     }
 
     /// The best of SAM's three candidate masks for `points`, at image size (0...255).
