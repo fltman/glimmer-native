@@ -756,7 +756,8 @@ extension AIController {
             let id = CommandID(rawValue: step.string("id") ?? "")
             guard AgentPlanner.runnableCommands.contains(where: { $0.id == id }) else { throw StepError("Unknown command.") }
             guard s.canPerform(id) else { throw StepError("“\(id.rawValue)” isn't available right now.") }
-            s.perform(id)
+            // Straighten Document's result is a new document: the step waits for it, and fails when there is none.
+            if id == .straightenDocument { try await straightenedDocument() } else { s.perform(id) }
         default:
             throw StepError("Unknown step.")
         }

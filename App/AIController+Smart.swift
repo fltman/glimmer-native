@@ -205,38 +205,41 @@ extension AIController {
     /// Straighten Document: finds a document, sign, whiteboard or screen and
     /// opens it flattened to a rectangle as a new document (this one is left alone).
     func straightenDocument() {
-        let snapshot = session.state
-        guard let metal = try? self.metal else { return }
         Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) { () -> Result<CGImage?, Error> in
-                Result {
-                    let full = try ImageExporter.flatten(snapshot, context: metal)
-                    // Found on a small composite (Vision looks at far fewer pixels anyway), straightened from the full one.
-                    let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048, context: metal)
-                    guard let found = DocumentDetection.quad(in: probe) else { return nil }
-                    let kx = Double(full.width) / Double(probe.width), ky = Double(full.height) / Double(probe.height)
-                    func up(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * kx, y: p.y * ky) }
-                    let quad = DocumentDetection.Quad(topLeft: up(found.topLeft), topRight: up(found.topRight),
-                                                      bottomRight: up(found.bottomRight), bottomLeft: up(found.bottomLeft))
-                    return DocumentDetection.corrected(full, quad: quad)
-                }
-            }.value
             guard let self else { return }
-            switch result {
-            case .success(let image?):
-                do {
-                    let tiles = try ImageImporter.tiles(from: image)
-                    let layer = Layer(name: String(localized: "Straightened"), content: .raster(tiles))
-                    DocumentOpener.shared.createDocument(DocumentState(width: image.width, height: image.height, layers: [layer]))
-                } catch {
-                    self.session.report(error)
-                }
-            case .success(nil):
+            do {
+                try await self.straightenedDocument()
+            } catch let error as StepError where error.reason == "not_found" {
                 self.session.showToast(String(localized: "Glimmer found no document, sign or screen to straighten."))
-            case .failure(let error):
+            } catch {
                 self.session.report(error)
             }
         }
+    }
+
+    /// The work of Straighten Document, ended only when the new document is open. With nothing to straighten it throws
+    /// (reason not_found), so an agent's step fails with the reason instead of reporting done for a document that never
+    /// came (the product film's agent waited 30 s for one, 2026-11-30).
+    func straightenedDocument() async throws {
+        let snapshot = session.state
+        let metal = try self.metal
+        let found = try await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            let full = try ImageExporter.flatten(snapshot, context: metal)
+            // Found on a small composite (Vision looks at far fewer pixels anyway), straightened from the full one.
+            let probe = try ImageExporter.previewSRGB(snapshot, maxSide: 2048, context: metal)
+            guard let found = DocumentDetection.quad(in: probe) else { return nil }
+            let kx = Double(full.width) / Double(probe.width), ky = Double(full.height) / Double(probe.height)
+            func up(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * kx, y: p.y * ky) }
+            let quad = DocumentDetection.Quad(topLeft: up(found.topLeft), topRight: up(found.topRight),
+                                              bottomRight: up(found.bottomRight), bottomLeft: up(found.bottomLeft))
+            return DocumentDetection.corrected(full, quad: quad)
+        }.value
+        guard let image = found else {
+            throw StepError("Glimmer found no document, sign or screen to straighten.", reason: "not_found")
+        }
+        let tiles = try ImageImporter.tiles(from: image)
+        let layer = Layer(name: String(localized: "Straightened"), content: .raster(tiles))
+        DocumentOpener.shared.createDocument(DocumentState(width: image.width, height: image.height, layers: [layer]))
     }
 
     /// Reads the text in the image (Live Text, on this Mac).

@@ -153,9 +153,10 @@ public enum DocumentDetection {
         rectangles.maximumObservations = 1
         rectangles.quadratureTolerance = 30
         try? handler.perform([document, rectangles])
-        let found: VNRectangleObservation? = (document.results?.first.map { $0 as VNRectangleObservation })
-            ?? rectangles.results?.first
-        guard let o = found, o.confidence > 0.5 else { return nil }
+        // The surer of the two: document segmentation answers almost always, if only with a guess, and its guess used to
+        // hide a page the rectangle detector was certain of (the manual's letter on a desk: 0.37 against 1.0, 2026-11-30).
+        let candidates: [VNRectangleObservation] = [document.results?.first, rectangles.results?.first].compactMap { $0 }
+        guard let o = candidates.max(by: { $0.confidence < $1.confidence }), o.confidence > 0.5 else { return nil }
         let quad = Quad(topLeft: pixel(o.topLeft), topRight: pixel(o.topRight),
                         bottomRight: pixel(o.bottomRight), bottomLeft: pixel(o.bottomLeft))
         let size = quad.outputSize
@@ -175,6 +176,45 @@ public enum DocumentDetection {
         ])
         let linear = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
         let context = CIContext(options: [.workingColorSpace: linear])
-        return context.createCGImage(output, from: output.extent.integral, format: .RGBAh, colorSpace: linear)
+        guard let flat = context.createCGImage(output, from: output.extent.integral, format: .RGBAh, colorSpace: linear) else { return nil }
+        return flat.cropping(to: covered(flat)) ?? flat
+    }
+
+    /// The part of a flattened image the photo covers. A page that runs off the photo's edge has a corner Vision places
+    /// outside it, and that corner flattens to an empty wedge; edges are taken off, the emptiest first, until none is
+    /// left. If that would leave less than half, the whole image is kept (better the page with a gap than a sliver).
+    static func covered(_ image: CGImage) -> CGRect {
+        let w = image.width, h = image.height, all = CGRect(x: 0, y: 0, width: w, height: h)
+        var alpha = [UInt8](repeating: 0, count: w * h)
+        let drawn = alpha.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+            ctx.draw(image, in: all)
+            return true
+        }
+        guard drawn else { return all }
+        // Rows are counted from the top of the bitmap as drawn (Core Graphics' buffer starts at the top row).
+        func empty(_ x: Int, _ y: Int) -> Bool { alpha[y * w + x] < 128 }   // less than half the photo: the soft rim along the page's edges is kept
+        var top = 0, bottom = h - 1, left = 0, right = w - 1
+        func row(_ y: Int) -> Double {
+            var n = 0; for x in left...right where empty(x, y) { n += 1 }
+            return Double(n) / Double(right - left + 1)
+        }
+        func column(_ x: Int) -> Double {
+            var n = 0; for y in top...bottom where empty(x, y) { n += 1 }
+            return Double(n) / Double(bottom - top + 1)
+        }
+        while top < bottom, left < right {
+            let sides = [row(top), row(bottom), column(left), column(right)]
+            guard let worst = sides.indices.max(by: { sides[$0] < sides[$1] }), sides[worst] > 0 else { break }
+            switch worst {
+            case 0: top += 1
+            case 1: bottom -= 1
+            case 2: left += 1
+            default: right -= 1
+            }
+        }
+        let kept = CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
+        return kept.width * kept.height >= Double(w * h) / 2 ? kept : all
     }
 }

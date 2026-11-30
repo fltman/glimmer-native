@@ -17,4 +17,6 @@ Collected here as things are merged; moved into `docs/release-notes/<version>.ht
 - A sibling's waveform that is still being made, or silent, is asked for again; then the step fails with the reason instead of drawing a flat line.
 - The price question shows a job's quoted prompt once, not inside a second pair of quotes.
 - **History names an agent's changes by what they did and who asked:** "Add Text · Agent", "Add Text and 2 More · Flimmer", instead of "Agent Edit" for all of them. The API's undo and redo answer with the same name in English.
+- **Straighten Document finds a page that runs off the photo**, and keeps only what the photo shows of it: Glimmer used one of macOS's two detectors whenever it answered, even with a weak guess, and missed a page the other was sure of. A corner beyond the photo's edge no longer leaves an empty wedge.
+- **Agents:** `run_command` with `image.straightenDocument` waits until the new document is open, and fails with reason `not_found` when there is nothing to straighten, instead of answering done.
 - **Select Sky and Magic Select follow the photo's edges.** The model's mask used to be stretched from 256 × 256, so its edge ran in steps beside tree tops and ridges, and an adjustment masked by it left light blocks of sky. The edge is now moved onto the photo's own colours: tree tops and snowy peaks keep a clean edge.

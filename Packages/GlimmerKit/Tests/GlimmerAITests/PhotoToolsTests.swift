@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreImage
 import CoreText
 import Foundation
+import ImageIO
 @testable import GlimmerAI
 import Testing
 
@@ -104,6 +105,29 @@ import Testing
         #expect(Double(flat.width) > size.width * 0.8 && Double(flat.width) < size.width * 1.5)
         #expect(Double(flat.height) > size.height * 0.8 && Double(flat.height) < size.height * 1.5)
         #expect(flat.height > flat.width)  // a portrait sheet
+    }
+
+    /// The manual's letter on a desk (AI-made, site/source-images): the page runs off the photo's bottom edge. Document
+    /// segmentation gives only a weak guess there, and its guess hid the rectangle detector's sure find, so Straighten
+    /// Document found nothing; and the corner beyond the photo flattened to an empty wedge (2026-11-30, the product film).
+    @Test func aPageRunningOffThePhotoIsFoundAndKeptToWhatThePhotoShows() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../../../site/source-images/letter-on-desk.jpg").standardized
+        let source = try #require(CGImageSourceCreateWithURL(file as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let quad = try #require(DocumentDetection.quad(in: image), "no page found")
+        let flat = try #require(DocumentDetection.corrected(image, quad: quad))
+        // Nothing empty is left: every pixel of the result is the photo's.
+        let w = flat.width, h = flat.height
+        var alpha = [UInt8](repeating: 0, count: w * h)
+        alpha.withUnsafeMutableBytes { b in
+            CGContext(data: b.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                      bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)!.draw(flat, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        let empty = alpha.indices.filter { alpha[$0] < 128 }.map { "(\($0 % w), \($0 / w)): \(alpha[$0])" }
+        #expect(empty.isEmpty, "empty pixels left in the flattened page (\(w) × \(h)): \(empty.prefix(5))")
+        // And most of the page is kept: the wedge is taken off, not the page.
+        let whole = quad.outputSize
+        #expect(Double(w * h) > whole.width * whole.height * 0.5, "\(w) × \(h) of \(whole)")
     }
 
     @Test func noDocumentInAScene() {
