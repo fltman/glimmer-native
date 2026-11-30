@@ -15,6 +15,8 @@ Choose an adjustment from **Image › Adjustments** or **Layer › New Adjustmen
 
 The new layer goes directly above the active layer and becomes the active layer. It affects everything below it in the stack. To limit it to the one layer directly below, make it a clipping mask with **Layer › Create Clipping Mask** (⌥⌘G). To limit it to part of the image, make a selection first: as in Photoshop, the new adjustment layer gets the selection as its mask, so only the selected area changes, and the selection goes away (one undo step). Select the sky, choose **Exposure**, and only the sky gets brighter or darker. Without a selection the adjustment covers the whole image. You can paint the adjustment layer's mask afterwards to change where it applies.
 
+![An Exposure adjustment layer made after Select Sky: its mask in the Layers panel is the sky, so the sky above the mountains is darker while the forest and the lake are unchanged](../screens/adjustment-masked-to-sky.webp)
+
 ### Editing an adjustment
 
 When an adjustment layer is active, its settings appear at the top of the Layers panel.
