@@ -108,7 +108,19 @@ release_build() {
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build 2>&1 | grep -E "error:|BUILD" | tee /dev/stderr | grep -q "BUILD SUCCEEDED" \
     && scripts/check-release-binary.sh build/DerivedData-release/Build/Products/Release/Glimmer.app
 }
-site() { local here="$PWD"; for s in "$PWD/../the-apps/site" "$HOME/Projekt/the-apps/site"; do [[ -f "$s/build.mjs" ]] && { (cd "$s" && node build.mjs --strict); return; }; done; echo "the-apps/site not found"; return 1; }
+# Into a folder of its own, removed after: two gates (or a gate and a publish) never write the same site/dist at once
+# (2026-11-30: sips failed on a file another build was writing).
+site() {
+  local s tmp code
+  for s in "$PWD/../the-apps/site" "$HOME/Projekt/the-apps/site"; do
+    [[ -f "$s/build.mjs" ]] || continue
+    tmp=$(mktemp -d -t glimmer-site) && [[ -d "$tmp" && "$tmp" == */glimmer-site.* ]] || { echo "no temporary folder for the site"; return 1; }
+    (cd "$s" && node build.mjs --strict --out "$tmp/site"); code=$?
+    rm -rf -- "$tmp"
+    return $code
+  done
+  echo "the-apps/site not found"; return 1
+}
 # In zsh `path` is tied to PATH: a script that uses it as an ordinary variable empties the search path
 # (it happened in two sessions' GUI scripts, whose cleanup then never ran). The series' check, when it is there.
 zsh_path() { local tool; for tool in "$PWD/../the-apps/tools/check-zsh-path.sh" "$HOME/Projekt/the-apps/tools/check-zsh-path.sh"; do [[ -x "$tool" ]] && { "$tool" scripts; return; }; done; echo "check-zsh-path.sh not found: skipped"; }
