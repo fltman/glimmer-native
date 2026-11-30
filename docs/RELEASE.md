@@ -48,6 +48,24 @@ kill $(lsof -tiTCP:8765 -sTCP:LISTEN)
 
 Take `/tmp/gui-test.lock` before launching the test app (the update relaunches it), and release it afterwards.
 
+## Dry run for 0.5.0 (2026-11-30)
+
+Made for the coordinator, to be ready when Anders says go: no signing with the Developer ID, no notarization, no
+upload, no tag and no push. Published now: 0.4.0 (build 5). 17 commits since, through 7231698.
+
+| Step | Status | What was looked at |
+|---|---|---|
+| Version | förslag | 0.5.0, for Anders to decide: agents see changed behaviour (`add_adjustment` masks to the selection and keeps it; a straighten that finds nothing fails with `not_found`; undo answers with the new History names). `release.sh 0.5.0` sets it and raises the build to 6. |
+| Release notes | klart | `docs/release-notes/0.5.0.html` and `0.5.0.sv.html` (7231698); NEXT.md points to them. |
+| Tests, the whole suite | klart | `GLIMMER_COMMIT_RELEASE=1` on 7231698: 782 tests in the package (the whole suite, and the suites that run alone), the Debug build, the site in strict mode; the timing tests within their limits. |
+| Release build and its switches (`check-release-binary.sh`) | klart | The same gate: the Release configuration built ad hoc (no Developer ID), and RAW, HEAL and PSD, all YES in `Config/Features.xcconfig`, are in the binary. |
+| Switches seen from outside (`check-release-outside.sh`) | klart | A running Release copy of 7231698 (21:1x, 2026-11-30): HEAL, PSD and RAW in its operations and guide as the switches say, no debug route; 75 operations, a guide of 68,824 bytes. |
+| Signing identity, Xcode account, notarytool profile, Sparkle key | inte rört | Unchanged since 0.4.0 (2026-11-28); not queried here, since the dry run signs nothing. `release.sh` stops before building if one is missing. |
+| Build, sign, notarize, DMG, appcast, upload, tag, push | väntar på Anders | As for 0.4.0, on his word: `DOWNLOAD_PREFIX=https://glimmer.brattoo.com/releases/ scripts/release.sh 0.5.0`, then the publishing folder to the coordinator with each file's sha256; the version's commit through the gate; tag, push and the GitHub release on his word. |
+
+Anders's own checks from 0.4.0 (above) still stand; nothing in 0.5.0 adds one, except a look at an adjustment over a
+selection and at Straighten Document on a photo of his own.
+
 ## Dry run for 0.4.0 (2026-11-28)
 
 The guide walked through without signing, notarizing, uploading or pushing anything (the coordinator, for Anders:
