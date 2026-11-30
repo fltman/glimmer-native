@@ -83,6 +83,8 @@ final class AIController {
     var stepStatus: [UUID: StepStatus] = [:]
     var planStatus: [UUID: PlanStatus] = [:]
     var isPlanning = false
+    /// Within `isPlanning`: the model is checking a plan's result, which has already changed the picture.
+    var isReviewing = false
     /// Edits proposed for the current image, and whether they're being fetched.
     var suggestions: [AgentPlanner.Suggestion] = []
     var isSuggesting = false

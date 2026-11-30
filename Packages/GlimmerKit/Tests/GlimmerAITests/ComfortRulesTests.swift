@@ -616,12 +616,12 @@ import Testing
     /// Every build and test run in scripts/ takes the build lock (e570991): a script that runs swift test, swift build
     /// or xcodebuild either runs itself under scripts/with-build-lock.sh, or sends that line through it. Tests built
     /// under the lock may run later without building (--skip-build: evaluate-models.sh, under the model lock, the two
-    /// never held at once). uitest.sh is retired: XCUITest moved the real pointer and typed system-wide (2026-11-26).
+    /// never held at once). There is no XCUITest: it moved the real pointer and typed system-wide (retired 2026-11-26, removed 2026-11-30).
     @Test func everyBuildAndTestInScriptsTakesTheBuildLock() throws {
         let scripts = SiteExportTests.repo.appending(path: "scripts")
         let xcodebuild = try Regex(#"\bxcodebuild +(-|\$|archive|test|build)"#)
         for name in try FileManager.default.contentsOfDirectory(atPath: scripts.path)
-        where name.hasSuffix(".sh") && !["with-build-lock.sh", "uitest.sh", "check-fetching.sh"].contains(name) {
+        where name.hasSuffix(".sh") && !["with-build-lock.sh", "check-fetching.sh"].contains(name) {
             let text = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
             let locksItself = text.contains("with-build-lock.sh\" \"$0\"") || text.contains("with-build-lock.sh\" \"${0:A}\"")
             for line in text.split(separator: "\n") where !line.trimmingCharacters(in: .whitespaces).hasPrefix("#") {
@@ -631,8 +631,10 @@ import Testing
         }
         let evaluate = try String(contentsOf: scripts.appending(path: "evaluate-models.sh"), encoding: .utf8)
         #expect(evaluate.contains("scripts/with-build-lock.sh swift build --package-path Packages/GlimmerKit --build-tests"), "built under the build lock first")
-        let retired = try String(contentsOf: scripts.appending(path: "uitest.sh"), encoding: .utf8)
-        #expect(retired.contains("is retired") && retired.contains("exit 2") && !retired.contains("xcodebuild test"), "uitest.sh refuses to start")
+        // And it doesn't come back: no UI testing target in the project, and no script that runs one.
+        #expect(!FileManager.default.fileExists(atPath: scripts.appending(path: "uitest.sh").path), "scripts/uitest.sh is back")
+        let project = try String(contentsOf: scripts.deletingLastPathComponent().appending(path: "project.yml"), encoding: .utf8)
+        #expect(!project.contains("bundle.ui-testing"), "project.yml has a UI testing target again")
     }
 
     /// An agent's step ends only once its work is in the document: apply_filter waits for the filter, which runs off

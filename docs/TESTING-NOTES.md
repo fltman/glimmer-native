@@ -1238,3 +1238,15 @@ The same morning, after baeb2e5 (07:03–07:17): the offline Release copy launch
 rehearsal's 0.3.1 copy, under its own identity, launched with no question and its agent server answered, but Sparkle
 never started: it starts only under com.brattoo.glimmer (`Updater.mayUpdate`). Anders skipped the rehearsal: 0.3.1 and
 0.4.0 carry the same entitlements, and the bookmark entitlement it was for is already with users in 0.3.1.
+
+## Waits for what happened, and the UI test target removed (2026-11-30)
+
+- Tests that waited a fixed time or a capped number of tries and then checked now wait for the event itself, in
+  cancellable steps, with the suite's time limit as the only bound (93ef8b7 for the package's tests;
+  `test-linked-restart.sh`'s `written()`, which gave the journal 40 × 0.25 s, waits for journal-idle as long as it
+  takes, and fails at once only if the copy stops answering). The short sleeps in the GUI scripts that pace input are
+  left as they are: they wait for nothing in particular.
+- The XCUITest target (GlimmerUITests, `UITests/`), its scheme, its workflow and `scripts/uitest.sh` are removed. They
+  had stood unused since their retirement on 2026-11-26 (above), and code that can't be run within the safe input
+  can't be kept true either. The GUI scripts listed there cover their flows, all but painting with the brush by the
+  pointer. Git keeps the old tests.

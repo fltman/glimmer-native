@@ -142,7 +142,16 @@ recovered() { curl -s --max-time 10 $B/documents | python3 -c 'import sys,json
 for d in json.load(sys.stdin)["documents"]:
     l = d.get("linkedFile") or {}
     print("%s:%s:%s" % (d["name"], "kept" if l.get("kept") else "recovered" if l.get("recovered") else "-", l.get("unreturnedSteps", 0)), end=" ")'; }
-written() { for _ in {1..40}; do sleep 0.25; [[ "$(curl -s --max-time 5 $B/debug/journal-idle)" == *true* ]] && return 0; done; return 1; }
+# Until the journal has written what is waiting, as long as that takes: a busy Mac waits longer instead of failing, and
+# the run's supervisor (GLIMMER_TEST_LIMIT) is the only bound. A copy that no longer answers (refused) fails at once.
+written() {
+  local r
+  while :; do
+    r=$(curl -s --max-time 5 $B/debug/journal-idle)
+    case $? in 0) [[ $r == *true* ]] && return 0 ;; 7) return 1 ;; esac
+    sleep 0.25
+  done
+}
 docs() { curl -s --max-time 10 $B/documents | python3 -c '
 import sys,json
 for d in json.load(sys.stdin)["documents"]:

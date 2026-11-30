@@ -529,6 +529,17 @@
         }
       }
     },
+    "Checking the result…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerar resultatet…"
+          }
+        }
+      }
+    },
     "Contract Selection": {
       "extractionState": "manual",
       "localizations": {
@@ -7370,6 +7381,7 @@
       }
     },
     "Planning…": {
+      "extractionState": "manual",
       "localizations": {
         "sv": {
           "stringUnit": {
@@ -9606,6 +9618,17 @@
         }
       }
     },
+    "Stop the check (Esc). What the plan changed stays; ⌘Z undoes it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avbryt kontrollen (Esc). Det planen ändrade ligger kvar; ⌘Z ångrar det."
+          }
+        }
+      }
+    },
     "Stopped opening %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -9613,6 +9636,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öppnandet av %@ stoppades."
+          }
+        }
+      }
+    },
+    "Stopped the check. What the plan changed stays; ⌘Z undoes it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollen avbröts. Det planen ändrade ligger kvar; ⌘Z ångrar det."
           }
         }
       }

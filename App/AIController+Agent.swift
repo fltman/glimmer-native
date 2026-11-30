@@ -194,10 +194,12 @@ extension AIController {
     /// Stops a request that is still being planned (by the cloud service or the Mac's model). Nothing was changed.
     func stopPlanning() {
         guard isPlanning else { return }
+        let work: AssistantWork = isReviewing ? .checking : .planning
         planTask?.cancel()
         planTask = nil
         isPlanning = false
-        messages.append(Message(fromUser: false, text: String(localized: "Stopped. Nothing was changed.")))
+        isReviewing = false
+        messages.append(Message(fromUser: false, text: String(localized: String.LocalizationValue(work.stopped))))
     }
 
     /// Whether the request names this palette entry (its title, a search word of its command).
@@ -473,7 +475,8 @@ extension AIController {
               let model = try? textModel() else { return }
         let after = session.state
         isPlanning = true
-        defer { isPlanning = false }
+        isReviewing = true
+        defer { isPlanning = false; isReviewing = false }
         let images = await Task.detached {
             (Self.snapshotJPEG(before, metal: metal), Self.snapshotJPEG(after, metal: metal))
         }.value

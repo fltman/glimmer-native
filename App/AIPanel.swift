@@ -250,15 +250,16 @@ private struct AssistantView: View {
                 }
             }
             if ai.isPlanning {
+                let work: AssistantWork = ai.isReviewing ? .checking : .planning
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Planning…").font(.callout).foregroundStyle(.secondary)
+                    Text(LocalizedStringKey(work.label)).font(.callout).foregroundStyle(.secondary)
                     Spacer()
                     // A slow or stuck request can always be stopped (SIBLINGS.md, "Komfort"); Esc does the same.
                     Button("Stop") { ai.stopPlanning() }
                         .controlSize(.small)
                         .keyboardShortcut(.cancelAction)
-                        .help("Stop planning (Esc). Nothing has been changed yet.")
+                        .help(LocalizedStringKey(work.stopHelp))
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
