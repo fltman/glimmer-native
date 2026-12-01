@@ -4403,6 +4403,17 @@
         }
       }
     },
+    "The width is 1 to 250 pixels.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bredden är 1 till 250 pixlar."
+          }
+        }
+      }
+    },
     "Trim Transparent Edges": {
       "extractionState": "manual",
       "localizations": {
@@ -9920,6 +9931,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kontur"
+          }
+        }
+      }
+    },
+    "Stroke…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontur…"
+          }
+        }
+      }
+    },
+    "Stroke Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontur på markering"
           }
         }
       }

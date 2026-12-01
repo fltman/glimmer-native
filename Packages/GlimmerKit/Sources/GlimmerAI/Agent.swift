@@ -370,6 +370,11 @@ public enum AgentPlanner {
             AgentParam("color", "string", "Optional. #RRGGBB (default the foreground color)."),
             AgentParam("width", "number", "Optional. Brush size in pixels, 1…500 (default the brush's).", range: 1...500),
         ]),
+        AgentOp("stroke_selection", "Paint a line along the selection's edge on the active pixel layer, like Edit › Stroke…. The selection stays. One undo step.", [
+            AgentParam("width", "number", "The line's width in pixels, 1…250.", range: 1...250),
+            AgentParam("color", "string", "Optional. #RRGGBB (default the foreground color)."),
+            AgentParam("position", "string", "Optional. inside, center (default) or outside the selection's edge.", options: ["inside", "center", "outside"]),
+        ]),
         AgentOp("path_to_selection", "Load a path as the selection, like Selection in the Paths panel. Replaces the selection. One undo step.", [AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one.")]),
         AgentOp("rename_path", "Rename a path. One undo step.", [AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one."), AgentParam("name", "string", "The new name.")]),
         AgentOp("delete_path", "Delete a path. Text set on it keeps its shape. One undo step.", [AgentParam("path", "string", "Optional. The path's id or name (GET document lists them under paths); default the chosen path, or the only one.")]),

@@ -98,7 +98,7 @@ struct GlimmerCommands: Commands {
         }
         CommandGroup(after: .pasteboard) {
             Divider()
-            items([.fillForeground, .fillBackground, .fillPattern])
+            items([.fillForeground, .fillBackground, .fillPattern, .strokeSelection])
             #if GLIMMER_HEAL
             items([.healSelection])
             #endif

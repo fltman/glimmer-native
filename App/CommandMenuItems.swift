@@ -81,7 +81,7 @@ extension EditorSession {
         var ids: [CommandID?] = []
         if state.selection != nil {
             ids += [.deselect, .invertSelection, .featherSelection, nil,
-                    .layerViaCopy, .layerViaCut, .copy, .cut, .fillForeground, .clearPixels, nil,
+                    .layerViaCopy, .layerViaCut, .copy, .cut, .fillForeground, .strokeSelection, .clearPixels, nil,
                     .healSelection, .aiRemoveObject, nil]
         } else {
             ids += [.selectAll, .selectSubject, nil]

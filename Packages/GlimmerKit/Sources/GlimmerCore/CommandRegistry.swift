@@ -116,6 +116,7 @@ extension CommandID {
     public static let flipLayerHorizontal: CommandID = "layer.flipHorizontal"
     public static let flipLayerVertical: CommandID = "layer.flipVertical"
     public static let trimTransparentEdges: CommandID = "image.trimTransparent"
+    public static let strokeSelection: CommandID = "edit.strokeSelection"
     public static let clearPixels: CommandID = "edit.clear"
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
     public static let healSelection: CommandID = "edit.heal"
@@ -354,6 +355,7 @@ public struct CommandRegistry: Sendable {
                           keywords: ["load selection", "layer transparency", "select pixels", "outline of layer"]),
         CommandDescriptor(.flipLayerHorizontal, "Flip Layer Horizontal", category: .layer, keywords: ["mirror layer", "flip layer", "transform"]),
         CommandDescriptor(.flipLayerVertical, "Flip Layer Vertical", category: .layer, keywords: ["mirror layer", "flip layer", "upside down", "transform"]),
+        CommandDescriptor(.strokeSelection, "Stroke…", category: .edit, keywords: ["outline selection", "border", "frame", "stroke selection"]),
         CommandDescriptor(.trimTransparentEdges, "Trim Transparent Edges", category: .image, keywords: ["trim", "crop to content", "remove empty edges", "transparent pixels"]),
         CommandDescriptor(.layerViaCut, "New Layer via Cut", category: .layer,
                           shortcut: KeyShortcut("j", [.command, .shift]), keywords: ["cut selection to layer", "move selection to layer"]),

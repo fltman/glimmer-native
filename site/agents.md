@@ -601,6 +601,16 @@ Paint along a path with the brush on the active pixel layer, like Stroke in the 
 | `color` | string | Optional. #RRGGBB (default the foreground color). |
 | `width` | number | Optional. Brush size in pixels, 1…500 (default the brush's). |
 
+### `stroke_selection`
+
+Paint a line along the selection's edge on the active pixel layer, like Edit › Stroke…. The selection stays. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `width` | number | Required. The line's width in pixels, 1…250. |
+| `color` | string | Optional. #RRGGBB (default the foreground color). |
+| `position` | string | Optional. inside, center (default) or outside the selection's edge. One of: `inside`, `center`, `outside` |
+
 ### `path_to_selection`
 
 Load a path as the selection, like Selection in the Paths panel. Replaces the selection. One undo step.

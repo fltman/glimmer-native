@@ -50,6 +50,24 @@ extension AIController {
         guard session.loadLayerPixels(layer.id, op) else { throw StepError("\(layer.name)'s pixels couldn't be read.") }
     }
 
+    func performStrokeSelection(_ step: AgentStep) throws {
+        let s = session
+        guard s.state.selection != nil else { throw StepError("There's no selection to stroke.", reason: "no_selection") }
+        guard s.activeLayer?.isRaster == true else { throw StepError("Stroke paints on a pixel layer; the active layer isn't one.", reason: "wrong_type") }
+        guard let width = step.number("width"), (1...250).contains(width) else {
+            throw StepError("width must be 1…250 pixels.", reason: "out_of_range")
+        }
+        var color = s.foreground
+        if let text = step.string("color") {
+            guard let c = parseHexColor(text) else { throw StepError("color must be #RRGGBB.", reason: "invalid_color") }
+            color = c
+        }
+        guard let position = StrokeEffect.Position(rawValue: step.string("position") ?? "center") else {
+            throw StepError("position must be inside, center or outside.", reason: "out_of_range")
+        }
+        try s.strokeSelection(width: width, color: color, position: position)
+    }
+
     func performUpdateAdjustment(_ step: AgentStep) throws {
         let layer = try targetLayer(step)
         guard case .adjustment(var adjustment) = layer.content else {

@@ -100,6 +100,8 @@ final class EditorSession {
     var snapLines: [SnapLine] = []
     struct SnapLine: Equatable { let vertical: Bool; let position: Double }
     var selectionDialog: CommandID?
+    /// Edit › Stroke…: its sheet is up.
+    var isStrokeSheetPresented = false
 
     // Phase 6 tools
     var transformSession: TransformSession?
@@ -732,7 +734,7 @@ final class EditorSession {
             // Without a selection, Copy and Cut take the whole layer.
             guard layer != nil else { return no(noLayer) }
             return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
-        case .clearPixels, .layerViaCut:
+        case .clearPixels, .layerViaCut, .strokeSelection:
             // New Layer via Cut needs a selection, as in Photoshop: there is nothing to cut without one.
             guard s.selection != nil else { return no(needsSelection) }
             return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
@@ -948,6 +950,8 @@ final class EditorSession {
             flipLayer(horizontal: id == .flipLayerHorizontal)
         case .trimTransparentEdges:
             trimTransparentEdges()
+        case .strokeSelection:
+            isStrokeSheetPresented = true
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:

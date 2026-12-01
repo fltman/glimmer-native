@@ -347,6 +347,55 @@ struct SelectionModifySheet: View {
     }
 }
 
+/// Edit › Stroke…: width, colour and where the line goes against the selection's edge, as in Photoshop.
+struct StrokeSheet: View {
+    let session: EditorSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var width = 4.0
+    @State private var color: SRGBColor
+    @State private var position = StrokeEffect.Position.center
+
+    init(session: EditorSession) {
+        self.session = session
+        _color = State(initialValue: session.foreground)
+    }
+
+    private var widthIsValid: Bool { (1...250).contains(width) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Stroke").font(.headline)
+            HStack {
+                Text("Width")
+                TextField("Width", value: $width, format: .number)
+                    .frame(width: 70)
+                    .textFieldStyle(.roundedBorder)
+                Text("pixels")
+            }
+            if !widthIsValid {
+                StatusLine(.error, "The width is 1 to 250 pixels.").font(.caption)
+            }
+            ColorWell(label: "Color", color: color) { color = $0 }
+            Picker("Position", selection: $position) {
+                ForEach([StrokeEffect.Position.inside, .center, .outside], id: \.self) { Text(LocalizedStringKey($0.rawValue.capitalized)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("OK") {
+                    do { try session.strokeSelection(width: width, color: color, position: position) } catch { session.report(error) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!widthIsValid)
+            }
+        }
+        .padding(20)
+        .frame(width: 340)
+    }
+}
+
 /// Font, size, alignment and colour for the Type tool. Edits the active text
 /// layer when there is one, otherwise the defaults for new text.
 private struct TextOptions: View {

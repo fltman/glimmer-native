@@ -706,6 +706,8 @@ extension AIController {
             try performLoadChannel(step)
         case "select_layer_pixels":
             try performSelectLayerPixels(step)
+        case "stroke_selection":
+            try performStrokeSelection(step)
         case "update_adjustment":
             try performUpdateAdjustment(step)
         case "fill_pattern":

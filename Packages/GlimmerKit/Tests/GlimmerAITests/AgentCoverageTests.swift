@@ -22,6 +22,7 @@ import Testing
         "select.grow": "expand_selection",
         "select.shrink": "contract_selection",
         "edit.fillPattern": "fill_pattern",
+        "edit.strokeSelection": "stroke_selection",
         "file.importReport": "GET /documents/{id} (importReport)",
         "edit.fillForeground": "fill",
         "edit.fillBackground": "fill",

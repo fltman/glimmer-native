@@ -363,6 +363,20 @@ extension EditorSession {
         }
     }
 
+    /// Edit › Stroke… (Photoshop's): a line of `width` pixels in `color` along the selection's edge, painted on the
+    /// active pixel layer inside, across or outside the edge. One undo step; the selection stays.
+    func strokeSelection(width: Double, color: SRGBColor, position: StrokeEffect.Position, opacity: Double = 1) throws {
+        commitLiveEdit()
+        guard let metal, let layer = activeLayer, layer.isRaster, let selection = state.selection, width > 0 else { return }
+        let reach = position == .center ? width / 2 : width
+        let outer = position == .inside ? selection : try SelectionOps.apply(.grow(reach), to: selection, limit: state.bounds, context: metal)
+        let inner = position == .outside ? selection : try SelectionOps.apply(.shrink(reach), to: selection, limit: state.bounds, context: metal)
+        let ring = outer.combined(with: inner, .subtract)
+        let stroked = try PixelOps(context: metal).fill(layer.tiles, color: color.linear, opacity: Float(opacity), selection: ring, canvas: state.bounds)
+        let id = layer.id
+        edit("Stroke") { $0.updateLayer(id) { $0.tiles = stroked } }
+    }
+
     // MARK: Copy, cut, paste, clear
 
     /// The active layer's pixels inside the selection.

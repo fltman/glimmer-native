@@ -349,6 +349,27 @@ curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
 BACK=$(size)
 check "one undo gives the canvas back ($BACK)" '[[ "$BACK" == 400x300 ]]'
 
+# Edit › Stroke… (stroke_selection): a line along the selection's edge, inside or outside it, one undo step; no
+# selection or a width past 250 is refused. A 100 × 80 box at 100,100 on a white document.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Stroke"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"Lines"}},{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":80}}'
+flipreq '{"op":"stroke_selection","params":{"width":10,"color":"#ff0000","position":"inside"}}'
+fliplook; IN=$(redshare $OUT/flip.png 102 130 6 20); MID=$(redshare $OUT/flip.png 140 130 20 20); OUTS=$(redshare $OUT/flip.png 91 130 6 20)
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; SW=$(selw)
+check "stroke_selection inside: red just inside the edge only, the selection kept ($CODE; inside $IN, middle $MID, outside $OUTS, selection $SW)" \
+  '[[ $CODE == 200 && "$IN" == 1.0 && "$MID" == 0.0 && "$OUTS" == 0.0 && "$SW" == 100 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
+fliplook; IN=$(redshare $OUT/flip.png 102 130 6 20)
+check "one undo takes the stroke away ($IN)" '[[ "$IN" == 0.0 ]]'
+flipreq '{"op":"stroke_selection","params":{"width":10,"color":"#ff0000","position":"outside"}}'
+fliplook; IN=$(redshare $OUT/flip.png 102 130 6 20); OUTS=$(redshare $OUT/flip.png 92 130 6 20)
+check "stroke_selection outside: red just outside the edge ($CODE; inside $IN, outside $OUTS)" '[[ $CODE == 200 && "$IN" == 0.0 && "$OUTS" == 1.0 ]]'
+flipreq '{"op":"stroke_selection","params":{"width":300}}'
+check "a width past 250 is refused before anything runs ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+flipreq '{"op":"deselect"},{"op":"stroke_selection","params":{"width":4}}'
+check "with no selection it is refused ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *no_selection* ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 
