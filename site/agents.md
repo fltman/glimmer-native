@@ -519,6 +519,15 @@ Select by a channel of the visible image, like Load as Selection in the Channels
 |---|---|---|
 | `channel` | string | Required. Which channel. One of: `rgb`, `red`, `green`, `blue`, `alpha` |
 
+### `select_layer_pixels`
+
+Select a layer's pixels, like ⌘-click on its thumbnail in the Layers panel: what is opaque in it is selected, and a text, shape or fill layer is read as it shows. The active layer stays. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `target` | string | Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id. |
+| `mode` | string | Optional. replace (default), add to the selection, or subtract from it. One of: `replace`, `add`, `subtract` |
+
 ### `select_layer`
 
 Make a layer the active one, so the following steps act on it. New layers become active by themselves.
@@ -815,6 +824,7 @@ Run an editor menu command.
 | `select.sky` | Sky |
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
+| `select.layerPixels` | Select Layer Pixels |
 | `layer.viaCut` | New Layer via Cut |
 | `edit.transform.apply` | Apply Transform |
 | `edit.transform.cancel` | Cancel Transform |

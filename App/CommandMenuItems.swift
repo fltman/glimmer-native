@@ -66,6 +66,7 @@ extension EditorSession {
     /// The layer row's context menu: the Layer menu's commands for that layer.
     static let layerMenu: [CommandID?] = [
         .duplicateLayer, .layerViaCopy, .layerViaCut, nil,
+        .selectLayerPixels, nil,
         .groupLayers, .ungroupLayers, nil,
         .bringLayerToFront, .bringLayerForward, .sendLayerBackward, .sendLayerToBack, nil,
         .toggleClipping, .addMaskRevealAll, .toggleMask, .editMask, .deleteMask, nil,

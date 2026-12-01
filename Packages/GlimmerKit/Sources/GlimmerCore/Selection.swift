@@ -118,6 +118,29 @@ public struct Selection: Sendable {
         rasterize(bounds: rect) { x, y in mask[(y - rect.y) * rect.width + (x - rect.x)] }
     }
 
+    /// A layer's pixels as a selection, as Photoshop's ⌘-click on a layer thumbnail makes it: each pixel is as
+    /// selected as it is opaque. Tiles with nothing opaque in them are left out.
+    public static func fromAlpha(_ pixels: TileGrid) -> Selection {
+        var grid = TileGrid()
+        for (coord, tile) in pixels.tiles {
+            let p = tile.pixels()
+            var out = [Float16](repeating: 0, count: p.count)
+            var any = false
+            for i in stride(from: 0, to: p.count, by: 4) {
+                let a = p[i + 3]
+                out[i] = a; out[i + 1] = a; out[i + 2] = a; out[i + 3] = a
+                if a > 0 { any = true }
+            }
+            guard any else { continue }
+            out.withUnsafeBytes {
+                grid[coord] = Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) ?? .solid(.zero)
+            }
+        }
+        var result = Selection(tiles: grid)
+        result.dropDefaultTiles()
+        return result
+    }
+
     // MARK: Combining
 
     public func combined(with other: Selection, _ op: Operation) -> Selection {

@@ -693,6 +693,9 @@ final class EditorSession {
         case .convertToSmartObject:
             guard let layer else { return no(noLayer) }
             return (layer.isRaster && !layer.tiles.isEmpty) || layer.isText ? ok : no(String(localized: "Only a pixel layer with content or a text layer can become a smart object."))
+        case .selectLayerPixels:
+            guard let layer else { return no(noLayer) }
+            return layer.isAdjustment ? no(String(localized: "An adjustment layer has no pixels of its own.")) : ok
         case .rasterizeLayer:
             guard let layer else { return no(noLayer) }
             if layer.isRaster { return no(String(localized: "The layer is already pixels.")) }
@@ -932,6 +935,8 @@ final class EditorSession {
             layerViaCopy()
         case .layerViaCut:
             layerViaCut()
+        case .selectLayerPixels:
+            if let id = state.activeLayerID { loadLayerPixels(id) }
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:
@@ -1099,6 +1104,32 @@ final class EditorSession {
             }
         } catch {
             report(error)
+        }
+    }
+
+    /// A layer's pixels as the selection, as Photoshop's ⌘-click on a layer thumbnail: what is opaque in it replaces the
+    /// selection, is added to it (⇧⌘) or is taken from it (⌥⌘). One undo step. The active layer stays as it was. A layer
+    /// that isn't pixels (text, a shape, a fill, a group) is read as it shows; an adjustment layer has nothing to read.
+    @discardableResult
+    func loadLayerPixels(_ id: UUID, _ op: Selection.Operation = .replace) -> Bool {
+        commitLiveEdit()
+        guard let layer = state.layer(id: id), !layer.isAdjustment, let metal else { return false }
+        do {
+            let pixels: TileGrid
+            if case .raster(let tiles) = layer.content {
+                pixels = tiles
+            } else {
+                pixels = try DocumentCompositor.rasterize(layer, bounds: rasterizeBounds(of: layer) ?? state.bounds,
+                                                          blendSpace: state.blendSpace, context: metal)
+            }
+            let loaded = Selection.fromAlpha(pixels)
+            let next = op == .replace ? loaded : (state.selection ?? Selection()).combined(with: loaded, op)
+            let empty = next.bounds(in: state.bounds) == nil
+            edit("Load Selection") { $0.selection = empty ? nil : next }
+            return true
+        } catch {
+            report(error)
+            return false
         }
     }
 

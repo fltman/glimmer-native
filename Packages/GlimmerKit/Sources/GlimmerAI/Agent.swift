@@ -323,6 +323,10 @@ public enum AgentPlanner {
         AgentOp("load_channel", "Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.", [
             AgentParam("channel", "string", "Which channel.", options: ["rgb", "red", "green", "blue", "alpha"]),
         ]),
+        AgentOp("select_layer_pixels", "Select a layer's pixels, like ⌘-click on its thumbnail in the Layers panel: what is opaque in it is selected, and a text, shape or fill layer is read as it shows. The active layer stays. One undo step.", [
+            AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
+            AgentParam("mode", "string", "Optional. replace (default), add to the selection, or subtract from it.", options: ["replace", "add", "subtract"]),
+        ]),
         AgentOp("select_layer", "Make a layer the active one, so the following steps act on it. New layers become active by themselves.", [
             AgentParam("name", "string", "The layer's name (not case-sensitive; the topmost match wins) or its id."),
         ]),

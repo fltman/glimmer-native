@@ -102,6 +102,7 @@ The marquee tools, the lassos and the Magic Wand have a **Feather** slider (0 to
 | Feather… | | Softens the edge of the selection |
 | Expand… | | Grows the selection outward |
 | Contract… | | Shrinks the selection inward |
+| Select Layer Pixels | | Selects what is opaque in the active layer (also ⌘-click its thumbnail) |
 
 ### Subject, People and Sky
 
@@ -112,6 +113,10 @@ These commands look at the image as you see it, with all visible layers, and rep
 - **Sky** finds the sky along the top of the image and traces its edge closely, around ridges, cables and branches. The first time, Glimmer asks to download the depth model (about 50 MB) and the Magic Select model (about 80 MB). If there is no sky reaching the top edge, Glimmer tells you.
 
 ![Select Sky with marching ants around the sky above a mountain ridge](../screens/select-sky.webp)
+
+### Select Layer Pixels
+
+**Select › Select Layer Pixels** selects what is opaque in the active layer: a cut-out subject, a pasted object, a text or a shape, each by its own outline. Half-transparent pixels are half selected. As in Photoshop, you can also ⌘-click a layer's thumbnail in the Layers panel, which doesn't change the active layer; ⇧⌘-click adds that layer's pixels to the selection and ⌥⌘-click takes them away. Each is one undo step. An adjustment layer has no pixels of its own, so the command is dimmed for one. The row menu in the Layers panel has the command too.
 
 ### Feather, Expand and Contract
 

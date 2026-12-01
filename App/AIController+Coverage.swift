@@ -38,6 +38,18 @@ extension AIController {
         session.loadChannelAsSelection(index)
     }
 
+    func performSelectLayerPixels(_ step: AgentStep) throws {
+        let layer = try targetLayer(step)
+        guard !layer.isAdjustment else {
+            throw StepError("\(layer.name) is an adjustment layer: it has no pixels of its own to select.", reason: "wrong_type")
+        }
+        let modes: [String: Selection.Operation] = ["replace": .replace, "add": .add, "subtract": .subtract]
+        guard let op = modes[step.string("mode") ?? "replace"] else {
+            throw StepError("mode must be replace, add or subtract.", reason: "out_of_range")
+        }
+        guard session.loadLayerPixels(layer.id, op) else { throw StepError("\(layer.name)'s pixels couldn't be read.") }
+    }
+
     func performUpdateAdjustment(_ step: AgentStep) throws {
         let layer = try targetLayer(step)
         guard case .adjustment(var adjustment) = layer.content else {

@@ -275,6 +275,30 @@ cutreq '{"op":"deselect"},{"op":"run_command","params":{"id":"layer.viaCut"}}'
 cutdoc; C3=$(dpy 'len(d["layers"])')
 check "without a selection New Layer via Cut is refused, and nothing changes ($CODE $(py 'd.get("error",{}).get("message","")' | head -c 120), $C3 layers)" '[[ $CODE == 422 ]] && (( C3 == C0 ))'
 
+# A layer's pixels as the selection (⌘-click its thumbnail; select_layer_pixels): replace, add, subtract; one undo each;
+# an adjustment layer has none. Two red boxes on layers of their own, in the "Cut" document.
+cutreq '{"op":"deselect"},{"op":"new_layer","params":{"name":"BoxA"}},{"op":"select_rect","params":{"x":20,"y":150,"width":100,"height":60}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"new_layer","params":{"name":"BoxB"}},{"op":"select_rect","params":{"x":200,"y":150,"width":80,"height":60}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+sel() { dpy "(lambda b: f'{b[\"x\"]},{b[\"y\"]},{b[\"width\"]},{b[\"height\"]}' if b else 'none')(d.get('selectionBounds'))"; }
+cutreq '{"op":"select_layer_pixels","params":{"target":"BoxA"}}'
+cutdoc; SA=$(sel); ACT=$(dpy 'd["activeLayer"]["name"]')
+check "select_layer_pixels selects BoxA's pixels, and the active layer stays ($SA, active $ACT)" '[[ $CODE == 200 && "$SA" == 20,150,100,60 && "$ACT" == BoxB ]]'
+cutreq '{"op":"select_layer_pixels","params":{"target":"BoxB","mode":"add"}}'
+cutdoc; SB=$(sel)
+check "mode add takes in BoxB too ($SB)" '[[ "$SB" == 20,150,260,60 ]]'
+cutreq '{"op":"select_layer_pixels","params":{"target":"BoxA","mode":"subtract"}}'
+cutdoc; SC=$(sel)
+check "mode subtract leaves only BoxB ($SC)" '[[ "$SC" == 200,150,80,60 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$CUT/undo"
+cutdoc; SD=$(sel)
+check "one undo puts the selection back as it was ($SD)" '[[ "$SD" == 20,150,260,60 ]]'
+cutreq '{"op":"add_adjustment","params":{"type":"exposure"}},{"op":"select_layer_pixels","params":{}}'
+check "an adjustment layer has no pixels to select: refused ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *wrong_type* ]]'
+cutreq '{"op":"deselect"},{"op":"select_layer","params":{"name":"BoxA"}}'
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/debug/perform" \
+  -d "{\"document\":\"$CUT\",\"command\":\"select.layerPixels\"}")
+cutdoc; SE=$(sel)
+check "the window's Select Layer Pixels selects the active layer's pixels ($CODE, $SE)" '[[ $CODE == 200 && "$SE" == 20,150,100,60 ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

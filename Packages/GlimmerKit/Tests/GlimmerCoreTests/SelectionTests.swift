@@ -32,4 +32,19 @@ import Testing
         #expect(inv.bounds(in: r) == r)
         #expect(Selection().bounds(in: r) == nil)
     }
+
+    /// ⌘-click on a layer thumbnail: each pixel as selected as it is opaque. A selection's own tiles carry the value in
+    /// alpha, so they stand in for a layer's pixels here.
+    @Test func aLayersPixelsBecomeASelectionByTheirAlpha() {
+        let r = PixelRect(x: 0, y: 0, width: 600, height: 40)
+        let box = Selection.rectangle(CGRectLike(x0: 520, y0: 5, x1: 580, y1: 25))   // in the second tile
+        let loaded = Selection.fromAlpha(box.tiles)
+        #expect(loaded.bounds(in: r) == box.bounds(in: r))
+        #expect(loaded.values(in: PixelRect(x: 540, y: 10, width: 1, height: 1)) == [1])
+        #expect(loaded.values(in: PixelRect(x: 100, y: 10, width: 1, height: 1)) == [0])
+        // Half opaque is half selected; a layer with nothing opaque selects nothing.
+        let faint = Selection.fromAlpha(Selection.rasterize(bounds: PixelRect(x: 0, y: 0, width: 10, height: 10)) { _, _ in 0.5 }.tiles)
+        #expect(abs((faint.values(in: PixelRect(x: 3, y: 3, width: 1, height: 1)).first ?? 0) - 0.5) < 0.01)
+        #expect(Selection.fromAlpha(TileGrid()).bounds(in: r) == nil)
+    }
 }

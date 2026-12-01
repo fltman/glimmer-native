@@ -338,9 +338,16 @@ private struct LayerRow: View {
                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.accentColor, lineWidth: 2)
                     .opacity(isActive && layer.mask != nil && !session.editingMask ? 1 : 0))
                 .onTapGesture {
+                    // ⌘-click: the layer's pixels as the selection (⇧⌘ adds, ⌥⌘ subtracts), as in Photoshop.
+                    let flags = NSEvent.modifierFlags
+                    if flags.contains(.command) {
+                        session.loadLayerPixels(layer.id, flags.contains(.shift) ? .add : flags.contains(.option) ? .subtract : .replace)
+                        return
+                    }
                     session.setActiveLayer(layer.id)
                     session.editingMask = false
                 }
+                .help("⌘-click to select the layer's pixels")
             if let mask = layer.mask {
                 Thumbnail(image: session.maskThumbnails[layer.id], checker: false)
                     .opacity(mask.isEnabled ? 1 : 0.35)

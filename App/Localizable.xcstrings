@@ -562,6 +562,17 @@
         }
       }
     },
+    "An adjustment layer has no pixels of its own.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett justeringslager har inga egna pixlar."
+          }
+        }
+      }
+    },
     "Checking the result…": {
       "extractionState": "manual",
       "localizations": {
@@ -716,6 +727,17 @@
         }
       }
     },
+    "Load Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs in markering"
+          }
+        }
+      }
+    },
     "Path to Selection": {
       "extractionState": "manual",
       "localizations": {
@@ -789,6 +811,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Välj lager"
+          }
+        }
+      }
+    },
+    "Select Layer Pixels": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markera lagrets pixlar"
           }
         }
       }
@@ -11489,6 +11522,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "∠"
+          }
+        }
+      }
+    },
+    "⌘-click to select the layer's pixels": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘-klicka för att markera lagrets pixlar"
           }
         }
       }
