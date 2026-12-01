@@ -722,7 +722,8 @@ final class EditorSession {
             // Without a selection, Copy and Cut take the whole layer.
             guard layer != nil else { return no(noLayer) }
             return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
-        case .clearPixels:
+        case .clearPixels, .layerViaCut:
+            // New Layer via Cut needs a selection, as in Photoshop: there is nothing to cut without one.
             guard s.selection != nil else { return no(needsSelection) }
             return s.activeLayer?.isRaster == true ? ok : no(pixelsOnly)
         case .freeTransform:
@@ -929,6 +930,8 @@ final class EditorSession {
             clearSelectedPixels()
         case .layerViaCopy:
             layerViaCopy()
+        case .layerViaCut:
+            layerViaCut()
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:

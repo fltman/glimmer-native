@@ -183,6 +183,7 @@ Layer › New Fill Layer › Gradient…
 Layer › New Fill Layer › Pattern…	
 Layer › Duplicate Layer	
 Layer › New Layer via Copy	⌘J
+Layer › New Layer via Cut	⇧⌘J
 Layer › Delete Layer	
 Layer › Group Layers	⌘G
 Layer › Ungroup	⇧⌘G

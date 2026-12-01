@@ -99,6 +99,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 |---|---|
 | ⇧⌘N | New Layer |
 | ⌘J | New Layer via Copy |
+| ⇧⌘J | New Layer via Cut |
 | ⌘G | Group Layers |
 | ⇧⌘G | Ungroup |
 | ⌥⌘G | Create or Release Clipping Mask |

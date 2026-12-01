@@ -815,6 +815,7 @@ Run an editor menu command.
 | `select.sky` | Sky |
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
+| `layer.viaCut` | New Layer via Cut |
 | `edit.transform.apply` | Apply Transform |
 | `edit.transform.cancel` | Cancel Transform |
 | `image.crop.apply` | Apply Crop |

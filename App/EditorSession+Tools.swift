@@ -432,6 +432,26 @@ extension EditorSession {
         }
     }
 
+    /// New Layer via Cut (⇧⌘J): the selected pixels move onto a new layer above, leaving a hole in the active layer, in
+    /// one undo step. Needs a selection, as in Photoshop (its availability says so). The selection is left as Layer via
+    /// Copy leaves it.
+    func layerViaCut() {
+        guard let metal, let layer = activeLayer, layer.isRaster, let selection = state.selection,
+              let bounds = selection.bounds(in: state.bounds) else { return }
+        do {
+            guard let grid = try selectedPixels() else { return }
+            let coords = bounds.tileCoords.filter { layer.tiles[$0] != nil }
+            let cleared = try PixelOps(context: metal).run(.erase, on: layer.tiles, selection: selection, coords: coords)
+            let id = layer.id
+            edit("New Layer via Cut") {
+                $0.updateLayer(id) { $0.tiles = cleared }
+                $0.insertLayerAboveActive(Layer(name: $0.nextLayerName(prefix: layerName("Layer")), content: .raster(grid)))
+            }
+        } catch {
+            report(error)
+        }
+    }
+
     /// Pastes Glimmer's own clipboard in place when it's current, otherwise an image from the pasteboard.
     /// The canvas menu's Paste Here (COMFORT.md 33): what is on the pasteboard, centred where the menu was opened.
     func paste(centredAt point: SIMD2<Double>) -> Bool {

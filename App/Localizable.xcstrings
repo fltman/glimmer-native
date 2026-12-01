@@ -6657,6 +6657,17 @@
         }
       }
     },
+    "New Layer via Cut": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nytt lager via urklipp"
+          }
+        }
+      }
+    },
     "New Path": {
       "extractionState": "manual",
       "localizations": {

@@ -79,7 +79,7 @@ To rename a layer, double-click its name, press Return when the Layers panel has
 
 ### The row menu
 
-Control-click (or right-click) a layer row for **Rename…** and the **Layer** menu's commands for that layer, with the same shortcuts: Duplicate Layer, New Layer via Copy, Group Layer and Ungroup, the four Arrange commands, Create or Release Clipping Mask, the layer mask commands, Convert to Smart Object, Rasterize Layer (Merge Group for a group), Layer Style…, Merge Down, Merge Visible and Delete Layer. The commands act on the row you clicked, and what can't be done to that layer is dimmed, as in the menu bar.
+Control-click (or right-click) a layer row for **Rename…** and the **Layer** menu's commands for that layer, with the same shortcuts: Duplicate Layer, New Layer via Copy, New Layer via Cut, Group Layer and Ungroup, the four Arrange commands, Create or Release Clipping Mask, the layer mask commands, Convert to Smart Object, Rasterize Layer (Merge Group for a group), Layer Style…, Merge Down, Merge Visible and Delete Layer. The commands act on the row you clicked, and what can't be done to that layer is dimmed, as in the menu bar.
 
 With the Layers panel in front, ⌫ deletes the selected layer, ⌘C and ⌘X copy or cut its pixels, and ⌘V pastes a picture as a new layer, as they do on the canvas.
 
@@ -281,9 +281,11 @@ Other commands in the Layer menu:
 - **Group Layers** (⌘G) puts the active layer in a new group.
 - **Ungroup** (⇧⌘G) takes the layers out of the active group and removes the group.
 
-## New Layer via Copy
+## New Layer via Copy and via Cut
 
 **New Layer via Copy** copies the selected pixels of the active pixel layer onto a new layer above it. Without a selection it duplicates the whole layer. Choose **Layer › New Layer via Copy** or press ⌘J.
+
+**New Layer via Cut** moves the selected pixels onto a new layer above, and leaves a transparent hole where they were. It is one undo step, so one ⌘Z puts them back. As in Photoshop, it needs a selection and is dimmed without one. Choose **Layer › New Layer via Cut** or press ⇧⌘J.
 
 ## Properties for adjustments and fills
 

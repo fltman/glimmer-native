@@ -38,7 +38,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     private var autoscrollTimer: Timer?
     private var lastDragEvent: NSEvent?
     /// The canvas menu's commands that act on a layer (they take the one under the pointer).
-    static let layerCommands: Set<CommandID> = [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, .layerViaCopy, .copy, .cut]
+    static let layerCommands: Set<CommandID> = [.freeTransform, .layerStyle, .duplicateLayer, .mergeDown, .layerViaCopy, .layerViaCut, .copy, .cut]
     /// The first of two digits typed quickly ("4" then "5" is 45 %).
     private var lastOpacityDigit: (value: Int, time: TimeInterval)?
 

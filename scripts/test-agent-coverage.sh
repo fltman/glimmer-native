@@ -22,6 +22,30 @@ doc() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$DOC"; }
 # A field of the document as GET answers it (inside "document"); empty when it isn't there, which no check takes for a number.
 dpy() { python3 -I -c "import sys,json;d=json.load(open('$OUT/d.json'))['document'];print($1)" 2>/dev/null; }
 num() { [[ "$1" == <-> ]]; }
+# The share of a PNG's pixels that are red (#ff0000-ish), 0…1, two decimals.
+cat > $OUT/red.py <<'PYRED'
+import sys, zlib, struct
+d = open(sys.argv[1], "rb").read(); i = 8; w = h = 0; data = b""
+while i < len(d):
+    n, t = struct.unpack(">I4s", d[i:i+8]); c = d[i+8:i+8+n]; i += 12 + n
+    if t == b"IHDR": w, h, depth, ctype = struct.unpack(">IIBB", c[:10])
+    if t == b"IDAT": data += c
+raw = zlib.decompress(data); bpp = 4 if ctype == 6 else 3; stride = w * bpp; rows = []; prev = bytearray(stride); p = 0
+for y in range(h):
+    f = raw[p]; line = bytearray(raw[p+1:p+1+stride]); p += 1 + stride
+    for x in range(stride):
+        a = line[x-bpp] if x >= bpp else 0; b = prev[x]; cc = prev[x-bpp] if x >= bpp else 0
+        if f == 1: line[x] = (line[x] + a) & 255
+        elif f == 2: line[x] = (line[x] + b) & 255
+        elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
+        elif f == 4:
+            pa, pb, pc = abs(b - cc), abs(a - cc), abs(a + b - 2 * cc)
+            line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else cc)) & 255
+    rows.append(line); prev = line
+red = sum(1 for r in rows for x in range(0, stride, bpp) if r[x] > 200 and r[x+1] < 60 and r[x+2] < 60)
+print(round(red / (w * h), 2))
+PYRED
+redshare() { python3 -I $OUT/red.py "$1" 2>/dev/null; }
 # A step's reason, or a refused request's (a request refused before it runs, such as for a missing model, says it in error.code).
 reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason") or d.get("error",{}).get("code")'; }
 
@@ -163,29 +187,7 @@ check "a value outside its range is refused before the price" '[[ $CODE == 422 &
 PHOTO=$(curl -s --max-time 60 $H -H 'Content-Type: image/jpeg' -X POST --data-binary @site/source-images/mug.jpg "$B/documents?name=subject" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])')
 CODE=$(curl -s --max-time 120 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$PHOTO/steps" -d '{"steps":[{"op":"select_subject","params":{}},{"op":"fill","params":{"color":"#ff0000"}}]}')
 curl -s --max-time 60 $H "$B/documents/$PHOTO/image?maxSide=64&format=png" -o $OUT/subject.png
-RED=$(python3 -I - $OUT/subject.png <<'PYRED' 2>/dev/null
-import sys, zlib, struct
-d = open(sys.argv[1], "rb").read(); i = 8; w = h = 0; data = b""
-while i < len(d):
-    n, t = struct.unpack(">I4s", d[i:i+8]); c = d[i+8:i+8+n]; i += 12 + n
-    if t == b"IHDR": w, h, depth, ctype = struct.unpack(">IIBB", c[:10])
-    if t == b"IDAT": data += c
-raw = zlib.decompress(data); bpp = 4 if ctype == 6 else 3; stride = w * bpp; rows = []; prev = bytearray(stride); p = 0
-for y in range(h):
-    f = raw[p]; line = bytearray(raw[p+1:p+1+stride]); p += 1 + stride
-    for x in range(stride):
-        a = line[x-bpp] if x >= bpp else 0; b = prev[x]; cc = prev[x-bpp] if x >= bpp else 0
-        if f == 1: line[x] = (line[x] + a) & 255
-        elif f == 2: line[x] = (line[x] + b) & 255
-        elif f == 3: line[x] = (line[x] + (a + b) // 2) & 255
-        elif f == 4:
-            pa, pb, pc = abs(b - cc), abs(a - cc), abs(a + b - 2 * cc)
-            line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else cc)) & 255
-    rows.append(line); prev = line
-red = sum(1 for r in rows for x in range(0, stride, bpp) if r[x] > 200 and r[x+1] < 60 and r[x+2] < 60)
-print(round(red / (w * h), 2))
-PYRED
-)
+RED=$(redshare $OUT/subject.png)
 check "select_subject, then fill: the fill took the subject's selection, not the whole picture (200; red share $RED)" '[[ $CODE == 200 ]] && python3 -c "import sys; s=float(sys.argv[1]); sys.exit(0 if 0.02 < s < 0.9 else 1)" "${RED:-0}"'
 # Steps that take far longer than the limit: wide blurs on a large document, which run off the main thread, so the
 # answer is made while they run (on mug.jpg the steps ended inside the limit, runs 22:24 and 23:33, 2026-11-27).
@@ -245,6 +247,33 @@ curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
 doc; F3=$(dpy 'len([l for l in d["layers"] if l.get("kind")=="fill"])'); SW=$(selw)
 check "one undo takes back the fill layer and its mask, and the selection is back ($F3 fill layers, selection $SW)" '(( F3 == FILLS - 1 )) && [[ "$SW" == 400 ]]'
 steps '{"op":"deselect"}'
+
+# New Layer via Cut (⇧⌘J): the selected pixels move to a new layer and leave a hole, in one undo step; without a
+# selection it isn't available, as in Photoshop. A strip across the top, so both layers' bounds show the cut.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Cut"}')
+CUT=$(py 'd["document"]["id"]')
+cutreq() { CODE=$(curl -s --max-time 60 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$CUT/steps" -d "{\"steps\":[$1]}"); }
+cutdoc() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$CUT"; }
+cutreq '{"op":"new_layer","params":{"name":"Paint"}},{"op":"select_all"},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+cutreq '{"op":"select_rect","params":{"x":0,"y":0,"width":400,"height":100}}'
+cutdoc; C0=$(dpy 'len(d["layers"])')
+cutreq '{"op":"run_command","params":{"id":"layer.viaCut"}}'
+cutdoc; C1=$(dpy 'len(d["layers"])'); NEWH=$(dpy "d['layers'][0].get('bounds',{}).get('height','none')"); NEWID=$(dpy 'd["layers"][0]["id"]')
+# Pixel layers' bounds are whole tiles (512 px), so the hole is seen in the picture: with the new layer hidden, the
+# strip shows the white background, two thirds red.
+cutreq "{\"op\":\"set_layer\",\"params\":{\"target\":\"$NEWID\",\"visible\":false}}"
+curl -s --max-time 60 $H "$B/documents/$CUT/image?maxSide=60&format=png" -o $OUT/cut.png; HOLE=$(redshare $OUT/cut.png)
+check "New Layer via Cut: a new layer of the strip, and a hole in Paint ($C0→$C1 layers, new height $NEWH; red with it hidden $HOLE)" \
+  '(( C1 == C0 + 1 )) && [[ "$NEWH" == 100 ]] && python3 -c "import sys; sys.exit(0 if 0.6 < float(sys.argv[1]) < 0.73 else 1)" "${HOLE:-0}"'
+curl -s -o /dev/null $H -X POST "$B/documents/$CUT/undo"   # the hiding
+curl -s -o $OUT/r.json $H -X POST "$B/documents/$CUT/undo"   # the cut
+cutdoc; C2=$(dpy 'len(d["layers"])')
+curl -s --max-time 60 $H "$B/documents/$CUT/image?maxSide=60&format=png" -o $OUT/cut.png; WHOLE=$(redshare $OUT/cut.png)
+check "one undo takes back the new layer and fills the hole ($C2 layers, red $WHOLE)" \
+  '(( C2 == C0 )) && python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) > 0.97 else 1)" "${WHOLE:-0}"'
+cutreq '{"op":"deselect"},{"op":"run_command","params":{"id":"layer.viaCut"}}'
+cutdoc; C3=$(dpy 'len(d["layers"])')
+check "without a selection New Layer via Cut is refused, and nothing changes ($CODE $(py 'd.get("error",{}).get("message","")' | head -c 120), $C3 layers)" '[[ $CODE == 422 ]] && (( C3 == C0 ))'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'

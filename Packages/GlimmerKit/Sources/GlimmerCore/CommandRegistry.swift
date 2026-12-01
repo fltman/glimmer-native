@@ -111,6 +111,7 @@ extension CommandID {
     /// The system's Edit › Paste, for context menus (the menu bar keeps the system's own item).
     public static let paste: CommandID = "edit.paste"
     public static let layerViaCopy: CommandID = "layer.viaCopy"
+    public static let layerViaCut: CommandID = "layer.viaCut"
     public static let clearPixels: CommandID = "edit.clear"
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
     public static let healSelection: CommandID = "edit.heal"
@@ -345,6 +346,8 @@ public struct CommandRegistry: Sendable {
                           keywords: ["ocr", "editable text", "live text", "convert text", "recognize", "replace text"]),
         CommandDescriptor(.layerViaCopy, "New Layer via Copy", category: .layer,
                           shortcut: KeyShortcut("j"), keywords: ["copy selection to layer"]),
+        CommandDescriptor(.layerViaCut, "New Layer via Cut", category: .layer,
+                          shortcut: KeyShortcut("j", [.command, .shift]), keywords: ["cut selection to layer", "move selection to layer"]),
 
         CommandDescriptor(.showAssistant, "Assistant", category: .ai,
                           shortcut: KeyShortcut("k", [.command, .shift]), keywords: ["chat", "ai", "prompt"]),

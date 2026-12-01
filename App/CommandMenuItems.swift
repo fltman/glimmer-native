@@ -65,7 +65,7 @@ extension EditorSession {
 
     /// The layer row's context menu: the Layer menu's commands for that layer.
     static let layerMenu: [CommandID?] = [
-        .duplicateLayer, .layerViaCopy, nil,
+        .duplicateLayer, .layerViaCopy, .layerViaCut, nil,
         .groupLayers, .ungroupLayers, nil,
         .bringLayerToFront, .bringLayerForward, .sendLayerBackward, .sendLayerToBack, nil,
         .toggleClipping, .addMaskRevealAll, .toggleMask, .editMask, .deleteMask, nil,
@@ -79,7 +79,7 @@ extension EditorSession {
         var ids: [CommandID?] = []
         if state.selection != nil {
             ids += [.deselect, .invertSelection, .featherSelection, nil,
-                    .layerViaCopy, .copy, .cut, .fillForeground, .clearPixels, nil,
+                    .layerViaCopy, .layerViaCut, .copy, .cut, .fillForeground, .clearPixels, nil,
                     .healSelection, .aiRemoveObject, nil]
         } else {
             ids += [.selectAll, .selectSubject, nil]
