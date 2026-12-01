@@ -16,9 +16,7 @@ struct AIPanel: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !ai.hasAPIKey {
-                        KeyBanner()
-                    }
+                    KeyBanner()
                     section("Assistant", id: EditorSession.AISection.assistant.rawValue, symbol: "sparkles") {
                         AssistantView(ai: ai)
                     }
@@ -110,21 +108,50 @@ struct AIPanel: View {
     }
 }
 
+/// Names the chosen service that has no key (the register's MissingKeys), and is not there when the chosen services have theirs.
 private struct KeyBanner: View {
+    // Read so the banner follows a service chosen in Settings at once (keys follow through KeyChanges).
+    @AppStorage(AIController.textProviderKey) private var textChoice = "openrouter"
+    @AppStorage(AIController.imageProviderKey) private var imageChoice = "openrouter"
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("Add your OpenRouter key", systemImage: "key")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text("Generative tools call OpenRouter with your own key. On-device tools work without one.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            SettingsLink { Text("Open Settings…") }
-                .simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("ai", forKey: SettingsView.tabKey) })
+        let _ = (textChoice, imageChoice)
+        let missing = AIController.missingKeys
+        if !missing.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label { title(missing.services.map(\.name)) } icon: { Image(systemName: "key") }
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                explanation(missing)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                SettingsLink { Text("Open Settings…") }
+                    .simultaneousGesture(TapGesture().onEnded { UserDefaults.standard.set("ai", forKey: SettingsView.tabKey) })
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.raised, in: .rect(cornerRadius: 8))   // a neutral surface: yellow is a state's colour
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.raised, in: .rect(cornerRadius: 8))   // a neutral surface: yellow is a state's colour
+    }
+
+    private func title(_ names: [String]) -> Text {
+        names.count > 1 ? Text("Add your \(names[0]) and \(names[1]) keys") : Text("Add your \(names.first ?? "") key")
+    }
+
+    private func explanation(_ m: MissingKeys) -> Text {
+        switch (m.text, m.image) {
+        case let (t?, i?) where t == i:
+            Text("Generative tools call \(t.name) with your own key. On-device tools work without one.")
+        case let (t?, i?):
+            Text("The Assistant calls \(t.name) and picture tools call \(i.name), each with your own key. On-device tools work without one.")
+        case let (t?, nil):
+            Text("The Assistant calls \(t.name) with your own key. Picture tools and on-device tools work without it.")
+        case let (nil, i?):
+            Text("Picture tools call \(i.name) with your own key. The Assistant and on-device tools work without it.")
+        case (nil, nil):
+            Text(verbatim: "")
+        }
     }
 }
 

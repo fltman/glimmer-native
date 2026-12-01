@@ -248,7 +248,7 @@ What to expect depends on how wide the area is at its thickest. A long power lin
 | 120 to 250 px | Glimmer asks first. The fill may smear or show repeats. Several seconds. |
 | Over 250 px | Not filled. Use Remove Object instead. |
 
-It works less well where fine detail crosses the area, such as branches against a cloud or the edge between two different surfaces: the fill then picks one of them and the detail is lost. So heal a long thing in sections. For a power line, select and heal the stretch across the sky first, then the stretch across the cloud, and leave the short part that crosses a tree top for the Clone Stamp or for Remove Object. For a large object, or one in front of a complicated scene, use **AI › Remove Object**, which generates new image and needs an OpenRouter key (see [AI with OpenRouter](11-ai-with-openrouter.md)).
+It works less well where fine detail crosses the area, such as branches against a cloud or the edge between two different surfaces: the fill then picks one of them and the detail is lost. So heal a long thing in sections. For a power line, select and heal the stretch across the sky first, then the stretch across the cloud, and leave the short part that crosses a tree top for the Clone Stamp or for Remove Object. For a large object, or one in front of a complicated scene, use **AI › Remove Object**, which generates new image and needs a key for your picture service (see [AI with OpenRouter](11-ai-with-openrouter.md)).
 
 Heal Selection reads everything that is visible, so it works whatever kind of layer is active. A progress entry with a Cancel button shows in the AI panel's job list while it runs; canceling leaves the document as it was.
 

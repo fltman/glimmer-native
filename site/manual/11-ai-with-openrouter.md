@@ -13,7 +13,7 @@ Everything in [On-device intelligence](10-on-device-intelligence.md) works witho
 
 Glimmer stores the key in your keychain. It only sends the key to openrouter.ai. To stop using it, click **Remove**.
 
-Until you add a key, the AI panel shows a banner, **Add your OpenRouter key**, with a button that opens Settings.
+While a service you have chosen has no key, the AI panel shows a banner that names it, such as **Add your OpenRouter key** or **Add your fal.ai key**, with a button that opens Settings. It goes away as soon as the chosen services have their keys. A server on your Mac needs no key and is never named.
 
 ### Models
 

@@ -116,14 +116,21 @@ final class AIController {
 
     // MARK: Setup
 
-    /// Read through `KeyChanges`, so a view showing it is drawn again when a key is saved or removed in Settings.
-    var hasAPIKey: Bool { _ = KeyChanges.shared.generation; return (try? Self.apiKey()) != nil }
-    /// Whether the picture service chosen in Settings has a key saved (OpenRouter unless another is chosen).
+    /// Whether the picture service chosen in Settings has a key saved (OpenRouter unless another is chosen). Read through
+    /// `KeyChanges`, as is every key check a window shows, so it is drawn again when a key is saved or removed in Settings.
     static var hasImageKey: Bool {
         _ = KeyChanges.shared.generation
-        let p = imageProvider
-        if p.slug == "openrouter" { return (try? apiKey()) != nil }
-        return ((try? ProviderKeys.keychain.key(for: p.slug)) ?? nil) != nil
+        return hasKey(for: imageProvider.slug)
+    }
+    /// Whether `slug` has a key saved (OpenRouter's also from the environment in Debug builds).
+    static func hasKey(for slug: String) -> Bool {
+        if slug == "openrouter" { return (try? apiKey()) != nil }
+        return ((try? ProviderKeys.keychain.key(for: slug)) ?? nil) != nil
+    }
+    /// The chosen text and picture services that need a key and have none: what the AI panel's banner names.
+    static var missingKeys: MissingKeys {
+        _ = KeyChanges.shared.generation
+        return MissingKeys(text: textProvider, image: imageProvider) { hasKey(for: $0) }
     }
     /// Said once per window: the chosen text model can't take pictures.
     @ObservationIgnored var saidModelCantSee = false

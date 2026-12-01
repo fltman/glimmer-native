@@ -46,3 +46,33 @@ private final class Counter: @unchecked Sendable {
     var value: Int { lock.withLock { n } }
     func add() { lock.withLock { n += 1 } }
 }
+
+/// The banner names the chosen service that has no key, and nothing when the chosen services have theirs.
+struct MissingKeysTests {
+    let openRouter = AIProvider.openRouter
+    let fal = AIProvider.named("fal")!
+    let ollama = AIProvider.named("ollama")!
+
+    @Test func oneServiceForBothWithoutAKeyIsNamedOnce() {
+        let m = MissingKeys(text: openRouter, image: openRouter) { _ in false }
+        #expect(m.services.map(\.slug) == ["openrouter"])
+        #expect(m.text == openRouter && m.image == openRouter)
+    }
+
+    @Test func thePictureServiceIsNamedWhenOnlyItLacksAKey() {
+        let m = MissingKeys(text: openRouter, image: fal) { $0 == "openrouter" }
+        #expect(m.text == nil)
+        #expect(m.services.map(\.name) == ["fal.ai"])
+    }
+
+    @Test func twoServicesWithoutKeysAreBothNamedTextFirst() {
+        let m = MissingKeys(text: openRouter, image: fal) { _ in false }
+        #expect(m.services.map(\.slug) == ["openrouter", "fal"])
+    }
+
+    @Test func aLocalServerNeedsNoKeyAndChosenServicesWithKeysSayNothing() {
+        #expect(MissingKeys(text: ollama, image: fal) { $0 == "fal" }.isEmpty)
+        #expect(MissingKeys(text: openRouter, image: openRouter) { _ in true }.isEmpty)
+        #expect(MissingKeys(text: ollama, image: fal) { _ in false }.services.map(\.slug) == ["fal"])
+    }
+}

@@ -143,7 +143,7 @@ The command palette (⌘K) works the same way in a larger window. With nothing t
 
 ### Selection action bar
 
-When you make a selection, a small bar appears next to it. You can describe what to generate inside the selection, remove what's in it, invert it, feather it or deselect. Generating and removing need an OpenRouter key. You can turn the bar off in **Settings › General**.
+When you make a selection, a small bar appears next to it. You can describe what to generate inside the selection, remove what's in it, invert it, feather it or deselect. Generating and removing need a key for your picture service (OpenRouter, unless you chose another in **Settings › AI**). You can turn the bar off in **Settings › General**.
 
 ### The start card
 

@@ -307,6 +307,28 @@ public struct ProviderKeys: Sendable {
     }
 }
 
+/// The chosen services that need a key and have none: what the AI panel's banner names (the-apps/PROVIDERS.md rule 2:
+/// "missing key" messages come from this one register). A local server needs no key and is never named.
+public struct MissingKeys: Equatable, Sendable {
+    /// The service chosen for text, when it needs a key and has none.
+    public var text: AIProvider?
+    /// The service chosen for pictures, when it needs a key and has none.
+    public var image: AIProvider?
+
+    public init(text: AIProvider, image: AIProvider, hasKey: (String) -> Bool) {
+        self.text = text.needsKey && !hasKey(text.slug) ? text : nil
+        self.image = image.needsKey && !hasKey(image.slug) ? image : nil
+    }
+
+    public var isEmpty: Bool { text == nil && image == nil }
+    /// Each service once, the text service first.
+    public var services: [AIProvider] {
+        var list: [AIProvider] = []
+        for p in [text, image].compactMap({ $0 }) where !list.contains(p) { list.append(p) }
+        return list
+    }
+}
+
 /// How many times a key was saved or removed in this run. A view that shows whether a key is there reads
 /// `generation` first, so Observation draws it again when a key changes in Settings (another window).
 @MainActor @Observable

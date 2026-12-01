@@ -518,6 +518,39 @@
         }
       }
     },
+    "Add your %@ and %@ keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till dina nycklar för %@ och %@"
+          }
+        }
+      }
+    },
+    "Add your %@ key": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till din nyckel för %@"
+          }
+        }
+      }
+    },
+    "Add your %@ key in Settings › AI": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lägg till din nyckel för %@ i Inställningar › AI"
+          }
+        }
+      }
+    },
     "Agent": {
       "extractionState": "manual",
       "localizations": {
@@ -606,6 +639,17 @@
         }
       }
     },
+    "Generative tools call %@ with your own key. On-device tools work without one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generativa verktyg anropar %@ med din egen nyckel. Verktyg som körs på enheten fungerar utan."
+          }
+        }
+      }
+    },
     "Inpaint Selection": {
       "extractionState": "manual",
       "localizations": {
@@ -679,6 +723,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bana till markering"
+          }
+        }
+      }
+    },
+    "Picture tools call %@ with your own key. The Assistant and on-device tools work without it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildverktygen anropar %@ med din egen nyckel. Assistenten och verktyg som körs på enheten fungerar utan den."
           }
         }
       }
@@ -811,6 +866,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vissa inställningar i övertoningen (%@) finns inte i Glimmer: övertoningen ritas som Glimmer ritar den."
+          }
+        }
+      }
+    },
+    "The Assistant calls %@ and picture tools call %@, each with your own key. On-device tools work without one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten anropar %@ och bildverktygen anropar %@, var och en med din egen nyckel. Verktyg som körs på enheten fungerar utan."
+          }
+        }
+      }
+    },
+    "The Assistant calls %@ with your own key. Picture tools and on-device tools work without it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten anropar %@ med din egen nyckel. Bildverktygen och verktyg som körs på enheten fungerar utan den."
           }
         }
       }
@@ -1122,26 +1199,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lägg till text som följer banan"
-          }
-        }
-      }
-    },
-    "Add your OpenRouter key": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till din OpenRouter-nyckel"
-          }
-        }
-      }
-    },
-    "Add your OpenRouter key in Settings › AI": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lägg till din OpenRouter-nyckel i Inställningar › AI"
           }
         }
       }
@@ -4669,16 +4726,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Generativ fyllning"
-          }
-        }
-      }
-    },
-    "Generative tools call OpenRouter with your own key. On-device tools work without one.": {
-      "localizations": {
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Generativa verktyg anropar OpenRouter med din egen nyckel. Verktyg som körs på enheten fungerar utan."
           }
         }
       }

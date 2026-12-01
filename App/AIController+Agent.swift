@@ -103,7 +103,7 @@ extension AIController {
                         return
                     }
                 case .generate(let prompt):
-                    if self.hasAPIKey {
+                    if Self.hasImageKey {
                         self.isPlanning = false
                         self.messages.append(Message(fromUser: false, text: String(localized: "Generating “\(prompt)” as a new layer.")))
                         self.agentHistory.append((goal, "Generated a new layer: \(prompt)"))

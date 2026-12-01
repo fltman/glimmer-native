@@ -833,7 +833,7 @@ import Testing
     @Test func keyPresenceFollowsSettings() throws {
         let root = SiteExportTests.repo
         let ai = try String(contentsOf: root.appending(path: "App/AIController.swift"), encoding: .utf8)
-        for name in ["var hasAPIKey: Bool", "static var hasImageKey: Bool", "var hasTextModel: Bool"] {
+        for name in ["static var hasImageKey: Bool", "var hasTextModel: Bool", "static var missingKeys: MissingKeys"] {
             let start = try #require(ai.range(of: name), "\(name) is in AIController")
             let body = ai[start.lowerBound...].prefix(260)
             #expect(body.contains("KeyChanges.shared.generation"), "\(name) is read through KeyChanges")
@@ -842,5 +842,11 @@ import Testing
         let text = try #require(settings.range(of: "private struct ProviderTextSettings"))
         let save = try #require(settings[text.lowerBound...].range(of: "private func save()"))
         #expect(settings[save.lowerBound...].prefix(700).contains("await loadModels()"), "saving a text service's key reads its model list again")
+        // The banner and the selection bar name and need the chosen services' keys, not OpenRouter's alone (PROVIDERS.md rule 2).
+        let panel = try String(contentsOf: root.appending(path: "App/AIPanel.swift"), encoding: .utf8)
+        let bar = try String(contentsOf: root.appending(path: "App/SelectionBar.swift"), encoding: .utf8)
+        #expect(panel.contains("AIController.missingKeys") && !panel.contains("Add your OpenRouter key"), "the AI panel's banner names the chosen service without a key")
+        #expect(bar.contains("AIController.hasImageKey") && !bar.contains("hasAPIKey") && !bar.contains("OpenRouter key"),
+                "the selection bar's Generate and Remove need the chosen picture service's key")
     }
 }

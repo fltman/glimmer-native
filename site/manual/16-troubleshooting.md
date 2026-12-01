@@ -71,9 +71,9 @@ Glimmer answers single-command requests on the Mac with Apple Intelligence. That
 
 ## Paid AI features
 
-### "Add your OpenRouter key"
+### "Add your … key"
 
-Paid features need a key for the service they use: OpenRouter, unless you chose another service in **Settings › AI**. Paste it there.
+Paid features need a key for the service they use: OpenRouter, unless you chose another service under **Pictures** or **Text (the Assistant)** in **Settings › AI**. The banner names the service that has none. Paste its key there.
 
 ### A job fails
 

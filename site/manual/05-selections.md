@@ -124,8 +124,8 @@ Each opens a small dialog. Type a number of pixels and click **OK**.
 
 When you have a selection, a small bar appears just below it (or above it, when there isn't room below). It has:
 
-- **A text field**, "Describe what to add here…". Type what should appear in the selection and press Return or click **Generate**. This runs Generative Fill and needs an OpenRouter key in **Glimmer › Settings › AI** (see [AI with OpenRouter](11-ai-with-openrouter.md)).
-- **Remove** (eraser). Removes what is inside the selection and fills the area to match its surroundings. This also needs an OpenRouter key.
+- **A text field**, "Describe what to add here…". Type what should appear in the selection and press Return or click **Generate**. This runs Generative Fill and needs a key for your picture service in **Glimmer › Settings › AI**: OpenRouter, unless you chose another under **Pictures** (see [AI with OpenRouter](11-ai-with-openrouter.md)).
+- **Remove** (eraser). Removes what is inside the selection and fills the area to match its surroundings. This also needs your picture service's key.
 - **Heal** (bandage). Fills the selection with image from around it, on your Mac and without a key. It suits small things; see [Heal Selection](06-painting-and-retouching.md#heal-selection).
 - **Invert**. Same as **Select › Inverse**.
 - **Feather**. Opens the Feather dialog.

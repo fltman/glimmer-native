@@ -5,6 +5,8 @@ import SwiftUI
 /// what's in it, or adjust the selection, without a trip to the menus.
 struct SelectionBar: View {
     @Bindable var session: EditorSession
+    /// Read so the bar follows the picture service chosen in Settings at once (its key follows through KeyChanges).
+    @AppStorage(AIController.imageProviderKey) private var imageChoice = "openrouter"
     let viewSize: CGSize
 
     /// Kept by the AI controller: it survives Deselect and comes back with the next selection, and
@@ -48,6 +50,10 @@ struct SelectionBar: View {
         }
     }
 
+    /// Generating and removing go to the picture service chosen in Settings, so they need its key, not OpenRouter's
+    /// (there is no route on this Mac for them; Heal is the free one beside them).
+    private var hasPictureKey: Bool { _ = imageChoice; return AIController.hasImageKey }
+
     private var bar: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles").foregroundStyle(.secondary)
@@ -56,7 +62,7 @@ struct SelectionBar: View {
                 .textFieldStyle(.plain)
                 .focused($promptFocused)
                 .onSubmit(generate)
-                .disabled(!session.ai.hasAPIKey)
+                .disabled(!hasPictureKey)
             if !prompt.trimmingCharacters(in: .whitespaces).isEmpty {
                 Button("Generate", action: generate).buttonStyle(.borderedProminent).controlSize(.small)
                     .needsUnknownPriceTick()
@@ -65,8 +71,9 @@ struct SelectionBar: View {
                 Button("Remove", systemImage: "eraser") {
                     session.ai.fill(mode: .remove, prompt: "", reference: nil)
                 }
-                .help(!session.ai.hasAPIKey ? "Add your OpenRouter key in Settings › AI" : AIController.unknownPriceAgreed ? "Remove what's inside the selection" : "The price is not known in advance. Tick that you know in Settings › AI.")
-                .disabled(!session.ai.hasAPIKey)
+                .help(!hasPictureKey ? Text("Add your \(AIController.imageProvider.name) key in Settings › AI")
+                      : AIController.unknownPriceAgreed ? Text("Remove what's inside the selection") : Text("The price is not known in advance. Tick that you know in Settings › AI."))
+                .disabled(!hasPictureKey)
                 .needsUnknownPriceTick()
                 #if GLIMMER_HEAL
                 Button("Heal", systemImage: "bandage") { session.perform(.healSelection) }
