@@ -3447,6 +3447,17 @@
         }
       }
     },
+    "Duplicate Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicera bild"
+          }
+        }
+      }
+    },
     "Duplicate Layer": {
       "localizations": {
         "sv": {

@@ -118,6 +118,7 @@ extension CommandID {
     public static let trimTransparentEdges: CommandID = "image.trimTransparent"
     public static let strokeSelection: CommandID = "edit.strokeSelection"
     public static let pasteInto: CommandID = "edit.pasteInto"
+    public static let duplicateDocument: CommandID = "image.duplicate"
     public static let clearPixels: CommandID = "edit.clear"
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
     public static let healSelection: CommandID = "edit.heal"
@@ -356,6 +357,7 @@ public struct CommandRegistry: Sendable {
                           keywords: ["load selection", "layer transparency", "select pixels", "outline of layer"]),
         CommandDescriptor(.flipLayerHorizontal, "Flip Layer Horizontal", category: .layer, keywords: ["mirror layer", "flip layer", "transform"]),
         CommandDescriptor(.flipLayerVertical, "Flip Layer Vertical", category: .layer, keywords: ["mirror layer", "flip layer", "upside down", "transform"]),
+        CommandDescriptor(.duplicateDocument, "Duplicate Image", category: .image, keywords: ["duplicate document", "copy document", "new window", "try a version"]),
         CommandDescriptor(.pasteInto, "Paste Into", category: .edit, shortcut: KeyShortcut("v", [.command, .option, .shift]),
                           keywords: ["paste into selection", "paste masked", "replace sky", "paste in frame"]),
         CommandDescriptor(.strokeSelection, "Stroke…", category: .edit, keywords: ["outline selection", "border", "frame", "stroke selection"]),

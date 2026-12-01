@@ -385,6 +385,22 @@ curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
 curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; N=$(dpy 'len(d["layers"])'); SW=$(selw)
 check "one undo takes the pasted layer away and gives the selection back ($N layers, selection $SW)" '[[ "$N" == 1 && "$SW" == 100 ]]'
 
+# Image › Duplicate Image: the whole document in a new window named "… copy", without the selection; the original
+# is left as it was. Its window opens asynchronously, so the copy is looked for for up to 5 s.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 320, "height": 200, "background": "white", "name": "Original"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"Paint"}},{"op":"select_rect","params":{"x":10,"y":10,"width":50,"height":50}},{"op":"fill","params":{"color":"#ff0000"}}'
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/debug/perform" -d "{\"document\":\"$FLIP\",\"command\":\"image.duplicate\"}")
+COPY=""
+for _ in {1..20}; do
+  COPY=$(curl -s --max-time 10 $H "$B/status" | python3 -I -c 'import sys,json;print(next((x["id"] for x in json.load(sys.stdin)["documents"] if x["name"]=="Original copy"), ""))' 2>/dev/null)
+  [[ -n "$COPY" ]] && break; sleep 0.25
+done
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$COPY"; CS=$(dpy "f'{d[\"width\"]}x{d[\"height\"]} {d[\"layerCount\"]} {d[\"hasSelection\"]}'")
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; OS=$(dpy "f'{d[\"width\"]}x{d[\"height\"]} {d[\"layerCount\"]} {d[\"hasSelection\"]}'")
+check "Duplicate Image opens “Original copy” with the same layers and no selection; the original keeps its own ($CODE; copy $CS; original $OS)" \
+  '[[ $CODE == 200 && -n "$COPY" && "$COPY" != "$FLIP" && "$CS" == "320x200 2 False" && "$OS" == "320x200 2 True" ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

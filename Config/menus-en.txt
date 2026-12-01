@@ -100,6 +100,7 @@ Image › Auto Color	⇧⌘B
 Image › Auto Straighten	
 Image › Image Size…	⌥⌘I
 Image › Canvas Size…	⌥⌘C
+Image › Duplicate Image	
 Image › Free Transform	⌘T
 Image › Apply Transform	
 Image › Cancel Transform	

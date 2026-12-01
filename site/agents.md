@@ -837,6 +837,7 @@ Run an editor menu command.
 | `select.layerPixels` | Select Layer Pixels |
 | `layer.flipHorizontal` | Flip Layer Horizontal |
 | `layer.flipVertical` | Flip Layer Vertical |
+| `image.duplicate` | Duplicate Image |
 | `image.trimTransparent` | Trim Transparent Edges |
 | `layer.viaCut` | New Layer via Cut |
 | `edit.transform.apply` | Apply Transform |

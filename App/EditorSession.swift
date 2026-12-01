@@ -959,6 +959,8 @@ final class EditorSession {
             isStrokeSheetPresented = true
         case .pasteInto:
             if !pasteInto() { AppSound.beep() }
+        case .duplicateDocument:
+            duplicateDocument()
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:
@@ -1152,6 +1154,27 @@ final class EditorSession {
         } catch {
             report(error)
             return false
+        }
+    }
+
+    /// Image › Duplicate Image (Photoshop's Duplicate): the whole document, layers, paths and guides, in a new untitled
+    /// window named "… copy". The selection, the history and a link to a sibling's file stay with the original.
+    func duplicateDocument() {
+        commitLiveEdit()
+        var copy = state
+        copy.selection = nil
+        let name = String(localized: "\(explicitName ?? documentName) copy")
+        let before = Set(AgentRegistry.shared.sessions.map(ObjectIdentifier.init))
+        DocumentOpener.shared.createDocument(copy)
+        // The window opens asynchronously: name it once its session is there.
+        Task { @MainActor in
+            for _ in 0..<100 {
+                if let made = AgentRegistry.shared.sessions.first(where: { !before.contains(ObjectIdentifier($0)) }) {
+                    made.setDocumentName(name)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
         }
     }
 

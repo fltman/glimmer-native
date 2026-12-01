@@ -51,6 +51,10 @@ For an image from Flimmer, Jämmer or Drömmer, a step that changes pixels write
 
 Every edit is an undo step. Choose **Edit › Undo** (⌘Z) and **Edit › Redo** (⇧⌘Z, or ⌘Y). The menu names the step, for example "Undo Brush Stroke". How many steps Glimmer keeps, and how much memory they may use, is set in **Settings › Performance**.
 
+### Duplicate Image
+
+**Image › Duplicate Image** opens a copy of the whole document in a new window, named after it with "copy", as Photoshop's Duplicate does: every layer, mask, path and guide. The copy has no selection and no history of its own yet, and it isn't saved until you save it. Use it to try a bold change next to the original.
+
 ### Finder previews
 
 Each saved document carries a small thumbnail and a larger preview. Finder uses them for the document's icon, and Quick Look shows the preview when you select the document and press Space.

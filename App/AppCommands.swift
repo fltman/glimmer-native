@@ -128,6 +128,8 @@ struct GlimmerCommands: Commands {
             Divider()
             items([.imageSize, .canvasSize])
             Divider()
+            items([.duplicateDocument])
+            Divider()
             items([.freeTransform, .applyTransform, .cancelTransform])
             items([.crop, .applyCrop, .cancelCrop, .suggestCrop, .trimTransparentEdges, .straightenDocument])
             Divider()
