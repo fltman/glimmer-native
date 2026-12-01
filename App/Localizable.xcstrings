@@ -1502,6 +1502,17 @@
         }
       }
     },
+    "Every pixel is transparent, so there is nothing to trim to.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla pixlar är genomskinliga, så det finns inget att trimma till."
+          }
+        }
+      }
+    },
     "Apply or cancel the transform first.": {
       "extractionState": "manual",
       "localizations": {
@@ -1509,6 +1520,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verkställ eller avbryt omformningen först."
+          }
+        }
+      }
+    },
+    "Apply or cancel the crop first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkställ eller avbryt beskärningen först."
           }
         }
       }
@@ -4366,6 +4388,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vänd lager vertikalt"
+          }
+        }
+      }
+    },
+    "The image has no transparent edges to trim.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilden har inga genomskinliga kanter att trimma."
+          }
+        }
+      }
+    },
+    "Trim Transparent Edges": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trimma genomskinliga kanter"
           }
         }
       }

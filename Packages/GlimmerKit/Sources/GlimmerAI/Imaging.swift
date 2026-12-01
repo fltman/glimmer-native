@@ -21,6 +21,24 @@ public struct RGBAImage: Sendable, Equatable {
         self.pixels = pixels
     }
 
+    /// The smallest rect holding every pixel that isn't transparent (alpha above half a step of 8 bits), as Image ›
+    /// Trim Transparent Edges cuts the canvas to; nil when every pixel is transparent.
+    public var opaqueBounds: PixelRect? {
+        var x0 = width, y0 = height, x1 = -1, y1 = -1
+        let threshold: Float = 0.5 / 255
+        for y in 0..<height {
+            let row = y * width * 4
+            for x in 0..<width where pixels[row + x * 4 + 3] > threshold {
+                if x < x0 { x0 = x }
+                if x > x1 { x1 = x }
+                if y < y0 { y0 = y }
+                y1 = y
+            }
+        }
+        guard x1 >= x0 else { return nil }
+        return PixelRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
+    }
+
     public init(width: Int, height: Int, fill: SIMD4<Float>) {
         self.width = width
         self.height = height

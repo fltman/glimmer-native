@@ -333,6 +333,22 @@ flipreq '{"op":"new_layer","params":{"name":"L"}},{"op":"select_rect","params":{
 fliplook; LEFT=$(redshare $OUT/flip.png 24 60 12 30); EDGE=$(redshare $OUT/flip.png 364 60 12 30)
 check "Image › Flip Horizontal mirrors the whole image (left $LEFT, right edge $EDGE)" '[[ $CODE == 200 && "$LEFT" == 0.0 && "$EDGE" == 1.0 ]]'
 
+# Image › Trim Transparent Edges: the canvas cut to what isn't transparent, in one undo step; nothing to trim changes
+# nothing. A transparent document with a red box at 50,40 of 120 × 90.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "transparent", "name": "Trim"}')
+FLIP=$(py 'd["document"]["id"]')
+size() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; dpy "f'{d[\"width\"]}x{d[\"height\"]}'"; }
+flipreq '{"op":"new_layer","params":{"name":"Box"}},{"op":"select_rect","params":{"x":50,"y":40,"width":120,"height":90}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+flipreq '{"op":"run_command","params":{"id":"image.trimTransparent"}}'
+TRIMMED=$(size); fliplook; ALL=$(redshare $OUT/flip.png)
+check "Trim Transparent Edges cuts the canvas to the box ($CODE, $TRIMMED, red $ALL)" '[[ $CODE == 200 && "$TRIMMED" == 120x90 && "$ALL" == 1.0 ]]'
+flipreq '{"op":"run_command","params":{"id":"image.trimTransparent"}}'
+AGAIN=$(size)
+check "trimming again changes nothing ($AGAIN)" '[[ "$AGAIN" == 120x90 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
+BACK=$(size)
+check "one undo gives the canvas back ($BACK)" '[[ "$BACK" == 400x300 ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

@@ -693,6 +693,9 @@ final class EditorSession {
         case .convertToSmartObject:
             guard let layer else { return no(noLayer) }
             return (layer.isRaster && !layer.tiles.isEmpty) || layer.isText ? ok : no(String(localized: "Only a pixel layer with content or a text layer can become a smart object."))
+        case .trimTransparentEdges:
+            if transformSession != nil { return no(String(localized: "Apply or cancel the transform first.")) }
+            return cropSession != nil ? no(String(localized: "Apply or cancel the crop first.")) : ok
         case .flipLayerHorizontal, .flipLayerVertical:
             guard let layer else { return no(noLayer) }
             if transformSession != nil { return no(String(localized: "Apply or cancel the transform first.")) }
@@ -943,6 +946,8 @@ final class EditorSession {
             if let id = state.activeLayerID { loadLayerPixels(id) }
         case .flipLayerHorizontal, .flipLayerVertical:
             flipLayer(horizontal: id == .flipLayerHorizontal)
+        case .trimTransparentEdges:
+            trimTransparentEdges()
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:

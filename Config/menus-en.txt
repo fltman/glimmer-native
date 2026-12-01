@@ -105,6 +105,7 @@ Image › Crop
 Image › Apply Crop	
 Image › Cancel Crop	
 Image › Suggest Crop	
+Image › Trim Transparent Edges	
 Image › Straighten Document	
 Image › Rotate 90° Clockwise	
 Image › Rotate 90° Counterclockwise	

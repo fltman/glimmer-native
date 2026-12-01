@@ -1,4 +1,5 @@
 import AppKit
+import GlimmerAI
 import GlimmerCore
 import GlimmerRender
 import GlimmerTools
@@ -190,6 +191,26 @@ extension EditorSession {
         guard w >= 1, h >= 1 else { return }
         do {
             try cropCanvas(to: PixelRect(x: x, y: y, width: w, height: h), deletePixels: cropDeletesPixels)
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Image › Trim Transparent Edges (Photoshop's Trim, based on transparent pixels): the canvas cut down to what isn't
+    /// transparent in the image as it shows. What lies outside is kept, as Crop keeps it without Delete Cropped Pixels.
+    /// One undo step. With nothing to trim it says so and changes nothing.
+    func trimTransparentEdges() {
+        commitLiveEdit()
+        guard let metal else { return }
+        do {
+            let image = RGBAImage(try ImageExporter.flattenedSRGB(state, context: metal))
+            guard let box = image.opaqueBounds else {
+                showToast(String(localized: "Every pixel is transparent, so there is nothing to trim to.")); return
+            }
+            guard box != state.bounds else {
+                showToast(String(localized: "The image has no transparent edges to trim.")); return
+            }
+            try cropCanvas(to: box, deletePixels: false, actionName: "Trim Transparent Edges")
         } catch {
             report(error)
         }

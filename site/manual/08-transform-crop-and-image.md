@@ -108,6 +108,10 @@ A straightened crop (any angle other than 0°) rotates every layer into the new 
 
 If the whole image already frames the subject well, Glimmer tells you and leaves the box as it is. You can adjust the suggested box before you click **Crop**. Inside the Crop tool, the **Suggest** button does the same thing at the aspect ratio you have chosen.
 
+## Trim Transparent Edges
+
+**Image › Trim Transparent Edges** cuts the canvas down to what isn't transparent in the image, as Photoshop's Trim does when it is based on transparent pixels: a cut-out on a transparent canvas ends up with no empty border. What lies outside the new canvas is kept, as with the Crop tool when **Delete cropped pixels** is off. It is one undo step. When there is nothing to trim (an opaque background, or nothing at all), Glimmer says so and changes nothing.
+
 ## Auto Straighten
 
 **Image › Auto Straighten** looks for a tilted horizon. When it finds one, it opens the Crop tool with the box already rotated to level it, so you can check the result before you click **Crop**. If there is no tilted horizon, Glimmer tells you. The **Level** button in the Crop tool does the same thing.

@@ -127,7 +127,7 @@ struct GlimmerCommands: Commands {
             items([.imageSize, .canvasSize])
             Divider()
             items([.freeTransform, .applyTransform, .cancelTransform])
-            items([.crop, .applyCrop, .cancelCrop, .suggestCrop, .straightenDocument])
+            items([.crop, .applyCrop, .cancelCrop, .suggestCrop, .trimTransparentEdges, .straightenDocument])
             Divider()
             items([.rotateRight, .rotateLeft, .rotate180, .flipHorizontal, .flipVertical])
             Divider()
