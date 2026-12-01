@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import GlimmerCore
 
-/// Glimmer's menus leave macOS's own keys alone, but for four named exceptions, and never take a key only a view takes.
+/// Glimmer's menus leave macOS's own keys alone, but for five named exceptions, and never take a key only a view takes.
 @Suite struct ReservedKeysTests {
-    @Test func noCommandTakesAReservedKeyButTheNamedFour() {
+    @Test func noCommandTakesAReservedKeyButTheNamedFive() {
         let kept = Dictionary(uniqueKeysWithValues: ReservedKeys.keptByGlimmer.map { ($0.key, $0.command) })
         for command in CommandRegistry.standard.descriptors {
             guard let key = command.shortcut, let meaning = ReservedKeys.macOS[key] else { continue }
@@ -12,14 +12,15 @@ import Testing
         }
     }
 
-    /// The exceptions are exactly these four, each with its reason: a new one fails here until it is named.
-    @Test func theExceptionsAreExactlyTheNamedFour() {
-        let named: [(String, CommandID)] = [("j", .layerViaCopy), ("g", .groupLayers), ("G", .ungroupLayers), ("e", .mergeDown)]
+    /// The exceptions are exactly these five, each with its reason: a new one fails here until it is named. ⌥⇧⌘V, the
+    /// fifth, is the coordinator's (2026-12-01), for Photoshop's Paste Into.
+    @Test func theExceptionsAreExactlyTheNamedFive() {
+        let named: [(String, CommandID)] = [("j", .layerViaCopy), ("g", .groupLayers), ("G", .ungroupLayers), ("e", .mergeDown), ("V", .pasteInto)]
         let kept = ReservedKeys.keptByGlimmer.map { ($0.key.modifiers.contains(.shift) ? Character($0.key.key.uppercased()) : $0.key.key, $0.command) }
         #expect(kept.map { "\($0.0) \($0.1.rawValue)" } == named.map { "\($0.0) \($0.1.rawValue)" })
         for entry in ReservedKeys.keptByGlimmer {
             #expect(ReservedKeys.macOS[entry.key] != nil, "\(entry.command.rawValue) is kept though its key isn't reserved")
-            #expect(entry.reason.hasPrefix("Photoshop, Affinity Photo and Pixelmator use it for "), "\(entry.reason)")
+            #expect(entry.reason.hasPrefix("Photoshop, Affinity Photo and Pixelmator use it for ") || entry.reason == "Photoshop's Paste Into", "\(entry.reason)")
             #expect(CommandRegistry.standard.descriptor(for: entry.command)?.shortcut == entry.key)
         }
     }
@@ -33,6 +34,16 @@ import Testing
         #expect(ReservedKeys.textAction(for: .groupLayers)! == ("performFindPanelAction:", 2))
         #expect(ReservedKeys.textAction(for: .ungroupLayers)! == ("performFindPanelAction:", 3))
         #expect(ReservedKeys.textAction(for: .layerViaCopy)! == ("centerSelectionInVisibleArea:", 0))
+    }
+
+    /// ⌥⇧⌘V: on the canvas it is Paste Into (the menu item's key); while text is typed it is the text's Paste and Match
+    /// Style, which the item sends on instead of pasting into the selection (AppCommands, the kept keys' routing).
+    @Test func optionShiftCommandVIsPasteIntoOnTheCanvasAndPasteAndMatchStyleInText() {
+        let key = KeyShortcut("v", [.command, .option, .shift])
+        #expect(CommandRegistry.standard.descriptor(for: .pasteInto)?.shortcut == key)
+        #expect(CommandRegistry.standard.descriptors.filter { $0.shortcut == key }.map(\.id) == [.pasteInto], "one command has the key")
+        #expect(ReservedKeys.macOS[key] == "Paste and Match Style")
+        #expect(ReservedKeys.textAction(for: .pasteInto)! == ("pasteAsPlainText:", 0))
     }
 
     @Test func noMenuKeyIsOneOnlyAViewTakes() {

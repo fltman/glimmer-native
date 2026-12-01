@@ -145,6 +145,10 @@ Choose **Edit › Paste** (⌘V).
 - If you copied pixels in Glimmer (⌘C or ⌘X), they are pasted back in place as a new layer called "Pasted Layer".
 - Otherwise Glimmer pastes an image from the clipboard. This can be an image file you copied in Finder or image data copied from another app (PNG, TIFF or JPEG).
 
+### Paste Into
+
+**Edit › Paste Into** (⌥⇧⌘V) pastes into the selection, as in Photoshop: what you copied lands on a new layer, centred on the selection, with the selection as its mask, so it shows only there. Select the sky and paste a new one into it, or paste a photo into a frame. The selection goes away, and the paste is one undo step. You can move the pasted layer afterwards and the mask stays put. It takes pixels you copied in Glimmer or image data from another app (PNG or TIFF). While you type text, ⌥⇧⌘V is the text's own Paste and Match Style instead.
+
 ### Drag and drop
 
 Drag image files from Finder, or an image from another app, onto the canvas. The canvas is outlined while it would take the image, and the image is placed where you drop it, as a new layer. Several images dropped at once are one undo step. You can also drop image files on the panels or anywhere else in the window: the window is outlined, and the image is placed in the middle of the canvas.

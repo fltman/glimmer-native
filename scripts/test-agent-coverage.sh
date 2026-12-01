@@ -370,6 +370,21 @@ check "a width past 250 is refused before anything runs ($CODE $(reason))" '[[ $
 flipreq '{"op":"deselect"},{"op":"stroke_selection","params":{"width":4}}'
 check "with no selection it is refused ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *no_selection* ]]'
 
+# Edit › Paste Into: what was copied lands on a new layer masked by the selection, centred on it; the selection goes; one
+# undo. Glimmer's own clipboard is set by a debug route (a red 50 × 40 box), so the person's pasteboard isn't touched.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "PasteInto"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"select_rect","params":{"x":200,"y":100,"width":100,"height":80}}'
+curl -s --max-time 30 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/clipboard" -d "{\"document\":\"$FLIP\",\"width\":50,\"height\":40,\"color\":\"#ff0000\"}"
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/debug/perform" -d "{\"document\":\"$FLIP\",\"command\":\"edit.pasteInto\"}")
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; N=$(dpy 'len(d["layers"])'); M=$(dpy 'd["layers"][0]["hasMask"]'); SW=$(selw)
+fliplook; CENTRE=$(redshare $OUT/flip.png 230 125 40 30); BOX=$(redshare $OUT/flip.png 200 100 100 80); AWAY=$(redshare $OUT/flip.png 20 20 100 80)
+check "Paste Into: a new masked layer, centred in the selection, the selection gone ($CODE; $N layers, hasMask $M, selection $SW; red centre $CENTRE, box $BOX, away $AWAY)" \
+  '[[ $CODE == 200 && "$N" == 2 && "$M" == True && "$SW" == none && "$CENTRE" == 1.0 && "$BOX" == 0.25 && "$AWAY" == 0.0 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; N=$(dpy 'len(d["layers"])'); SW=$(selw)
+check "one undo takes the pasted layer away and gives the selection back ($N layers, selection $SW)" '[[ "$N" == 1 && "$SW" == 100 ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

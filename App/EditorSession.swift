@@ -751,6 +751,11 @@ final class EditorSession {
             return cropSession != nil ? ok : no(String(localized: "The Crop tool isn't on (Image › Crop)."))
         case .swapColors, .defaultColors, .brushSmaller, .brushLarger:
             return ok
+        case .pasteInto:
+            guard s.selection != nil else { return no(needsSelection) }
+            if let clip = clipboard, clip.changeCount == NSPasteboard.general.changeCount { return ok }
+            let picture = (NSPasteboard.general.types ?? []).contains(where: { [.png, .tiff].contains($0) })
+            return picture ? ok : no(String(localized: "There is no picture to paste."))
         case .paste:
             // Whether the pasteboard holds a picture (its types only; nothing is read).
             let types = NSPasteboard.general.types ?? []
@@ -952,6 +957,8 @@ final class EditorSession {
             trimTransparentEdges()
         case .strokeSelection:
             isStrokeSheetPresented = true
+        case .pasteInto:
+            if !pasteInto() { AppSound.beep() }
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:

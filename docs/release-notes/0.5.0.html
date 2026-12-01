@@ -8,6 +8,7 @@
 <li><b>A new fill layer does the same:</b> select an area, choose Layer › New Fill Layer › Solid Color, and only that area is tinted. Gradient and Pattern work the same way.</li>
 <li><b>Select a layer's pixels:</b> ⌘-click a layer's thumbnail, or choose Select › Select Layer Pixels, and what is opaque in it becomes the selection, as in Photoshop. ⇧⌘-click adds, ⌥⌘-click subtracts. Agents have <code>select_layer_pixels</code>.</li>
 <li><b>Flip a single layer:</b> Layer › Flip Layer Horizontal and Flip Layer Vertical mirror the active layer about its own middle, as Photoshop's Edit › Transform › Flip does. Text stays editable, and the mask flips along.</li>
+<li><b>Edit › Paste Into</b> (⌥⇧⌘V) pastes onto a new layer masked by the selection and centred on it, as in Photoshop: select the sky, paste a new one into it. While you type text the key is Paste and Match Style, as macOS has it.</li>
 <li><b>Edit › Stroke…</b> paints a line along the selection's edge, inside, across or outside it, in the width and color you choose, as in Photoshop. Agents have <code>stroke_selection</code>.</li>
 <li><b>Image › Trim Transparent Edges</b> cuts the canvas to what isn't transparent, as Photoshop's Trim does, in one undo step.</li>
 <li><b>New Layer via Cut</b> (⇧⌘J) moves the selected pixels onto a new layer and leaves a hole where they were, in one undo step. As in Photoshop, it needs a selection.</li>

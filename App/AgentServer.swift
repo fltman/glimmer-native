@@ -339,6 +339,20 @@ enum AgentRouter {
                 throw APIError.unprocessable("unknown_fixture", "No fixture named “\(name)”.")
             }
             return .json(["fixture": name])
+        case ["api", "v1", "debug", "clipboard"]:
+            // Glimmer's own clipboard set to a box of colour, as Copy would leave it, without writing the person's pasteboard
+            // (debug builds only): {"document", "width", "height", "color"}. For Paste Into's check in test-agent-coverage.sh.
+            try only("POST")
+            let body = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any]) ?? [:]
+            guard let session = AgentRegistry.shared.session(body["document"] as? String ?? ""), let metal = session.metal,
+                  let w = body["width"] as? Int, let h = body["height"] as? Int, w > 0, h > 0,
+                  let color = parseHexColor(body["color"] as? String) else {
+                throw APIError.badRequest("Send {\"document\", \"width\", \"height\", \"color\": \"#RRGGBB\"}.")
+            }
+            let box = PixelRect(x: 0, y: 0, width: w, height: h)
+            let grid = try PixelOps(context: metal).fill(TileGrid(), color: color.linear, selection: .covering(box), canvas: box)
+            session.clipboard = (grid, NSPasteboard.general.changeCount)
+            return .json(["clipboard": ["width": w, "height": h]])
         case ["api", "v1", "debug", "perform"]:
             // A menu command run as its menu item runs it (debug builds only): {"document": id, "command": id}, outside
             // any request's undo step, so a test sees the window's own path and its own undo step, also for the

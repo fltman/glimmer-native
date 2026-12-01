@@ -7356,6 +7356,17 @@
         }
       }
     },
+    "Paste Into": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klistra in i"
+          }
+        }
+      }
+    },
     "Paste this into Claude or another AI agent. It fetches the guide from Glimmer on this Mac and can then open, edit and export images in your open windows.": {
       "extractionState": "manual",
       "localizations": {

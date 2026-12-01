@@ -12,6 +12,7 @@ public enum ReservedKeys {
         KeyShortcut("e"): "Use Selection for Find",
         KeyShortcut("j"): "Jump to Selection",
         KeyShortcut("d", [.command, .option]): "Show or Hide the Dock",
+        KeyShortcut("v", [.command, .option, .shift]): "Paste and Match Style",
     ]
 
     /// The reserved keys Glimmer's menus keep, each for the command the field's programs use it for. Nothing else may
@@ -21,6 +22,7 @@ public enum ReservedKeys {
         (KeyShortcut("g"), .groupLayers, "Photoshop, Affinity Photo and Pixelmator use it for Group Layers"),
         (KeyShortcut("g", [.command, .shift]), .ungroupLayers, "Photoshop, Affinity Photo and Pixelmator use it for Ungroup"),
         (KeyShortcut("e"), .mergeDown, "Photoshop, Affinity Photo and Pixelmator use it for Merge Down"),
+        (KeyShortcut("v", [.command, .option, .shift]), .pasteInto, "Photoshop's Paste Into"),
     ]
 
     /// What a kept key does in text, as macOS intends: the action sent to the text being typed in, and the tag its
@@ -31,6 +33,7 @@ public enum ReservedKeys {
         case .ungroupLayers: ("performFindPanelAction:", 3)
         case .mergeDown: ("performFindPanelAction:", 7)
         case .layerViaCopy: ("centerSelectionInVisibleArea:", 0)
+        case .pasteInto: ("pasteAsPlainText:", 0)   // Paste and Match Style
         default: nil
         }
     }

@@ -28,6 +28,7 @@ Edit › Copy	⌘C
 Edit › Paste	⌘V
 Edit › Delete	
 Edit › Select All	⌘A
+Edit › Paste Into	⌥⇧⌘V
 Edit › Fill with Foreground Color	
 Edit › Fill with Background Color	
 Edit › Fill with Pattern	

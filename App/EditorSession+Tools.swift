@@ -466,6 +466,34 @@ extension EditorSession {
         }
     }
 
+    /// Edit › Paste Into (⌥⇧⌘V, Photoshop's): what was copied lands on a new layer masked by the selection and centred on
+    /// it; the selection goes. One undo step. Glimmer's own clipboard when it is current, otherwise a picture on the
+    /// pasteboard (PNG or TIFF).
+    func pasteInto() -> Bool {
+        commitLiveEdit()
+        guard let metal, let selection = state.selection, let target = selection.bounds(in: state.bounds) else { return false }
+        do {
+            let grid: TileGrid
+            if let clip = clipboard, clip.changeCount == NSPasteboard.general.changeCount {
+                grid = clip.grid
+            } else if let data = NSPasteboard.general.data(forType: .png) ?? NSPasteboard.general.data(forType: .tiff) {
+                grid = try ImageImporter.tiles(from: try ImageImporter.image(from: data), origin: .zero)
+            } else {
+                return false
+            }
+            guard let content = grid.contentBounds(cache: TileBoundsCache()) else { return false }
+            let offset = SIMD2(target.x + target.width / 2 - (content.x + content.width / 2),
+                               target.y + target.height / 2 - (content.y + content.height / 2))
+            let moved = offset == .zero ? grid : try TileOperations.translate(grid, by: offset, context: metal)
+            let layer = Layer(name: layerName("Pasted Layer"), content: .raster(moved))
+            edit("Paste Into") { $0.insertLayerMaskedBySelection(layer, keepSelection: false) }
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
     /// Pastes Glimmer's own clipboard in place when it's current, otherwise an image from the pasteboard.
     /// The canvas menu's Paste Here (COMFORT.md 33): what is on the pasteboard, centred where the menu was opened.
     func paste(centredAt point: SIMD2<Double>) -> Bool {

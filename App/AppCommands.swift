@@ -98,6 +98,8 @@ struct GlimmerCommands: Commands {
         }
         CommandGroup(after: .pasteboard) {
             Divider()
+            items([.pasteInto])
+            Divider()
             items([.fillForeground, .fillBackground, .fillPattern, .strokeSelection])
             #if GLIMMER_HEAL
             items([.healSelection])
@@ -189,7 +191,7 @@ struct GlimmerCommands: Commands {
     private func items(_ commands: [CommandDescriptor]) -> some View {
         ForEach(commands.filter { !$0.isSystemProvided }) { command in
             Button(LocalizedStringKey(session?.menuBarTitle(for: command.id) ?? Self.restingTitle(command))) {
-                // ⌘G, ⇧⌘G, ⌘E and ⌘J are macOS's own in text (ReservedKeys): while text is typed they go to it, also
+                // ⌘G, ⇧⌘G, ⌘E, ⌘J and ⌥⇧⌘V are macOS's own in text (ReservedKeys): while text is typed they go to it, also
                 // when the item hasn't caught up with the typing yet and the key still reaches it.
                 if Self.textIsEditing, let action = ReservedKeys.textAction(for: command.id) {
                     Self.sendToText(action)

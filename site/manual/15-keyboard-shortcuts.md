@@ -83,6 +83,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⌘X | Cut |
 | ⌘C | Copy |
 | ⌘V | Paste |
+| ⌥⇧⌘V | Paste Into (while you type text: Paste and Match Style) |
 
 ## Image
 

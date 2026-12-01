@@ -61,6 +61,7 @@ import Testing
         "edit.copy": "writes the person's clipboard; GET /documents/{id}/image returns the picture instead",
         "edit.cut": "writes the person's clipboard; GET /documents/{id}/image returns the picture, clear_selection erases",
         "edit.paste": "reads the person's clipboard; POST /documents/{id}/layers (add_image) takes the image instead",
+        "edit.pasteInto": "reads the person's clipboard; add_image, then run_command layer.mask.revealAll with the selection (Reveal Selection), does it instead",
         "brush.smaller": "a gesture that means something only with a pointer (the brush)",
         "brush.larger": "a gesture that means something only with a pointer (the brush)",
         "filter.liquify": "a gesture that means something only with a pointer",
