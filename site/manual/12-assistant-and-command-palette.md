@@ -53,7 +53,7 @@ Glimmer also counts how often you run each item from the palette or the omnibar.
 
 ### Asking the assistant from the palette
 
-The palette always offers a row **Ask the assistant: "…"** with your text. It is at the bottom of the list, or at the top when your text reads like a request: four or more words, or two or more words without a convincing command match. Choosing it opens the AI panel and sends the text to the assistant.
+The palette always offers a row **Ask the Assistant: "…"** with your text. It is at the bottom of the list, or at the top when your text reads like a request: four or more words, or two or more words without a convincing command match. Choosing it opens the AI panel and sends the text to the assistant.
 
 ## The assistant
 

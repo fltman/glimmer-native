@@ -184,7 +184,7 @@ struct PaletteRowView: View {
             }
             return Text(verbatim: parts.joined(separator: ", "))
         case .ask(let q):
-            return Text("Ask the assistant: “\(q)”")
+            return Text("Ask the Assistant: “\(q)”")
         }
     }
 
@@ -217,7 +217,7 @@ struct PaletteRowView: View {
                     .foregroundStyle(Theme.accent)
                     .frame(width: 128, alignment: .leading)   // wide enough for "FILTER › OSKÄRPA"
                 Image(systemName: "sparkles").frame(width: 16).foregroundStyle(Theme.accent)
-                Text("Ask the assistant: “\(q)”").lineLimit(1)
+                Text("Ask the Assistant: “\(q)”").lineLimit(1)
                 Spacer()
             }
         }
@@ -246,6 +246,8 @@ struct CommandPalette: View {
             HStack(spacing: 10) {
                 Text("⌘K").font(.callout.monospaced()).foregroundStyle(Theme.muted)
                 TextField("Search commands, or ask for an edit…", text: $query)
+                    // A name of its own: the placeholder goes as soon as something is typed (axaudit: WEAK, 2026-11-30).
+                    .accessibilityLabel("Search commands, or ask for an edit")
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($focused)

@@ -117,7 +117,9 @@ extension AIController {
             s.aiSection = EditorSession.AISection(rawValue: String(name.dropFirst("paidPanel:".count))) ?? .harmonize
         case "paidQuestion":
             // The question every paid picture job asks (PaidQuestion.swift); Run here starts nothing.
-            paidQuestion = PaidQuestion(what: String(localized: "Generate “a red balloon”")) {}
+            // Its title is made as the real job makes it (AIController's generate), so it is translated too.
+            let prompt = "a red balloon"
+            paidQuestion = PaidQuestion(what: String(localized: "Generate “\(prompt)”")) {}
         case "paidPlanQuestion":
             paidQuestion = PaidQuestion(what: "Make the sky pink and add a red bird", steps: ["Edit with Prompt", "Generate"]) {}
         case "cantSee":

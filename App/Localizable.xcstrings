@@ -716,6 +716,17 @@
         }
       }
     },
+    "Search commands, or ask for an edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sök kommandon eller be om en ändring"
+          }
+        }
+      }
+    },
     "Select Layer": {
       "extractionState": "manual",
       "localizations": {
@@ -1454,7 +1465,7 @@
         }
       }
     },
-    "Ask the assistant: “%@”": {
+    "Ask the Assistant: “%@”": {
       "localizations": {
         "sv": {
           "stringUnit": {

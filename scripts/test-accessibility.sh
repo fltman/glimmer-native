@@ -112,6 +112,28 @@ alert error "Couldn't save photo.png: The file “photo.png” couldn’t be ope
 fixture imageSize && read_state "sheet: Image Size" "Image Size" 1.5 || bad "fixture imageSize"; front; press 53; fixture clear; sleep 0.5
 fixture canvasSize && read_state "sheet: Canvas Size" "Canvas Size" 1.5 || bad "fixture canvasSize"; front; press 53; fixture clear; sleep 0.5
 
+# More of the window (2026-11-30, the coordinator: all main panels, the omnibar, the Layers panel's properties, the
+# sheets): the Photoshop and price sheets, Export, Export for Web, Batch Process, the omnibar with its rows, the
+# Properties of a Curves and an Exposure layer, the brush's options.
+fixture psdExport && read_state "sheet: Export as Photoshop File" "Export as Photoshop File" 1.5 || bad "fixture psdExport"; front; press 53; fixture clear; sleep 0.5
+fixture paidQuestion && read_state "the price question of a paid picture job" "Generate “a red balloon”" 1 || bad "fixture paidQuestion"; front; press 53; fixture clear; sleep 0.5
+sheet_from_menu() {   # sheet_from_menu <name> <text that must be read> <menu> <item>
+  front; "$MENU" --pid $GLIMMER_PID "$(M "$3")" "$(M "$4")" >/dev/null 2>&1 && read_state "$1" "$2" 1.5 || bad "$1: $3 › $4 didn't open"
+  front; press 53; sleep 0.6
+}
+sheet_from_menu "sheet: Export" "Format" "File" "Export…"
+sheet_from_menu "sheet: Export for Web" "Limit file size" "File" "Export for Web…"
+sheet_from_menu "sheet: Batch Process" "Images" "File" "Batch Process…"
+front; press 40 --cmd; sleep 1; typetext "add layer mask"   # the palette opens before the typing (a second is enough here)
+# The document has a selection (above): the usual mask command then reads as Reveal Selection (a6512f5).
+read_state "the omnibar with its rows (⌘K, “add layer mask”, with a selection)" "Add Layer Mask (Reveal Selection)" 1.5
+front; press 53; sleep 0.3; press 53; sleep 0.4
+fixture panel:layers
+steps '{"op":"add_adjustment","params":{"type":"curves"}}' && read_state "the Properties of a Curves layer" "RGB curve" 1.2 || bad "the Curves layer's properties"
+steps '{"op":"add_adjustment","params":{"type":"exposure"}}' && read_state "the Properties of an Exposure layer" "Exposure" 1.2 || bad "the Exposure layer's properties"
+front; press 11; read_state "the brush's options bar" "Hardness" 0.8 || bad "the brush's options"
+front; press 9; sleep 0.3   # V: back to Move
+
 # Agent Access, with its selectable "text for your agent".
 fixture splash && read_state "Agent Access (the splash)" "Text for your agent" 1.5 || bad "fixture splash"
 front; press 53
