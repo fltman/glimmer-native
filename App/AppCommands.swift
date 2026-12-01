@@ -161,6 +161,7 @@ struct GlimmerCommands: Commands {
             Divider()
             items([.groupLayers, .ungroupLayers])
             Menu("Arrange") { items([.bringLayerToFront, .bringLayerForward, .sendLayerBackward, .sendLayerToBack]) }
+            Menu("Align") { items(LayerAlignment.allCases.map { .align($0) }) }
             items([.flipLayerHorizontal, .flipLayerVertical])
             Divider()
             toggle(.toggleClipping)

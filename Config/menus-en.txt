@@ -199,6 +199,13 @@ Layer › Arrange › Bring to Front	⇧⌘Ä
 Layer › Arrange › Bring Forward	⌘Ä
 Layer › Arrange › Send Backward	⌘Ö
 Layer › Arrange › Send to Back	⇧⌘Ö
+Layer › Align	
+Layer › Align › Align Left Edges	
+Layer › Align › Align Horizontal Centers	
+Layer › Align › Align Right Edges	
+Layer › Align › Align Top Edges	
+Layer › Align › Align Vertical Centers	
+Layer › Align › Align Bottom Edges	
 Layer › Flip Layer Horizontal	
 Layer › Flip Layer Vertical	
 Layer › Create Clipping Mask	⌥⌘G

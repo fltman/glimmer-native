@@ -204,6 +204,13 @@ extension CommandID {
     }
 
     public static func newAdjustment(_ kind: AdjustmentKind) -> CommandID { CommandID(rawValue: "layer.adjustment.\(kind.rawValue)") }
+    /// Layer › Align: the active layer to the selection, or the canvas.
+    public static func align(_ a: LayerAlignment) -> CommandID { CommandID(rawValue: "layer.align.\(a.rawValue)") }
+    /// The alignment for an `align(_:)` id.
+    public var alignment: LayerAlignment? {
+        guard rawValue.hasPrefix("layer.align.") else { return nil }
+        return LayerAlignment(rawValue: String(rawValue.dropFirst("layer.align.".count)))
+    }
     public static let newSolidFill: CommandID = "layer.fill.solid"
     public static let newGradientFill: CommandID = "layer.fill.gradient"
     public static let newPatternFill: CommandID = "layer.fill.pattern"
@@ -427,7 +434,9 @@ public struct CommandRegistry: Sendable {
                           keywords: ["again", "filter"]),
         CommandDescriptor(.liquify, "Liquify…", category: .filter, shortcut: KeyShortcut("x", [.command, .shift]),
                           keywords: ["warp", "push", "bloat", "pucker", "twirl", "reshape"]),
-    ] + optionalCommands + AdjustmentKind.allCases.map {
+    ] + optionalCommands + LayerAlignment.allCases.map {
+        CommandDescriptor(.align($0), $0.title, category: .layer, keywords: ["align", "line up", "center", "distribute"])
+    } + AdjustmentKind.allCases.map {
         CommandDescriptor(.newAdjustment($0), $0.title, category: .image, keywords: ["adjustment", "layer"])
     } + FilterKind.allCases.map {
         CommandDescriptor(.filter($0), $0.fields.isEmpty ? $0.title : "\($0.title)…", category: .filter,

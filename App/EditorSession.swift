@@ -670,6 +670,10 @@ final class EditorSession {
             return pixelLayerWithContent()
         }
         if id == .liquify { return pixelLayerWithContent() }
+        if id.alignment != nil {
+            guard let layer else { return no(noLayer) }
+            return Self.alignBounds(layer) != nil ? ok : no(String(localized: "This layer has no content to align."))
+        }
         switch id {
         case .repeatFilter:
             guard lastFilter != nil else { return no(String(localized: "No filter has been applied yet.")) }
@@ -809,6 +813,10 @@ final class EditorSession {
         let available = availability(id)
         guard available.enabled else {
             if let reason = available.reason, !ai.runningAPISteps { showToast(reason) }
+            return
+        }
+        if let alignment = id.alignment {
+            if let layer = state.activeLayerID { alignLayer(layer, alignment) }
             return
         }
         if let kind = id.adjustmentKind {
@@ -1384,6 +1392,30 @@ final class EditorSession {
         } catch {
             report(error)
         }
+    }
+
+    /// Layer › Align: the layer's content lined up with the selection's bounds, or the canvas when there is no selection,
+    /// as Photoshop's Align to Selection. A move (Lock Transparent Pixels lets it through), one undo step. Answers the
+    /// move, nil when the layer has no content to align.
+    @discardableResult
+    func alignLayer(_ id: UUID, _ alignment: LayerAlignment) -> SIMD2<Int>? {
+        commitLiveEdit()
+        guard let layer = state.layer(id: id), let content = Self.alignBounds(layer) else { return nil }
+        let target = state.selection?.bounds(in: state.bounds) ?? state.bounds
+        let offset = alignment.offset(content: content, to: target)
+        commitTranslation(of: id, by: offset, actionName: "Align Layer")
+        return offset
+    }
+
+    /// What Align lines up: what shows of the layer (its mask applied), and for a group what shows of everything in it.
+    static func alignBounds(_ layer: Layer) -> PixelRect? {
+        if case .group(let g) = layer.content {
+            let boxes = g.children.compactMap(alignBounds)
+            guard var all = boxes.first else { return nil }
+            for box in boxes.dropFirst() { all = all.union(box) }
+            return all
+        }
+        return AgentRouter.visibleBounds(layer)
     }
 
     /// A new document nobody has drawn in or changed.

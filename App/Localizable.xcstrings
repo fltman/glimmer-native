@@ -1476,6 +1476,94 @@
         }
       }
     },
+    "Align Bottom Edges": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera nederkanter"
+          }
+        }
+      }
+    },
+    "Align Horizontal Centers": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera vågräta mittpunkter"
+          }
+        }
+      }
+    },
+    "Align Layer": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera lager"
+          }
+        }
+      }
+    },
+    "Align Left Edges": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera vänsterkanter"
+          }
+        }
+      }
+    },
+    "Align Right Edges": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera högerkanter"
+          }
+        }
+      }
+    },
+    "Align Top Edges": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera överkanter"
+          }
+        }
+      }
+    },
+    "Align Vertical Centers": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera lodräta mittpunkter"
+          }
+        }
+      }
+    },
+    "This layer has no content to align.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lagret har inget innehåll att justera."
+          }
+        }
+      }
+    },
     "Apply": {
       "localizations": {
         "sv": {

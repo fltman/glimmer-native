@@ -76,6 +76,17 @@ extension AIController {
         stepInfo = ["layer": layer.id.uuidString, "lockTransparency": locked]
     }
 
+    func performAlignLayer(_ step: AgentStep) throws {
+        let layer = try targetLayer(step)
+        guard let alignment = LayerAlignment(rawValue: step.string("align") ?? "") else {
+            throw StepError("align must be one of \(LayerAlignment.allCases.map(\.rawValue).joined(separator: ", ")).", reason: "out_of_range")
+        }
+        guard let offset = session.alignLayer(layer.id, alignment) else { throw StepError("\(layer.name) has no content to align.", reason: "empty_layer") }
+        var info: [String: Any] = ["layer": layer.id.uuidString, "moved": [offset.x, offset.y]]
+        if let after = session.state.layer(id: layer.id) { info.merge(AgentRouter.boundsInfo(after, canvas: session.state.bounds)) { _, new in new } }
+        stepInfo = info
+    }
+
     func performUpdateAdjustment(_ step: AgentStep) throws {
         let layer = try targetLayer(step)
         guard case .adjustment(var adjustment) = layer.content else {

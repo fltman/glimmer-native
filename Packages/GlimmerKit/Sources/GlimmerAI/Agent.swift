@@ -329,6 +329,10 @@ public enum AgentPlanner {
             AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
             AgentParam("mode", "string", "Optional. replace (default), add to the selection, or subtract from it.", options: ["replace", "add", "subtract"]),
         ]),
+        AgentOp("align_layer", "Line a layer up with the selection, or the canvas when nothing is selected, like Layer › Align: its left, right, top or bottom edge, or its middle across (center) or down (middle). A move; one undo step.", [
+            AgentParam("align", "string", "Which edge or middle.", options: LayerAlignment.allCases.map(\.rawValue)),
+            AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
+        ]),
         AgentOp("select_layer", "Make a layer the active one, so the following steps act on it. New layers become active by themselves.", [
             AgentParam("name", "string", "The layer's name (not case-sensitive; the topmost match wins) or its id."),
         ]),

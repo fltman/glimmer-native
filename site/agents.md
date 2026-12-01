@@ -544,6 +544,15 @@ Select a layer's pixels, like ⌘-click on its thumbnail in the Layers panel: wh
 | `target` | string | Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id. |
 | `mode` | string | Optional. replace (default), add to the selection, or subtract from it. One of: `replace`, `add`, `subtract` |
 
+### `align_layer`
+
+Line a layer up with the selection, or the canvas when nothing is selected, like Layer › Align: its left, right, top or bottom edge, or its middle across (center) or down (middle). A move; one undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `align` | string | Required. Which edge or middle. One of: `left`, `center`, `right`, `top`, `middle`, `bottom` |
+| `target` | string | Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id. |
+
 ### `select_layer`
 
 Make a layer the active one, so the following steps act on it. New layers become active by themselves.
@@ -883,6 +892,12 @@ Run an editor menu command.
 | `image.rotateLeft` | Rotate 90° Counterclockwise |
 | `image.rotate180` | Rotate 180° |
 | `image.gammaBlending` | Blend Colors in Gamma Space |
+| `layer.align.left` | Align Left Edges |
+| `layer.align.center` | Align Horizontal Centers |
+| `layer.align.right` | Align Right Edges |
+| `layer.align.top` | Align Top Edges |
+| `layer.align.middle` | Align Vertical Centers |
+| `layer.align.bottom` | Align Bottom Edges |
 
 ### `develop_raw`
 

@@ -478,6 +478,26 @@ check "smooth_selection drops the speck and keeps the box ($CODE; $BEFORE → $A
 flipreq '{"op":"smooth_selection","params":{"radius":900}}'
 check "a radius past 500 is refused ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
 
+# Layer › Align (align_layer, and the menu's commands): a 40 × 20 box centred in a selection, then on the canvas.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Align"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"Logo"}},{"op":"select_rect","params":{"x":10,"y":10,"width":40,"height":20}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"select_rect","params":{"x":200,"y":100,"width":100,"height":100}}'
+flipreq '{"op":"align_layer","params":{"align":"center"}},{"op":"align_layer","params":{"align":"middle"}}'
+fliplook; MID=$(redshare $OUT/flip.png 232 142 36 16); OLD=$(redshare $OUT/flip.png 12 12 36 16 ffffff)
+check "align_layer centre and middle put the box in the middle of the selection ($CODE; red there $MID, white where it was $OLD)" '[[ $CODE == 200 && "$MID" == 1.0 && "$OLD" == 1.0 ]]'
+flipreq '{"op":"deselect"},{"op":"run_command","params":{"id":"layer.align.right"}},{"op":"run_command","params":{"id":"layer.align.bottom"}}'
+fliplook; CORNER=$(redshare $OUT/flip.png 362 282 36 16)
+check "Align Right Edges and Bottom Edges with no selection: the box in the canvas's bottom right corner ($CODE; red there $CORNER)" '[[ $CODE == 200 && "$CORNER" == 1.0 ]]'
+flipreq '{"op":"align_layer","params":{"align":"sideways"}}'
+check "an unknown alignment is refused ($CODE)" '[[ $CODE == 422 ]]'
+
+# A group aligns by what shows in it (Group Layers puts the active layer, B, in a new group); a group used to have no bounds.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "AlignGroup"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"A"}},{"op":"select_rect","params":{"x":10,"y":10,"width":20,"height":20}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"new_layer","params":{"name":"B"}},{"op":"select_rect","params":{"x":40,"y":10,"width":20,"height":20}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"},{"op":"run_command","params":{"id":"layer.group"}},{"op":"run_command","params":{"id":"layer.align.right"}}'
+fliplook; RIGHTB=$(redshare $OUT/flip.png 382 12 16 16); STAYA=$(redshare $OUT/flip.png 12 12 16 16)
+check "Align Right Edges on a group goes by what shows in it: B (grouped) at the right edge, A where it was ($CODE; $RIGHTB, $STAYA)" '[[ $CODE == 200 && "$RIGHTB" == 1.0 && "$STAYA" == 1.0 ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

@@ -295,6 +295,10 @@ Other commands in the Layer menu:
 
 **Layer › Lock Transparent Pixels**, or the lock button under the Layers list, locks the transparent pixels of the active pixel layer, as in Photoshop. While it is locked, painting, the eraser, fills, filters, Stroke, Heal and the AI edits change only the colour of the pixels that are there: what is transparent stays transparent, and a half-transparent pixel keeps its opacity. Recolour a cut-out, a text that has become pixels or a painted shape without a mask or a steady hand. Moving and transforming the layer still work. The row shows a lock while it is locked, and the lock is saved with the document. Choose the command again to unlock. It works on pixel layers; Photoshop's / key for it isn't Glimmer's, since / jumps to the search bar.
 
+## Aligning a layer
+
+**Layer › Align** lines the active layer up with the selection, or with the canvas when nothing is selected, as Photoshop's Align to Selection does: **Align Left Edges**, **Align Horizontal Centers**, **Align Right Edges**, **Align Top Edges**, **Align Vertical Centers** or **Align Bottom Edges**. It goes by what is visible on the layer, not by the layer's whole area, so a logo or a line of text lands exactly in the middle. Each is a move and one undo step. Choose two of them in turn (Horizontal and Vertical Centers) to centre a layer both ways.
+
 ## Properties for adjustments and fills
 
 When the active layer is an adjustment or fill layer, its settings appear at the top of the Layers tab. Changes show on the canvas as you make them, and each drag of a slider is one step in the history.
