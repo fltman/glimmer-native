@@ -326,7 +326,7 @@ struct SelectionModifySheet: View {
             Text(CommandRegistry.standard.descriptor(for: command)?.title.replacingOccurrences(of: "…", with: "") ?? "")
                 .font(.headline)
             HStack {
-                Text(command == .featherSelection ? "Feather radius" : command == .borderSelection ? "Width" : "By")
+                Text(command == .featherSelection ? "Feather radius" : command == .borderSelection ? "Width" : command == .smoothSelection ? "Sample radius" : "By")
                 TextField("Radius", value: $radius, format: .number)
                     .frame(width: 70)
                     .textFieldStyle(.roundedBorder)

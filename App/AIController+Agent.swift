@@ -706,6 +706,10 @@ extension AIController {
             guard s.state.selection != nil else { throw StepError("There's no selection to change.", reason: "no_selection") }
             guard let width = step.number("width"), (1...1000).contains(width) else { throw StepError("width must be 1…1000 pixels.", reason: "out_of_range") }
             s.modifySelection(.borderSelection, radius: width)
+        case "smooth_selection":
+            guard s.state.selection != nil else { throw StepError("There's no selection to change.", reason: "no_selection") }
+            guard let radius = step.number("radius"), (1...500).contains(radius) else { throw StepError("radius must be 1…500 pixels.", reason: "out_of_range") }
+            s.modifySelection(.smoothSelection, radius: radius)
         case "load_channel":
             try performLoadChannel(step)
         case "select_layer_pixels":

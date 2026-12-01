@@ -2832,6 +2832,50 @@
         }
       }
     },
+    "Smooth": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämna ut"
+          }
+        }
+      }
+    },
+    "Smooth…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämna ut…"
+          }
+        }
+      }
+    },
+    "Smooth Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jämna ut markering"
+          }
+        }
+      }
+    },
+    "Sample radius": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provradie"
+          }
+        }
+      }
+    },
     "Contrast": {
       "extractionState": "manual",
       "localizations": {

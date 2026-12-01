@@ -11,6 +11,33 @@ public enum SelectionOps {
         case shrink(Double)
     }
 
+    /// Select › Modify › Smooth… (Photoshop's): the selection blurred by `radius` and cut again at half, so notches,
+    /// holes and specks narrower than about the radius go and corners round off, while a straight edge stays exactly
+    /// where it was (a blurred straight edge crosses one half at the edge). One pixel of anti-aliasing: the cut's slope
+    /// is the blur's own at the edge. (Closing and then opening with Expand and Contract lost half a pixel at each of
+    /// its four steps, run 2026-12-01: a 100 × 80 box came back 98 × 78.)
+    public static func smooth(_ selection: Selection, radius: Double, limit: PixelRect, context: MetalContext) throws -> Selection {
+        guard radius > 0 else { return selection }
+        let blurred = try apply(.feather(2 * radius), to: selection, limit: limit, context: context)   // sigma = radius
+        let slope = Float(1 / (radius * (2 * Double.pi).squareRoot()))   // per pixel, across a blurred straight edge
+        // What the discrete blur leaves just past an edge (0.004 beside a 100 px box) is nothing, and its like inside is all.
+        func cut(_ v: Float) -> Float {
+            let c = min(max((v - 0.5) / slope + 0.5, 0), 1)
+            return c < 1 / 128 ? 0 : c > 1 - 1 / 128 ? 1 : c
+        }
+        var grid = TileGrid()
+        for (coord, tile) in blurred.tiles.tiles {
+            let p = tile.pixels()
+            var out = [Float16](repeating: 0, count: p.count)
+            for i in stride(from: 0, to: p.count, by: 4) {
+                let v = Float16(cut(Float(p[i + 3])))
+                out[i] = v; out[i + 1] = v; out[i + 2] = v; out[i + 3] = v
+            }
+            out.withUnsafeBytes { grid[coord] = Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) }
+        }
+        return Selection(tiles: grid, defaultValue: cut(blurred.defaultValue))
+    }
+
     public static func apply(_ op: Operation, to selection: Selection, limit: PixelRect,
                              context: MetalContext) throws -> Selection {
         let radius: Double

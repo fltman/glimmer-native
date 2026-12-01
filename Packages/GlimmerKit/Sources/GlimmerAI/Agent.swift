@@ -321,6 +321,7 @@ public enum AgentPlanner {
         AgentOp("expand_selection", "Grow the selection outward, like Select › Expand…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0, at most 1000.", range: 0.01...1000)]),
         AgentOp("contract_selection", "Shrink the selection inward, like Select › Contract…. One undo step.", [AgentParam("radius", "number", "Pixels, more than 0, at most 1000.", range: 0.01...1000)]),
         AgentOp("border_selection", "Make the selection a ring along its edge, like Select › Border…: the ring is `width` pixels wide, centered on the edge. One undo step.", [AgentParam("width", "number", "Pixels, 1…1000.", range: 1...1000)]),
+        AgentOp("smooth_selection", "Round off the selection, like Select › Smooth…: notches, holes and specks narrower than the radius go, and corners round. One undo step.", [AgentParam("radius", "number", "Pixels, 1…500.", range: 1...500)]),
         AgentOp("load_channel", "Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.", [
             AgentParam("channel", "string", "Which channel.", options: ["rgb", "red", "green", "blue", "alpha"]),
         ]),

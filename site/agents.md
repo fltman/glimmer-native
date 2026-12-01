@@ -519,6 +519,14 @@ Make the selection a ring along its edge, like Select › Border…: the ring is
 |---|---|---|
 | `width` | number | Required. Pixels, 1…1000. |
 
+### `smooth_selection`
+
+Round off the selection, like Select › Smooth…: notches, holes and specks narrower than the radius go, and corners round. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `radius` | number | Required. Pixels, 1…500. |
+
 ### `load_channel`
 
 Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.
@@ -851,6 +859,7 @@ Run an editor menu command.
 | `select.people` | People |
 | `select.sky` | Sky |
 | `select.border` | Border |
+| `select.smooth` | Smooth |
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
 | `select.layerPixels` | Select Layer Pixels |

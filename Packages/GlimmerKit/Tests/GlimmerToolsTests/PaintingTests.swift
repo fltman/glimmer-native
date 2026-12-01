@@ -122,6 +122,30 @@ func value(_ grid: TileGrid, _ x: Int, _ y: Int, default d: Float = 0) -> SIMD4<
         #expect(edge > 0.3 && edge < 0.7)
     }
 
+    /// Smooth: a notch and a hole narrower than the radius fill in, a speck goes, the corners round, the box stays put.
+    @Test func smoothFillsNotchesDropsSpecksAndRoundsCorners() throws {
+        let limit = PixelRect(x: 0, y: 0, width: 512, height: 512)
+        var sel = Selection.rectangle(CGRectLike(x0: 100, y0: 100, x1: 300, y1: 260))
+        sel = sel.combined(with: .rectangle(CGRectLike(x0: 196, y0: 100, x1: 204, y1: 130)), .subtract)   // a notch 8 wide
+        sel = sel.combined(with: .rectangle(CGRectLike(x0: 150, y0: 180, x1: 154, y1: 184)), .subtract)   // a hole 4 wide
+        sel = sel.combined(with: .rectangle(CGRectLike(x0: 400, y0: 400, x1: 404, y1: 404)), .add)        // a speck 4 wide
+        let smooth = try SelectionOps.smooth(sel, radius: 10, limit: limit, context: try ctx())
+        func at(_ x: Int, _ y: Int) -> Float { smooth.values(in: PixelRect(x: x, y: y, width: 1, height: 1))[0] }
+        #expect(at(200, 125) > 0.99, "the notch is filled (deep in it; at its mouth the edge outside outweighs it, as with a median)")
+        #expect(at(152, 182) > 0.99, "the hole is filled")
+        #expect(at(402, 402) < 0.01, "the speck is gone")
+        #expect(at(101, 101) < 0.5, "the corner is rounded")
+        #expect(at(200, 200) > 0.99 && at(110, 200) > 0.99 && at(90, 200) < 0.01, "the box keeps its place and size")
+        // Its straight edges stay exactly where they were: the first and last pixel of the box in, the next ones out.
+        #expect(at(100, 200) > 0.5 && at(99, 200) < 0.5 && at(299, 200) > 0.5 && at(300, 200) < 0.5, "the edge doesn't move")
+        #expect(at(99, 200) == 0 && at(300, 200) == 0 && at(200, 99) == 0 && at(200, 260) == 0, "nothing left just outside: \(at(99, 200)) \(at(300, 200)) \(at(200, 99)) \(at(200, 260))")
+        #expect(smooth.bounds(in: limit) == PixelRect(x: 100, y: 100, width: 200, height: 160))
+        // A narrower box, as the coverage run's (the blur left 0.004 just past its right edge, which counted).
+        let narrow = try SelectionOps.smooth(.rectangle(CGRectLike(x0: 100, y0: 100, x1: 200, y1: 180)), radius: 10,
+                                             limit: PixelRect(x: 0, y: 0, width: 400, height: 300), context: try ctx())
+        #expect(narrow.bounds(in: PixelRect(x: 0, y: 0, width: 400, height: 300)) == PixelRect(x: 100, y: 100, width: 100, height: 80))
+    }
+
     @Test func keepSelectedAndClear() throws {
         let ops = try PixelOps(context: try ctx())
         let white = TileGrid.solid(SIMD4(1, 1, 1, 1), covering: PixelRect(x: 0, y: 0, width: 256, height: 256))

@@ -361,6 +361,15 @@ extension EditorSession {
             }
             return
         }
+        if id == .smoothSelection {
+            do {
+                let smooth = try SelectionOps.smooth(selection, radius: radius, limit: state.bounds, context: metal)
+                edit("Smooth Selection") { $0.selection = smooth.bounds(in: $0.bounds) == nil ? nil : smooth }
+            } catch {
+                report(error)
+            }
+            return
+        }
         let op: SelectionOps.Operation = switch id {
         case .featherSelection: .feather(radius)
         case .growSelection: .grow(radius)

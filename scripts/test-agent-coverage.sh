@@ -467,6 +467,17 @@ flipreq '{"op":"lock_transparency","params":{"target":"Shape","locked":false}},{
 fliplook; ALLB=$(redshare $OUT/flip.png 20 20 60 60 0000ff)
 check "unlocked: fill paints everywhere again (blue in the corner $ALLB)" '[[ "$ALLB" == 1.0 ]]'
 
+# Select › Smooth… (smooth_selection): a speck beside a box goes, the box stays.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Smooth"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":80}},{"op":"select_rect","params":{"x":300,"y":200,"width":4,"height":4,"mode":"add"}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; BEFORE=$(sel)
+flipreq '{"op":"smooth_selection","params":{"radius":10}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; AFTER=$(sel)
+check "smooth_selection drops the speck and keeps the box ($CODE; $BEFORE → $AFTER)" '[[ $CODE == 200 && "$AFTER" == 100,100,100,80 ]]'
+flipreq '{"op":"smooth_selection","params":{"radius":900}}'
+check "a radius past 500 is refused ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 
