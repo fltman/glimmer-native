@@ -157,7 +157,9 @@ These commands in the **Image** menu turn or mirror the whole image, with every 
 
 A quarter turn swaps the canvas width and height. Masks, shapes and paths turn with the image. Text layers become pixel layers. Smart objects and gradient fills keep their settings. Guides and the selection are removed. Afterwards the view fits the image to the window.
 
-To flip or rotate a single layer, use Free Transform instead.
+## Flipping a layer
+
+**Layer › Flip Layer Horizontal** and **Layer › Flip Layer Vertical** mirror only the active layer, about the middle of what is on it, as Photoshop's Edit › Transform › Flip does. Its mask flips with it. Text stays editable text, smart objects keep their source, and a gradient fill's direction turns. Each flip is one undo step. The layer row's menu in the Layers panel has both commands. To rotate a single layer, use Free Transform.
 
 ## Rotating the view
 

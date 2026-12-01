@@ -825,6 +825,8 @@ Run an editor menu command.
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
 | `select.layerPixels` | Select Layer Pixels |
+| `layer.flipHorizontal` | Flip Layer Horizontal |
+| `layer.flipVertical` | Flip Layer Vertical |
 | `layer.viaCut` | New Layer via Cut |
 | `edit.transform.apply` | Apply Transform |
 | `edit.transform.cancel` | Cancel Transform |

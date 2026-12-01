@@ -113,6 +113,8 @@ extension CommandID {
     public static let layerViaCopy: CommandID = "layer.viaCopy"
     public static let layerViaCut: CommandID = "layer.viaCut"
     public static let selectLayerPixels: CommandID = "select.layerPixels"
+    public static let flipLayerHorizontal: CommandID = "layer.flipHorizontal"
+    public static let flipLayerVertical: CommandID = "layer.flipVertical"
     public static let clearPixels: CommandID = "edit.clear"
     /// Heal Selection (only in builds with GLIMMER_HEAL; Config/Features.xcconfig).
     public static let healSelection: CommandID = "edit.heal"
@@ -349,6 +351,8 @@ public struct CommandRegistry: Sendable {
                           shortcut: KeyShortcut("j"), keywords: ["copy selection to layer"]),
         CommandDescriptor(.selectLayerPixels, "Select Layer Pixels", category: .select,
                           keywords: ["load selection", "layer transparency", "select pixels", "outline of layer"]),
+        CommandDescriptor(.flipLayerHorizontal, "Flip Layer Horizontal", category: .layer, keywords: ["mirror layer", "flip layer", "transform"]),
+        CommandDescriptor(.flipLayerVertical, "Flip Layer Vertical", category: .layer, keywords: ["mirror layer", "flip layer", "upside down", "transform"]),
         CommandDescriptor(.layerViaCut, "New Layer via Cut", category: .layer,
                           shortcut: KeyShortcut("j", [.command, .shift]), keywords: ["cut selection to layer", "move selection to layer"]),
 

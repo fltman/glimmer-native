@@ -573,6 +573,17 @@
         }
       }
     },
+    "An adjustment layer has nothing to flip.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ett justeringslager har inget att vända."
+          }
+        }
+      }
+    },
     "Checking the result…": {
       "extractionState": "manual",
       "localizations": {
@@ -1487,6 +1498,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Använd linsoskärpa"
+          }
+        }
+      }
+    },
+    "Apply or cancel the transform first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkställ eller avbryt omformningen först."
           }
         }
       }
@@ -4322,6 +4344,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vänd horisontellt"
+          }
+        }
+      }
+    },
+    "Flip Layer Horizontal": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänd lager horisontellt"
+          }
+        }
+      }
+    },
+    "Flip Layer Vertical": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vänd lager vertikalt"
           }
         }
       }

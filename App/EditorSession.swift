@@ -693,6 +693,10 @@ final class EditorSession {
         case .convertToSmartObject:
             guard let layer else { return no(noLayer) }
             return (layer.isRaster && !layer.tiles.isEmpty) || layer.isText ? ok : no(String(localized: "Only a pixel layer with content or a text layer can become a smart object."))
+        case .flipLayerHorizontal, .flipLayerVertical:
+            guard let layer else { return no(noLayer) }
+            if transformSession != nil { return no(String(localized: "Apply or cancel the transform first.")) }
+            return layer.isAdjustment ? no(String(localized: "An adjustment layer has nothing to flip.")) : ok
         case .selectLayerPixels:
             guard let layer else { return no(noLayer) }
             return layer.isAdjustment ? no(String(localized: "An adjustment layer has no pixels of its own.")) : ok
@@ -937,6 +941,8 @@ final class EditorSession {
             layerViaCut()
         case .selectLayerPixels:
             if let id = state.activeLayerID { loadLayerPixels(id) }
+        case .flipLayerHorizontal, .flipLayerVertical:
+            flipLayer(horizontal: id == .flipLayerHorizontal)
         case .freeTransform:
             tool = .freeTransform
         case .applyTransform:
@@ -1130,6 +1136,26 @@ final class EditorSession {
         } catch {
             report(error)
             return false
+        }
+    }
+
+    /// Flip Layer Horizontal or Vertical (Photoshop's Edit › Transform › Flip): the active layer mirrored about the middle
+    /// of what is on it, its masks along; text and smart objects stay editable, a gradient's ends move. One undo step.
+    func flipLayer(horizontal: Bool) {
+        commitLiveEdit()
+        guard let metal, let layer = activeLayer, !layer.isAdjustment else { return }
+        let content = AgentRouter.layerBounds(layer) ?? state.bounds
+        let cx = Double(content.x) + Double(content.width) / 2, cy = Double(content.y) + Double(content.height) / 2
+        let rot = horizontal ? GlimmerCore.AffineTransform(a: -1, d: 1, tx: 2 * cx) : GlimmerCore.AffineTransform(a: 1, d: -1, ty: 2 * cy)
+        // Pixels past the canvas stay: the limit takes in the layer's own extent as well.
+        let limit = content.union(state.bounds)
+        do {
+            let renderer = try SmartObjectRenderer(context: metal)
+            let flipped = try transformedLayer(layer, rot, limit: limit, keepText: true, scaleEffects: false, renderer: renderer, metal: metal)
+            let id = layer.id
+            edit(horizontal ? "Flip Layer Horizontal" : "Flip Layer Vertical") { $0.updateLayer(id) { $0 = flipped } }
+        } catch {
+            report(error)
         }
     }
 

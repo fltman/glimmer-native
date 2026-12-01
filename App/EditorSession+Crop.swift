@@ -329,56 +329,10 @@ extension EditorSession {
     private func transformCanvas(_ rot: GlimmerCore.AffineTransform, width w: Int, height h: Int, actionName: String,
                                  metal: MetalContext, scaling: Bool) throws {
         let limit = PixelRect(x: 0, y: 0, width: w, height: h)
-        let docBounds = state.bounds
         do {
             let renderer = try SmartObjectRenderer(context: metal)
-            func resample(_ grid: TileGrid, fillTo: Float? = nil) throws -> TileGrid {
-                var grid = grid
-                if let v = fillTo {  // materialize a mask's default inside the old canvas
-                    for coord in docBounds.tileCoords where grid[coord] == nil { grid[coord] = .solid(SIMD4(repeating: v)) }
-                }
-                guard let b = grid.tileBounds else { return TileGrid() }
-                let source = try TileOperations.translate(grid, by: SIMD2(-b.x, -b.y), context: metal)
-                let m = Self.concat(rot, GlimmerCore.AffineTransform(tx: Double(b.x), ty: Double(b.y)))
-                return try renderer.render(SmartObject(source: source, width: b.width, height: b.height, transform: m), limit: limit)
-            }
             func rotateLayer(_ layer: Layer) throws -> Layer {
-                var l = layer
-                if scaling { l.effects = layer.effects.scaled(by: (abs(rot.a) * abs(rot.d)).squareRoot()) }
-                if let path = layer.vectorMask {
-                    let p = path.applying(rot)
-                    l.vectorMask = p
-                    var m = p.asSelection.asMask
-                    m.isEnabled = layer.mask?.isEnabled ?? true
-                    m.density = layer.mask?.density ?? 1
-                    m.feather = layer.mask?.feather ?? 0
-                    l.mask = m
-                } else if let mask = layer.mask {
-                    l.mask?.tiles = try resample(mask.tiles, fillTo: mask.defaultValue > 0 ? mask.defaultValue : nil)
-                }
-                switch layer.content {
-                case .raster(let grid):
-                    l.content = .raster(try resample(grid))
-                case .text(var text) where scaling:
-                    text.transform = Self.concat(rot, text.transform ?? .identity)
-                    l.content = .text(text)
-                case .text:
-                    let raster = try DocumentCompositor.rasterize(layer, bounds: docBounds, blendSpace: state.blendSpace, context: metal)
-                    l.content = .raster(try resample(raster))
-                case .smart(var smart):
-                    smart.transform = Self.concat(rot, smart.transform)
-                    l.content = .smart(smart)
-                case .fill(.gradient(var g)):
-                    g.start = rot.apply(g.start)
-                    g.end = rot.apply(g.end)
-                    l.content = .fill(.gradient(g))
-                case .group(var group):
-                    group.children = try group.children.map(rotateLayer)
-                    l.content = .group(group)
-                case .fill, .adjustment:
-                    break
-                }
-                return l
+                try transformedLayer(layer, rot, limit: limit, keepText: scaling, scaleEffects: scaling, renderer: renderer, metal: metal)
             }
             let layers = try state.layers.map(rotateLayer)
             edit(actionName) { state in
@@ -409,5 +363,61 @@ extension EditorSession {
     /// `outer ∘ inner` (inner applied first).
     static func concat(_ outer: GlimmerCore.AffineTransform, _ inner: GlimmerCore.AffineTransform) -> GlimmerCore.AffineTransform {
         outer.concatenating(inner)
+    }
+
+    /// One layer, and what is in it, through `rot`: pixels and masks resampled into `limit`, a vector mask and a
+    /// gradient's ends moved, text and smart objects keeping their transform (text only when `keepText`; otherwise it
+    /// becomes pixels), groups child by child. Image › Rotate and Flip run every layer through it; Flip Layer one.
+    func transformedLayer(_ layer: Layer, _ rot: GlimmerCore.AffineTransform, limit: PixelRect, keepText: Bool, scaleEffects: Bool,
+                          renderer: SmartObjectRenderer, metal: MetalContext) throws -> Layer {
+        func resample(_ grid: TileGrid, fillTo: Float? = nil) throws -> TileGrid {
+            var grid = grid
+            if let v = fillTo {  // materialize a mask's default inside the old canvas
+                for coord in state.bounds.tileCoords where grid[coord] == nil { grid[coord] = .solid(SIMD4(repeating: v)) }
+            }
+            guard let b = grid.tileBounds else { return TileGrid() }
+            let source = try TileOperations.translate(grid, by: SIMD2(-b.x, -b.y), context: metal)
+            let m = Self.concat(rot, GlimmerCore.AffineTransform(tx: Double(b.x), ty: Double(b.y)))
+            return try renderer.render(SmartObject(source: source, width: b.width, height: b.height, transform: m), limit: limit)
+        }
+        func rotateLayer(_ layer: Layer) throws -> Layer {
+            var l = layer
+            if scaleEffects { l.effects = layer.effects.scaled(by: (abs(rot.a) * abs(rot.d)).squareRoot()) }
+            if let path = layer.vectorMask {
+                let p = path.applying(rot)
+                l.vectorMask = p
+                var m = p.asSelection.asMask
+                m.isEnabled = layer.mask?.isEnabled ?? true
+                m.density = layer.mask?.density ?? 1
+                m.feather = layer.mask?.feather ?? 0
+                l.mask = m
+            } else if let mask = layer.mask {
+                l.mask?.tiles = try resample(mask.tiles, fillTo: mask.defaultValue > 0 ? mask.defaultValue : nil)
+            }
+            switch layer.content {
+            case .raster(let grid):
+                l.content = .raster(try resample(grid))
+            case .text(var text) where keepText:
+                text.transform = Self.concat(rot, text.transform ?? .identity)
+                l.content = .text(text)
+            case .text:
+                let raster = try DocumentCompositor.rasterize(layer, bounds: state.bounds, blendSpace: state.blendSpace, context: metal)
+                l.content = .raster(try resample(raster))
+            case .smart(var smart):
+                smart.transform = Self.concat(rot, smart.transform)
+                l.content = .smart(smart)
+            case .fill(.gradient(var g)):
+                g.start = rot.apply(g.start)
+                g.end = rot.apply(g.end)
+                l.content = .fill(.gradient(g))
+            case .group(var group):
+                group.children = try group.children.map(rotateLayer)
+                l.content = .group(group)
+            case .fill, .adjustment:
+                break
+            }
+            return l
+        }
+        return try rotateLayer(layer)
     }
 }

@@ -22,7 +22,7 @@ doc() { curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$DOC"; }
 # A field of the document as GET answers it (inside "document"); empty when it isn't there, which no check takes for a number.
 dpy() { python3 -I -c "import sys,json;d=json.load(open('$OUT/d.json'))['document'];print($1)" 2>/dev/null; }
 num() { [[ "$1" == <-> ]]; }
-# The share of a PNG's pixels that are red (#ff0000-ish), 0…1, two decimals.
+# The share of a PNG's pixels that are red (#ff0000-ish), 0…1, two decimals; of a rect of it when one is given.
 cat > $OUT/red.py <<'PYRED'
 import sys, zlib, struct
 d = open(sys.argv[1], "rb").read(); i = 8; w = h = 0; data = b""
@@ -42,10 +42,12 @@ for y in range(h):
             pa, pb, pc = abs(b - cc), abs(a - cc), abs(a + b - 2 * cc)
             line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else cc)) & 255
     rows.append(line); prev = line
-red = sum(1 for r in rows for x in range(0, stride, bpp) if r[x] > 200 and r[x+1] < 60 and r[x+2] < 60)
-print(round(red / (w * h), 2))
+# Optionally only inside x y width height (the PNG's pixels).
+rx, ry, rw, rh = (int(v) for v in sys.argv[2:6]) if len(sys.argv) >= 6 else (0, 0, w, h)
+red = sum(1 for y in range(ry, ry + rh) for x in range(rx * bpp, (rx + rw) * bpp, bpp) if rows[y][x] > 200 and rows[y][x+1] < 60 and rows[y][x+2] < 60)
+print(round(red / (rw * rh), 2))
 PYRED
-redshare() { python3 -I $OUT/red.py "$1" 2>/dev/null; }
+redshare() { python3 -I $OUT/red.py "$@" 2>/dev/null; }   # <png> [x y width height]
 # A step's reason, or a refused request's (a request refused before it runs, such as for a missing model, says it in error.code).
 reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason") or d.get("error",{}).get("code")'; }
 
@@ -298,6 +300,38 @@ CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Typ
   -d "{\"document\":\"$CUT\",\"command\":\"select.layerPixels\"}")
 cutdoc; SE=$(sel)
 check "the window's Select Layer Pixels selects the active layer's pixels ($CODE, $SE)" '[[ $CODE == 200 && "$SE" == 20,150,100,60 ]]'
+
+# Flip Layer Horizontal and Vertical: the active layer mirrored about the middle of what is on it, one undo step each;
+# a text layer stays text; an adjustment layer is refused. An L: a bar along the top, a leg down the left.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Flip"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq() { CODE=$(curl -s --max-time 60 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$FLIP/steps" -d "{\"steps\":[$1]}"); }
+fliplook() { curl -s --max-time 60 $H "$B/documents/$FLIP/image?maxSide=400&format=png" -o $OUT/flip.png; }
+flipreq '{"op":"new_layer","params":{"name":"L"}},{"op":"select_rect","params":{"x":20,"y":20,"width":80,"height":20}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"select_rect","params":{"x":20,"y":40,"width":20,"height":60}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+fliplook; LEFT=$(redshare $OUT/flip.png 24 60 12 30); RIGHT=$(redshare $OUT/flip.png 84 60 12 30)
+check "the L before: its leg on the left (left $LEFT, right $RIGHT)" '[[ "$LEFT" == 1.0 && "$RIGHT" == 0.0 ]]'
+flipreq '{"op":"run_command","params":{"id":"layer.flipHorizontal"}}'
+fliplook; LEFT=$(redshare $OUT/flip.png 24 60 12 30); RIGHT=$(redshare $OUT/flip.png 84 60 12 30); BAR=$(redshare $OUT/flip.png 30 24 60 12)
+check "Flip Layer Horizontal: the leg is on the right, the bar still on top ($CODE; left $LEFT, right $RIGHT, bar $BAR)" '[[ $CODE == 200 && "$LEFT" == 0.0 && "$RIGHT" == 1.0 && "$BAR" == 1.0 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
+fliplook; LEFT=$(redshare $OUT/flip.png 24 60 12 30)
+check "one undo puts the leg back on the left ($LEFT)" '[[ "$LEFT" == 1.0 ]]'
+flipreq '{"op":"run_command","params":{"id":"layer.flipVertical"}}'
+fliplook; TOP=$(redshare $OUT/flip.png 50 24 30 12); BOTTOM=$(redshare $OUT/flip.png 50 84 30 12)
+check "Flip Layer Vertical: the bar is at the bottom ($CODE; top $TOP, bottom $BOTTOM)" '[[ $CODE == 200 && "$TOP" == 0.0 && "$BOTTOM" == 1.0 ]]'
+flipreq '{"op":"add_text","params":{"text":"Flip me","x":200,"y":200}},{"op":"run_command","params":{"id":"layer.flipHorizontal"}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; K=$(dpy 'd["layers"][0]["kind"]')
+check "a flipped text layer stays text ($CODE, $K)" '[[ $CODE == 200 && "$K" == text ]]'
+flipreq '{"op":"add_adjustment","params":{"type":"exposure"}},{"op":"run_command","params":{"id":"layer.flipHorizontal"}}'
+check "an adjustment layer has nothing to flip: refused ($CODE)" '[[ $CODE == 422 ]]'
+
+# Image › Flip Horizontal still mirrors the whole image (it shares its per-layer code with Flip Layer): a fresh L's leg
+# goes from the left edge to the right one.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Turn"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"L"}},{"op":"select_rect","params":{"x":20,"y":20,"width":80,"height":20}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"select_rect","params":{"x":20,"y":40,"width":20,"height":60}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"},{"op":"run_command","params":{"id":"image.flipHorizontal"}}'
+fliplook; LEFT=$(redshare $OUT/flip.png 24 60 12 30); EDGE=$(redshare $OUT/flip.png 364 60 12 30)
+check "Image › Flip Horizontal mirrors the whole image (left $LEFT, right edge $EDGE)" '[[ $CODE == 200 && "$LEFT" == 0.0 && "$EDGE" == 1.0 ]]'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'

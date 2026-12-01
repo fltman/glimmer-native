@@ -69,6 +69,7 @@ extension EditorSession {
         .selectLayerPixels, nil,
         .groupLayers, .ungroupLayers, nil,
         .bringLayerToFront, .bringLayerForward, .sendLayerBackward, .sendLayerToBack, nil,
+        .flipLayerHorizontal, .flipLayerVertical, nil,
         .toggleClipping, .addMaskRevealAll, .toggleMask, .editMask, .deleteMask, nil,
         .convertToSmartObject, .rasterizeLayer, .layerStyle, nil,
         .mergeDown, .mergeVisible, nil,

@@ -193,6 +193,8 @@ Layer › Arrange › Bring to Front	⇧⌘Ä
 Layer › Arrange › Bring Forward	⌘Ä
 Layer › Arrange › Send Backward	⌘Ö
 Layer › Arrange › Send to Back	⇧⌘Ö
+Layer › Flip Layer Horizontal	
+Layer › Flip Layer Vertical	
 Layer › Create Clipping Mask	⌥⌘G
 Layer › Layer Mask	
 Layer › Layer Mask › Add Layer Mask (Reveal All)	

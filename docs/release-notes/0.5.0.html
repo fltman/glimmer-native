@@ -7,6 +7,7 @@
 <li><b>A new adjustment layer takes the selection as its mask</b>, as in Photoshop: select the sky, choose Exposure, and only the sky changes. The selection is then dropped, in the same undo step. Without a selection the adjustment covers the whole image, as before.</li>
 <li><b>A new fill layer does the same:</b> select an area, choose Layer › New Fill Layer › Solid Color, and only that area is tinted. Gradient and Pattern work the same way.</li>
 <li><b>Select a layer's pixels:</b> ⌘-click a layer's thumbnail, or choose Select › Select Layer Pixels, and what is opaque in it becomes the selection, as in Photoshop. ⇧⌘-click adds, ⌥⌘-click subtracts. Agents have <code>select_layer_pixels</code>.</li>
+<li><b>Flip a single layer:</b> Layer › Flip Layer Horizontal and Flip Layer Vertical mirror the active layer about its own middle, as Photoshop's Edit › Transform › Flip does. Text stays editable, and the mask flips along.</li>
 <li><b>New Layer via Cut</b> (⇧⌘J) moves the selected pixels onto a new layer and leaves a hole where they were, in one undo step. As in Photoshop, it needs a selection.</li>
 <li><b>Select Sky and Magic Select follow the photo's edges.</b> Their edge used to run in steps beside tree tops and ridges, and an adjustment masked by it left light blocks of sky. Tree tops and snowy peaks now keep a clean edge.</li>
 </ul>
