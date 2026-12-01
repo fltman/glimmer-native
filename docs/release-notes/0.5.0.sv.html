@@ -5,6 +5,7 @@
 <h2>Justera en del av bilden</h2>
 <ul>
 <li><b>Ett nytt justeringslager får markeringen som mask</b>, som i Photoshop: markera himlen, välj Exponering, och bara himlen ändras. Markeringen tas sedan bort, i samma ångra-steg. Utan markering gäller justeringen hela bilden, som förut.</li>
+<li><b>Ett nytt fyllnadslager gör likadant:</b> markera ett område, välj Lager › Nytt fyllnadslager › Enfärgad, och bara området färgas. Övertoning och Mönster fungerar på samma sätt.</li>
 <li><b>Markera himmel och Magisk markering följer bildens kanter.</b> Kanten gick förut i trappsteg vid trädtoppar och åsar, och en justering med den som mask lämnade ljusa block av himmel kvar. Nu får trädtoppar och snöiga toppar en ren kant.</li>
 </ul>
 <h2>Räta upp dokument</h2>
@@ -32,7 +33,7 @@
 </ul>
 <h2>För dig som bygger agenter</h2>
 <ul>
-<li><b>Ändrat beteende:</b> <code>add_adjustment</code>, och sparade åtgärder, maskar det nya lagret med markeringen när det finns en. Markeringen ligger kvar, så stegen efter verkar fortfarande inom den; stegets info säger <code>"masked": true</code>. Avmarkera först för en justering över hela bilden.</li>
+<li><b>Ändrat beteende:</b> <code>add_adjustment</code> och <code>add_fill_layer</code>, och sparade åtgärder, maskar det nya lagret med markeringen när det finns en. Markeringen ligger kvar, så stegen efter verkar fortfarande inom den; stegets info säger <code>"masked": true</code>. Avmarkera först för ett lager över hela bilden.</li>
 <li>Inställningarna i ett stegs <code>params</code> hålls inom sina intervall precis som stegets egna värden: 422 <code>out_of_range</code>, till exempel <code>add_adjustment: params.brightness must be -1…1; it was -30.</code></li>
 <li><code>run_command</code> med <code>image.straightenDocument</code> väntar tills det nya dokumentet är öppet, och misslyckas med orsaken <code>not_found</code> när det inte finns något att räta upp. Förut svarade den klart med en gång.</li>
 <li>Ångra och gör om svarar med begärans nya namn på engelska, till exempel <code>Add Adjustment · Agent</code>, i stället för <code>Agent Edit</code>.</li>

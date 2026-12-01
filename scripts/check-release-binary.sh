@@ -35,4 +35,13 @@ for feature in ${(k)MARKERS}; do
     echo "✔ $feature is switched off and not in the binary"
   fi
 done
+# The debug builds' API routes (AgentServer.swift, #if DEBUG: fixtures, memory pressure, the step limit, the journal's
+# stop, and POST /api/v1/debug/perform, which runs a menu command for a test) are never in a release. Their own words:
+DEBUG_ONLY="memory-pressure|journal-stop|unknown_fixture|step-limit|performed"
+hits=$(echo "$ALL" | grep -aE "$DEBUG_ONLY" | sort -u | head -5)
+if [[ -n "$hits" ]]; then
+  echo "✘ the debug API routes are in the binary:"; echo "$hits" | sed 's/^/    /'; found=1
+else
+  echo "✔ the debug API routes (debug/perform and the others) are not in the binary"
+fi
 exit $found

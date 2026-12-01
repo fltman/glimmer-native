@@ -125,7 +125,11 @@ extension AIController {
             fill = .pattern(PatternFill(kind: kind, scale: scale, foreground: first, background: second))
         }
         let name = step.string("name").flatMap { $0.isEmpty ? nil : $0 } ?? layerName(fill.title)
-        s.addLayer(Layer(name: name, content: .fill(fill)), actionName: stepName("New Fill Layer"))
+        // Masked by the selection when there is one, as add_adjustment is; the selection stays for the steps after it.
+        let layer = Layer(name: name, content: .fill(fill))
+        var masked = false
+        s.edit(stepName("New Fill Layer")) { masked = $0.insertLayerMaskedBySelection(layer, keepSelection: true) }
+        stepInfo = ["layer": layer.id.uuidString, "masked": masked]
     }
 
     func performAddShape(_ step: AgentStep) throws {

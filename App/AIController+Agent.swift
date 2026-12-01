@@ -624,7 +624,7 @@ extension AIController {
             let layer = Layer(name: layerName(kind.title), content: .adjustment(adjustment))
             var masked = false
             s.edit(stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)")) {
-                masked = $0.insertAdjustmentLayer(layer, keepSelection: true)
+                masked = $0.insertLayerMaskedBySelection(layer, keepSelection: true)
             }
             stepInfo = ["layer": layer.id.uuidString, "masked": masked]
         case "apply_filter":

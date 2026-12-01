@@ -437,7 +437,7 @@ private func raster(_ name: String) -> Layer {
         // The window: masked, and the selection dropped (Photoshop's way).
         var window = state
         let a = Layer(name: "Exposure", content: .adjustment(Adjustment(.exposure)))
-        let windowMasked = window.insertAdjustmentLayer(a, keepSelection: false)
+        let windowMasked = window.insertLayerMaskedBySelection(a, keepSelection: false)
         #expect(windowMasked)
         #expect(isSky(window.layer(id: a.id)?.mask))
         #expect(window.selection == nil)
@@ -445,7 +445,7 @@ private func raster(_ name: String) -> Layer {
 
         // An agent's step: masked, and the selection kept for the steps after it.
         var agent = state
-        let agentMasked = agent.insertAdjustmentLayer(a, keepSelection: true)
+        let agentMasked = agent.insertLayerMaskedBySelection(a, keepSelection: true)
         #expect(agentMasked)
         #expect(isSky(agent.layer(id: a.id)?.mask))
         #expect(agent.selection != nil)
@@ -453,8 +453,16 @@ private func raster(_ name: String) -> Layer {
         // No selection: the whole image, as before.
         var plain = state
         plain.selection = nil
-        let plainMasked = plain.insertAdjustmentLayer(a, keepSelection: false)
+        let plainMasked = plain.insertLayerMaskedBySelection(a, keepSelection: false)
         #expect(!plainMasked)
         #expect(plain.layer(id: a.id)?.mask == nil)
+
+        // A fill layer the same way (Layer › New Fill Layer, add_fill_layer): masked by the selection.
+        var fill = state
+        let f = Layer(name: "Color Fill", content: .fill(.solid(SRGBColor(0.2, 0.45, 0.9))))
+        let fillMasked = fill.insertLayerMaskedBySelection(f, keepSelection: false)
+        #expect(fillMasked)
+        #expect(isSky(fill.layer(id: f.id)?.mask))
+        #expect(fill.selection == nil && fill.activeLayerID == f.id)
     }
 }

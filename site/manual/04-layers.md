@@ -30,7 +30,7 @@ A fill layer covers the whole canvas with one of three fills:
 - **Gradient** fills with a linear or radial gradient. A new one runs from black to white, left to right.
 - **Pattern** fills with a repeating pattern: Checkerboard, Dots, Stripes, Grid or Noise.
 
-Add a mask to a fill layer to show it only in part of the image. The Gradient tool also makes a gradient fill layer when you drag across the canvas, masked by the selection if there is one.
+To fill only part of the image, make a selection first: as in Photoshop, the new fill layer gets the selection as its mask, and the selection goes away (one undo step). You can also add a mask to a fill layer later. The Gradient tool also makes a gradient fill layer when you drag across the canvas, masked by the selection if there is one.
 
 ### Text layers
 
@@ -140,7 +140,7 @@ A layer mask hides parts of a layer without erasing them. White in the mask show
 
 The **+ Mask** button in the Layers panel works like Reveal All. In the omnibar and the command palette, that row reads **Add Layer Mask (Reveal Selection)** while there is a selection, which is what it does then. A layer can have one mask.
 
-A new adjustment layer made while there is a selection gets the selection as its mask straight away. See [Adding an adjustment](07-adjustments-and-filters.md#adding-an-adjustment).
+A new adjustment or fill layer made while there is a selection gets the selection as its mask straight away. See [Adding an adjustment](07-adjustments-and-filters.md#adding-an-adjustment) and [Fill layers](#fill-layers).
 
 ### Painting a mask
 

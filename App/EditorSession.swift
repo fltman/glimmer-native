@@ -792,7 +792,7 @@ final class EditorSession {
             // With a selection, the selection becomes its mask and is dropped, as in Photoshop (one undo step).
             let layer = Layer(name: layerName(kind.title), content: .adjustment(Adjustment(kind)))
             edit(stepName("New \(String(localized: String.LocalizationValue(kind.title)))", english: "New \(kind.title)")) {
-                $0.insertAdjustmentLayer(layer, keepSelection: false)
+                $0.insertLayerMaskedBySelection(layer, keepSelection: false)
             }
             return
         }
@@ -846,13 +846,13 @@ final class EditorSession {
             addLayer(Layer(name: state.nextLayerName(prefix: String(localized: "layer.name.group", defaultValue: "Group")), blendMode: .passThrough,
                            content: .group(LayerGroup())), actionName: "New Group")
         case .newSolidFill:
-            addLayer(Layer(name: layerName("Color Fill"), content: .fill(.solid(SRGBColor(0.2, 0.45, 0.9)))), actionName: "New Fill Layer")
+            addFillLayer(Layer(name: layerName("Color Fill"), content: .fill(.solid(SRGBColor(0.2, 0.45, 0.9)))))
         case .newGradientFill:
             let w = Double(state.width), h = Double(state.height)
-            addLayer(Layer(name: layerName("Gradient Fill"), content: .fill(.gradient(
-                GradientFill(start: SIMD2(0, h / 2), end: SIMD2(w, h / 2))))), actionName: "New Fill Layer")
+            addFillLayer(Layer(name: layerName("Gradient Fill"), content: .fill(.gradient(
+                GradientFill(start: SIMD2(0, h / 2), end: SIMD2(w, h / 2))))))
         case .newPatternFill:
-            addLayer(Layer(name: layerName("Pattern Fill"), content: .fill(.pattern(PatternFill()))), actionName: "New Fill Layer")
+            addFillLayer(Layer(name: layerName("Pattern Fill"), content: .fill(.pattern(PatternFill()))))
         case .duplicateLayer:
             edit("Duplicate Layer") { $0.duplicateActiveLayer() }
         case .deleteLayer:
@@ -1051,6 +1051,11 @@ final class EditorSession {
 
     func addLayer(_ layer: Layer, actionName: String) {
         edit(actionName) { $0.insertLayerAboveActive(layer) }
+    }
+
+    /// Layer › New Fill Layer: with a selection, the selection becomes its mask and is dropped, as in Photoshop (one undo step).
+    private func addFillLayer(_ layer: Layer) {
+        edit("New Fill Layer") { $0.insertLayerMaskedBySelection(layer, keepSelection: false) }
     }
 
     private func editActive(_ name: String, _ change: @escaping (inout Layer) -> Void) {

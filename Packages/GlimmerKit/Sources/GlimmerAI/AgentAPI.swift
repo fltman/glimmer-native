@@ -464,7 +464,7 @@ public enum AgentAPI {
 
         Which layer a step acts on:
 
-        - Most operations act on the **active layer**, inside the **selection** when there is one. Make a selection with `select_subject`, `select_people`, `select_sky` or `select_all`, and clear it with `deselect`. A new adjustment layer (`add_adjustment`) gets the selection as its mask, as in Photoshop, and the selection stays for the next steps: `select_sky` then `add_adjustment` changes only the sky.
+        - Most operations act on the **active layer**, inside the **selection** when there is one. Make a selection with `select_subject`, `select_people`, `select_sky` or `select_all`, and clear it with `deselect`. A new adjustment or fill layer (`add_adjustment`, `add_fill_layer`) gets the selection as its mask, as in Photoshop, and the selection stays for the next steps: `select_sky` then `add_adjustment` changes only the sky.
         - New layers (adjustments, text, fills, `new_layer`) become the active layer.
         - Filters, `fill` and `remove_background` need a pixel layer. If the active layer isn't one, Glimmer uses the topmost visible pixel layer, so `add_adjustment` followed by `apply_filter` still filters the photo.
         - Use `select_layer` with a name or id from `GET /api/v1/documents/{id}` to pick a layer yourself.

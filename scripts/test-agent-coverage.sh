@@ -227,6 +227,23 @@ check "the window's New Curves with a selection: masked by it, and the selection
 curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
 doc; N4=$(adjs); SW=$(selw)
 check "one undo takes back the layer and its mask, and the selection is back ($N4 layers, selection $SW)" '(( N4 == N0 )) && [[ "$SW" == 400 ]]'
+# A new fill layer the same way (Layer › New Fill Layer, add_fill_layer): masked by the selection, one undo for both.
+steps '{"op":"add_fill_layer","params":{"type":"solid","color":"#3366cc"}}'
+L=$(py 'd["results"][0].get("info",{}).get("layer","")'); INFO=$(py 'd["results"][0].get("info",{}).get("masked")')
+doc; M=$(masked $L); SW=$(selw); FILLS=$(dpy 'len([l for l in d["layers"] if l.get("kind")=="fill"])')
+check "add_fill_layer with a selection: masked by it, and the selection kept (hasMask $M, info $INFO, selection $SW)" \
+  '[[ $CODE == 200 && "$M" == True && "$INFO" == True && "$SW" == 400 ]]'
+curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
+doc; F2=$(dpy 'len([l for l in d["layers"] if l.get("kind")=="fill"])'); SW=$(selw)
+check "one undo takes back the fill layer and its mask ($FILLS→$F2 fill layers, selection $SW)" '(( F2 == FILLS - 1 )) && [[ "$SW" == 400 ]]'
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/debug/perform" \
+  -d "{\"document\":\"$DOC\",\"command\":\"layer.fill.solid\"}")
+doc; L=$(dpy 'd["activeLayer"]["id"]'); M=$(masked $L); SW=$(selw); K=$(dpy "[l.get('kind') for l in d['layers'] if l['id']=='$L'][0]")
+check "the window's Solid Color with a selection: a fill layer masked by it, and the selection dropped ($K, hasMask $M, selection $SW)" \
+  '[[ $CODE == 200 && "$K" == fill && "$M" == True && "$SW" == none ]]'
+curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
+doc; F3=$(dpy 'len([l for l in d["layers"] if l.get("kind")=="fill"])'); SW=$(selw)
+check "one undo takes back the fill layer and its mask, and the selection is back ($F3 fill layers, selection $SW)" '(( F3 == FILLS - 1 )) && [[ "$SW" == 400 ]]'
 steps '{"op":"deselect"}'
 
 # The import report is in GET document (nothing to report for a blank one).
