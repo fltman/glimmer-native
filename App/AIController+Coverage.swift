@@ -68,6 +68,14 @@ extension AIController {
         try s.strokeSelection(width: width, color: color, position: position)
     }
 
+    func performLockTransparency(_ step: AgentStep) throws {
+        let layer = try targetLayer(step)
+        guard layer.isRaster else { throw StepError("\(layer.name) isn't a pixel layer; Lock Transparent Pixels works on pixel layers.", reason: "wrong_type") }
+        let locked = step.params["locked"]?.bool ?? true
+        session.edit(stepName(locked ? "Lock Transparent Pixels" : "Unlock Transparent Pixels")) { $0.updateLayer(layer.id) { $0.lockTransparency = locked } }
+        stepInfo = ["layer": layer.id.uuidString, "lockTransparency": locked]
+    }
+
     func performUpdateAdjustment(_ step: AgentStep) throws {
         let layer = try targetLayer(step)
         guard case .adjustment(var adjustment) = layer.content else {

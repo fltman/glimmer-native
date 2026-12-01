@@ -749,6 +749,61 @@
         }
       }
     },
+    "Lock Transparency": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås genomskinlighet"
+          }
+        }
+      }
+    },
+    "Lock Transparent Pixels": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås genomskinliga pixlar"
+          }
+        }
+      }
+    },
+    "Lock Transparent Pixels works on pixel layers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås genomskinliga pixlar gäller pixellager."
+          }
+        }
+      }
+    },
+    "Transparent pixels locked": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genomskinliga pixlar låsta"
+          }
+        }
+      }
+    },
+    "Unlock Transparent Pixels": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lås upp genomskinliga pixlar"
+          }
+        }
+      }
+    },
     "Path to Selection": {
       "extractionState": "manual",
       "localizations": {

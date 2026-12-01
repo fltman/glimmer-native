@@ -768,6 +768,15 @@ Change a layer's opacity, blend mode, visibility or name. One undo step.
 | `visible` | boolean | Optional. Show or hide the layer. |
 | `name` | string | Optional. The new name. |
 
+### `lock_transparency`
+
+Lock or unlock a pixel layer's transparent pixels, like Layer › Lock Transparent Pixels: while locked, painting, fills, filters, AI edits and steps change only the pixels that are there; moving and transforming still work. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `target` | string | Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id. |
+| `locked` | boolean | Optional. true (default) to lock, false to unlock. |
+
 ### `add_waveform`
 
 Draw the waveform of the sound open in Jämmer (the series' audio editor, a separate app) as a new shape layer, for a cover or poster. It stays a vector shape the user can recolor, move and style.
@@ -822,6 +831,7 @@ Run an editor menu command.
 | `layer.newGroup` | New Group |
 | `layer.group` | Group Layers |
 | `layer.ungroup` | Ungroup |
+| `layer.lockTransparency` | Lock Transparent Pixels |
 | `layer.clip` | Create/Release Clipping Mask |
 | `layer.mask.revealAll` | Add Layer Mask (Reveal All) |
 | `layer.mask.hideAll` | Add Layer Mask (Hide All) |

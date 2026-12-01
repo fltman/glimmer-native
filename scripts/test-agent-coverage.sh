@@ -44,10 +44,15 @@ for y in range(h):
     rows.append(line); prev = line
 # Optionally only inside x y width height (the PNG's pixels).
 rx, ry, rw, rh = (int(v) for v in sys.argv[2:6]) if len(sys.argv) >= 6 else (0, 0, w, h)
-red = sum(1 for y in range(ry, ry + rh) for x in range(rx * bpp, (rx + rw) * bpp, bpp) if rows[y][x] > 200 and rows[y][x+1] < 60 and rows[y][x+2] < 60)
+# Optionally another colour than red (hex), within 60 on each channel.
+want = bytes.fromhex(sys.argv[6]) if len(sys.argv) >= 7 else None
+def hit(r, x):
+    if want is None: return r[x] > 200 and r[x+1] < 60 and r[x+2] < 60
+    return all(abs(r[x+i] - want[i]) <= 60 for i in range(3))
+red = sum(1 for y in range(ry, ry + rh) for x in range(rx * bpp, (rx + rw) * bpp, bpp) if hit(rows[y], x))
 print(round(red / (rw * rh), 2))
 PYRED
-redshare() { python3 -I $OUT/red.py "$@" 2>/dev/null; }   # <png> [x y width height]
+redshare() { python3 -I $OUT/red.py "$@" 2>/dev/null; }   # <png> [x y width height [rrggbb]]
 # A step's reason, or a refused request's (a request refused before it runs, such as for a missing model, says it in error.code).
 reason() { py '[r.get("reason") for r in d.get("results",[]) if r.get("reason")] or d.get("error",{}).get("reason") or d.get("error",{}).get("code")'; }
 
@@ -412,6 +417,55 @@ fliplook; EDGE=$(redshare $OUT/flip.png 92 130 16 20); MID=$(redshare $OUT/flip.
 check "border_selection makes a 20 px ring about the edge ($RB; red on the edge $EDGE, in the middle $MID)" '[[ "$RB" == 90,90,120,100 && "$EDGE" == 1.0 && "$MID" == 0.0 ]]'
 flipreq '{"op":"border_selection","params":{"width":2000}}'
 check "a width past 1000 is refused before anything runs ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+
+# Lock Transparent Pixels (lock_transparency; Layer › Lock Transparent Pixels): every pixel path keeps the locked layer's
+# alpha, so what was transparent stays so: fill, a filter, the brush (stroke_path), the eraser (clear_selection), an
+# on-device AI edit (heal_selection) and stroke_selection. Moving still works, and unlocked it paints everywhere. A red
+# 100 × 80 box at 100,100 on a white document; "white" outside the box means the lock held there.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Lock"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"Shape"}},{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":80}},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+flipreq '{"op":"lock_transparency","params":{"target":"Shape"}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; LK=$(dpy "[l.get('lockTransparency', False) for l in d['layers'] if l['name']=='Shape'][0]")
+check "lock_transparency locks the layer, and GET document says so ($CODE, $LK)" '[[ $CODE == 200 && "$LK" == True ]]'
+# Fill with no selection would cover the canvas: locked, only the box turns blue.
+flipreq '{"op":"fill","params":{"color":"#0000ff"}}'
+fliplook; IN=$(redshare $OUT/flip.png 110 110 80 60 0000ff); OUTW=$(redshare $OUT/flip.png 20 20 60 60 ffffff)
+check "locked: fill turns only the box blue (blue in the box $IN, white outside $OUTW)" '[[ "$IN" == 1.0 && "$OUTW" == 1.0 ]]'
+# A wide blur would spread the box's colour into the white around it.
+flipreq '{"op":"apply_filter","params":{"type":"gaussian_blur","params":{"radius":30}}}'
+fliplook; RIM=$(redshare $OUT/flip.png 80 100 15 80 ffffff)
+check "locked: a blur doesn't spread past the box (white just outside $RIM)" '[[ "$RIM" == 1.0 ]]'
+# The brush: a stroke along a path that runs through the box and far outside it.
+flipreq '{"op":"add_path","params":{"points":[[20,140],[380,140]],"closed":false,"name":"Line"}},{"op":"stroke_path","params":{"path":"Line","color":"#ff0000","width":20}}'
+fliplook; LINEOUT=$(redshare $OUT/flip.png 30 135 40 10 ffffff); LINEIN=$(redshare $OUT/flip.png 120 135 60 10 ff0000)
+check "locked: the brush paints only inside the box ($CODE; red on the line inside $LINEIN, white on it outside $LINEOUT)" '[[ $CODE == 200 && "$LINEIN" == 1.0 && "$LINEOUT" == 1.0 ]]'
+# The eraser: Clear takes nothing away.
+flipreq '{"op":"select_rect","params":{"x":90,"y":90,"width":60,"height":50}},{"op":"clear_selection"},{"op":"deselect"}'
+fliplook; KEPT=$(redshare $OUT/flip.png 105 105 30 20 ffffff)
+check "locked: Clear erases nothing (white where it erased in the box: $KEPT)" '[[ "$KEPT" == 0.0 ]]'
+# An on-device AI edit that writes pixels: Heal over the box's edge, in the layer itself (sampleAllLayers false; with it
+# on, Heal puts its result on a layer of its own, which the lock doesn't concern), leaves the outside transparent.
+flipreq '{"op":"select_rect","params":{"x":80,"y":120,"width":40,"height":40}},{"op":"heal_selection","params":{"sampleAllLayers":false}},{"op":"deselect"}'
+fliplook; HEALOUT=$(redshare $OUT/flip.png 82 122 15 36 ffffff)
+check "locked: Heal writes nothing outside the box ($CODE; white outside $HEALOUT)" '[[ $CODE == 200 && "$HEALOUT" == 1.0 ]]'
+# An edit that both moves and paints: Heal entirely in the transparent area beside the box takes its texture from around,
+# the box's colour among it; unlocked it would paint there, locked it must leave it transparent.
+flipreq '{"op":"select_rect","params":{"x":60,"y":110,"width":36,"height":60}},{"op":"heal_selection","params":{"sampleAllLayers":false}},{"op":"deselect"}'
+fliplook; BESIDE=$(redshare $OUT/flip.png 62 112 32 56 ffffff)
+check "locked: Heal beside the box, sampling it, paints nothing there ($CODE; white $BESIDE)" '[[ $CODE == 200 && "$BESIDE" == 1.0 ]]'
+# stroke_selection outside the box: nothing.
+flipreq '{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":80}},{"op":"stroke_selection","params":{"width":10,"color":"#00ff00","position":"outside"}},{"op":"deselect"}'
+fliplook; RING=$(redshare $OUT/flip.png 91 120 7 40 ffffff)
+check "locked: stroke_selection outside the box paints nothing ($RING white)" '[[ "$RING" == 1.0 ]]'
+# Moving a locked layer is allowed: the box goes 150 px to the right.
+flipreq '{"op":"transform_layer","params":{"target":"Shape","moveX":150}}'
+fliplook; OLD=$(redshare $OUT/flip.png 110 110 30 20 ffffff); NEW=$(redshare $OUT/flip.png 260 110 30 20 ffffff)
+check "locked: the layer still moves (white where it was $OLD, where it went $NEW)" '[[ $CODE == 200 && "$OLD" == 1.0 && "$NEW" == 0.0 ]]'
+# Unlocked, fill covers the canvas again.
+flipreq '{"op":"lock_transparency","params":{"target":"Shape","locked":false}},{"op":"fill","params":{"color":"#0000ff"}}'
+fliplook; ALLB=$(redshare $OUT/flip.png 20 20 60 60 0000ff)
+check "unlocked: fill paints everywhere again (blue in the corner $ALLB)" '[[ "$ALLB" == 1.0 ]]'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'

@@ -70,6 +70,7 @@ Each row shows, from left to right:
 - **The mask thumbnail**, if the layer has a mask. It is dimmed and crossed out in red while the mask is disabled.
 - **The name.** Below it, Glimmer shows the blend mode and opacity when they aren't Normal and 100 %.
 - **fx**, when the layer has a layer style turned on.
+- **A lock**, when the layer's transparent pixels are locked.
 
 A clipped layer shows a small bent arrow before its thumbnail. A group has a disclosure arrow; click it to expand or collapse the group. The layers inside an expanded group are indented.
 
@@ -98,6 +99,7 @@ With the Layers panel in front, ⌫ deletes the selected layer, ⌘C and ⌘X co
 | **+ Mask** | Adds a layer mask (Reveal All, or from the selection) |
 | Half-filled circle | A menu of every adjustment layer, plus Solid Color Fill, Gradient Fill and Pattern Fill |
 | **fx** | Opens Layer Style… |
+| Lock | Locks or unlocks the active pixel layer's transparent pixels (see [Lock Transparent Pixels](#lock-transparent-pixels)) |
 | **Delete** | Deletes the active layer |
 
 New layers always go directly above the active layer, inside the same group.
@@ -288,6 +290,10 @@ Other commands in the Layer menu:
 **New Layer via Copy** copies the selected pixels of the active pixel layer onto a new layer above it. Without a selection it duplicates the whole layer. Choose **Layer › New Layer via Copy** or press ⌘J.
 
 **New Layer via Cut** moves the selected pixels onto a new layer above, and leaves a transparent hole where they were. It is one undo step, so one ⌘Z puts them back. As in Photoshop, it needs a selection and is dimmed without one. Choose **Layer › New Layer via Cut** or press ⇧⌘J.
+
+## Lock Transparent Pixels
+
+**Layer › Lock Transparent Pixels**, or the lock button under the Layers list, locks the transparent pixels of the active pixel layer, as in Photoshop. While it is locked, painting, the eraser, fills, filters, Stroke, Heal and the AI edits change only the colour of the pixels that are there: what is transparent stays transparent, and a half-transparent pixel keeps its opacity. Recolour a cut-out, a text that has become pixels or a painted shape without a mask or a steady hand. Moving and transforming the layer still work. The row shows a lock while it is locked, and the lock is saved with the document. Choose the command again to unlock. It works on pixel layers; Photoshop's / key for it isn't Glimmer's, since / jumps to the search bar.
 
 ## Properties for adjustments and fills
 

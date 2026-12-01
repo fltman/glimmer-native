@@ -26,7 +26,7 @@ import Testing
         let pen = try Self.source("EditorSession+Paths.swift")
         #expect(pen.contains("live(\"Edit Path\") { $0.paths.append(path) }") && pen.contains("updatePath(live: true) { path in"), "a pen click and its drag are two steps")
         let nudge = try #require(PaidQuestionTests.functions(session).first { $0.name == "nudgeActiveLayer" })
-        #expect(nudge.body.contains("live(\"Nudge\")"), "every arrow-key repeat is its own step")
+        #expect(nudge.body.contains("live(\"Nudge\", movesPixels: true)"), "every arrow-key repeat is its own step")
     }
 
     @Test func viewStateIsNeverAnUndoStep() throws {
@@ -849,4 +849,31 @@ import Testing
         #expect(bar.contains("AIController.hasImageKey") && !bar.contains("hasAPIKey") && !bar.contains("OpenRouter key"),
                 "the selection bar's Generate and Remove need the chosen picture service's key")
     }
+
+    /// Lock Transparent Pixels holds at the commit point for every edit but those that only move pixels, which say so
+    /// with `movesPixels: true`. These are exactly they: a painting path that took the exemption would let the lock
+    /// through unseen, so a new one fails here until it is named (and tried in test-agent-coverage.sh).
+    @Test func onlyEditsThatMovePixelsAreLetPastTheTransparencyLock() throws {
+        let files = ["EditorSession.swift", "EditorSession+Crop.swift", "EditorSession+Transform.swift", "EditorSession+Tools.swift",
+                     "EditorSession+Filters.swift", "AIController+Agent.swift", "AIController+Coverage.swift", "AIController+Canvas.swift",
+                     "AIController+Transform.swift", "AgentServer.swift", "CanvasView.swift", "LayersPanel.swift"]
+        var found: [String] = []
+        for file in files {
+            let lines = try Self.source(file).components(separatedBy: "\n")
+            for (n, line) in lines.enumerated() where line.contains("movesPixels: true") {
+                // The method it is in: the nearest declaration at the type's level above it.
+                let method = lines[..<n].reversed().first { $0.hasPrefix("    func ") || $0.hasPrefix("    private func ") }
+                    .flatMap { $0.split(separator: "func ").last?.prefix { $0.isLetter || $0.isNumber } }.map(String.init) ?? "?"
+                found.append("\(file) \(method)")
+            }
+        }
+        #expect(Set(found) == ["EditorSession.swift flipLayer", "EditorSession.swift merge", "EditorSession.swift nudgeActiveLayer",
+                               "EditorSession.swift commitTranslation", "EditorSession+Crop.swift cropCanvas",
+                               "EditorSession+Crop.swift transformCanvas", "EditorSession+Transform.swift commitTransform"],
+                "\(Set(found).sorted())")
+        let document = try Self.source("GlimmerDocument.swift")
+        #expect(document.contains("if !movesPixels { after.keepTransparencyLocks(from: before) }"), "edit applies the lock")
+        #expect(document.contains("after.keepTransparencyLocks(from: before)\n            state = after"), "an interactive commit applies it too")
+    }
+
 }

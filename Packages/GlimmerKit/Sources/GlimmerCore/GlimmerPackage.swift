@@ -61,6 +61,7 @@ public enum GlimmerPackage {
                                 effects: layer.effects.hasEnabled || layer.effects != LayerEffects() ? layer.effects : nil)
             r.vectorMask = layer.vectorMask
             r.formerText = layer.formerText
+            r.lockTransparency = layer.lockTransparency ? true : nil
             if let raw = layer.raw, raw.data.count <= RawSource.maxBytes {
                 var changed = false
                 if case .raster(let grid) = layer.content { changed = raw.developedSignature != grid.contentSignature }
@@ -179,6 +180,7 @@ public enum GlimmerPackage {
                              blendMode: r.blendMode, mask: mask, vectorMask: r.vectorMask, isClipped: r.clipped ?? false,
                              effects: r.effects ?? LayerEffects(), content: content)
             made.formerText = r.formerText.map { String($0.prefix(10_000)) }
+            made.lockTransparency = r.lockTransparency ?? false
             // The RAW file is kept only when it is there whole: the layer's pixels stand without it.
             if let raw = r.raw, case .raster(let grid) = content, let bytes = files["\(id).raw"]?.regularFileContents,
                bytes.count == raw.byteCount, bytes.count <= RawSource.maxBytes {

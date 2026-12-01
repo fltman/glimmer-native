@@ -145,6 +145,7 @@ struct LayersPanel: View {
                 .background(Theme.raised, in: .rect(cornerRadius: 6))
                 .help("New Adjustment or Fill Layer")
                 footerButton("fx", "Layer Style", .layerStyle)
+                footerButton(session.activeLayer?.lockTransparency == true ? "lock.fill" : "lock", "Lock Transparent Pixels", .toggleLockTransparency)
                 Spacer()
                 textButton("Delete", .deleteLayer)
             }
@@ -389,6 +390,11 @@ private struct LayerRow: View {
             Spacer(minLength: 0)
             if layer.effects.hasEnabled {
                 Text("fx").font(.caption.italic().bold()).foregroundStyle(.secondary)
+            }
+            if layer.lockTransparency {
+                Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary)
+                    .help("Transparent pixels locked")
+                    .accessibilityLabel(Text("Transparent pixels locked"))
             }
         }
         .padding(.vertical, 2)

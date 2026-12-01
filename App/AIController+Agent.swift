@@ -753,6 +753,8 @@ extension AIController {
             try performSelectRect(step)
         case "set_layer":
             try performSetLayer(step)
+        case "lock_transparency":
+            try performLockTransparency(step)
         #if GLIMMER_RAW
         case "develop_raw":
             try await performDevelopRaw(step)

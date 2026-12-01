@@ -164,6 +164,7 @@ struct GlimmerCommands: Commands {
             items([.flipLayerHorizontal, .flipLayerVertical])
             Divider()
             toggle(.toggleClipping)
+            toggle(.toggleLockTransparency)
             Menu("Layer Mask") {
                 items([.addMaskRevealAll, .addMaskHideAll])
                 Divider()

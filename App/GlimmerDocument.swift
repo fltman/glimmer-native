@@ -186,12 +186,14 @@ final class GlimmerDocument: Document {
     /// `separateStep`: for changes made outside a user event (an AI job finishing, the agent
     /// API), which must be undo steps of their own (`UndoManager.separateStep`).
     @MainActor
-    func edit(_ actionName: String, undoManager: UndoManager?, separateStep: Bool = false,
+    func edit(_ actionName: String, undoManager: UndoManager?, separateStep: Bool = false, movesPixels: Bool = false,
               _ change: (inout DocumentState) throws -> Void) rethrows {
         willChange?()
         let before = state
         var after = state
         try change(&after)
+        // Lock Transparent Pixels holds for every edit that paints; one that moves pixels (`movesPixels`) is let through.
+        if !movesPixels { after.keepTransparencyLocks(from: before) }
         state = after
         if separateStep, let undoManager {
             undoManager.separateStep { registerUndo(actionName, undoManager: undoManager, restoring: before) }
@@ -203,7 +205,12 @@ final class GlimmerDocument: Document {
     /// Records an undo step for a change that was applied interactively (e.g. a
     /// slider drag), restoring `before`.
     @MainActor
-    func commitInteractiveEdit(_ actionName: String, undoManager: UndoManager?, before: DocumentState) {
+    func commitInteractiveEdit(_ actionName: String, undoManager: UndoManager?, before: DocumentState, movesPixels: Bool = false) {
+        if !movesPixels {
+            var after = state
+            after.keepTransparencyLocks(from: before)
+            state = after
+        }
         registerUndo(actionName, undoManager: undoManager, restoring: before)
     }
 

@@ -228,7 +228,7 @@ extension EditorSession {
         // Keep the zoom and centre the new canvas, as the web app does.
         if w != state.width || h != state.height { canvas.keepZoomOnResize = true }
         let d = SIMD2(Double(-x), Double(-y))
-        edit(actionName) { state in
+        edit(actionName, movesPixels: true) { state in
             state.layers = layers
             state.width = w
             state.height = h
@@ -356,7 +356,7 @@ extension EditorSession {
                 try transformedLayer(layer, rot, limit: limit, keepText: scaling, scaleEffects: scaling, renderer: renderer, metal: metal)
             }
             let layers = try state.layers.map(rotateLayer)
-            edit(actionName) { state in
+            edit(actionName, movesPixels: true) { state in
                 state.layers = layers
                 state.width = w
                 state.height = h

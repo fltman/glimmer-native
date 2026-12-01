@@ -579,6 +579,7 @@ enum AgentRouter {
     static func describe(_ layer: Layer, canvas: PixelRect) -> [String: Any] {
         var d: [String: Any] = ["id": layer.id.uuidString, "name": layer.name, "visible": layer.isVisible,
                                 "opacity": layer.opacity, "blendMode": layer.blendMode.rawValue, "hasMask": layer.mask != nil]
+        if layer.lockTransparency { d["lockTransparency"] = true }
         d.merge(boundsInfo(layer, canvas: canvas)) { _, new in new }
         // The words of a layer that was text in an imported file and is pixels now.
         if let words = layer.formerText { d["formerText"] = words }

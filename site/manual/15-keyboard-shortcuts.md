@@ -58,7 +58,7 @@ Pattern Stamp, Blur, Sharpen and Smudge have no key. Pick them in the tool palet
 | ⌥-click an eye | Show only that layer; again to show the others as they were |
 | ⌘-click a thumbnail | Select that layer's pixels; ⇧⌘-click adds them, ⌥⌘-click takes them away |
 | Tab | Hide or show the interface. With Full Keyboard Access on, Tab moves the focus to the next control instead (View › Hide Interface still hides it) |
-| / | Jump to the search bar at the bottom (the command palette when the bar is hidden) |
+| / | Jump to the search bar at the bottom (the command palette when the bar is hidden). In Photoshop / locks transparent pixels; in Glimmer that is **Layer › Lock Transparent Pixels** or the lock under the Layers list |
 | ↩ | Apply: Free Transform, Crop, Liquify, finish a lasso or a path segment, keep a Magic Select result |
 | Esc | Cancel: Free Transform, Crop, Liquify, a lasso; discard an unfinished path; discard Magic Select points |
 

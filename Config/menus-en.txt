@@ -201,6 +201,7 @@ Layer › Arrange › Send to Back	⇧⌘Ö
 Layer › Flip Layer Horizontal	
 Layer › Flip Layer Vertical	
 Layer › Create Clipping Mask	⌥⌘G
+Layer › Lock Transparent Pixels	
 Layer › Layer Mask	
 Layer › Layer Mask › Add Layer Mask (Reveal All)	
 Layer › Layer Mask › Add Layer Mask (Hide All)	

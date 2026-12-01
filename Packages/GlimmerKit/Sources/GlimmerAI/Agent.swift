@@ -451,6 +451,10 @@ public enum AgentPlanner {
             AgentParam("visible", "boolean", "Optional. Show or hide the layer."),
             AgentParam("name", "string", "Optional. The new name."),
         ]),
+        AgentOp("lock_transparency", "Lock or unlock a pixel layer's transparent pixels, like Layer › Lock Transparent Pixels: while locked, painting, fills, filters, AI edits and steps change only the pixels that are there; moving and transforming still work. One undo step.", [
+            AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
+            AgentParam("locked", "boolean", "Optional. true (default) to lock, false to unlock."),
+        ]),
         AgentOp("add_waveform", "Draw the waveform of the sound open in Jämmer (the series' audio editor, a separate app) as a new shape layer, for a cover or poster. It stays a vector shape the user can recolor, move and style.", [
             AgentParam("style", "string", "Optional. bars (default) or wave (one outline).", options: SiblingWaveform.Style.allCases.map(\.rawValue)),
             AgentParam("bars", "number", "Optional. How many bars, 16–400 (default 64).", range: 16...400),

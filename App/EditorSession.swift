@@ -538,10 +538,11 @@ final class EditorSession {
 
     // MARK: Editing helpers
 
-    func edit(_ name: String, _ change: (inout DocumentState) throws -> Void) {
+    /// `movesPixels`: Move, Free Transform, crop, rotate, flip and merge, which Lock Transparent Pixels lets through.
+    func edit(_ name: String, movesPixels: Bool = false, _ change: (inout DocumentState) throws -> Void) {
         commitLiveEdit()
         do {
-            try document.edit(name, undoManager: undoManager, change)
+            try document.edit(name, undoManager: undoManager, movesPixels: movesPixels, change)
         } catch {
             report(error)
         }
@@ -558,7 +559,7 @@ final class EditorSession {
 
     // MARK: Live edits (sliders, colour wells)
 
-    @ObservationIgnored private var liveEdit: (name: String, before: DocumentState)?
+    @ObservationIgnored private var liveEdit: (name: String, before: DocumentState, movesPixels: Bool)?
     /// The layer a live gesture on "the active layer" changes, fixed while the gesture lasts.
     @ObservationIgnored private var liveLayerTarget: UUID?
     @ObservationIgnored private var liveEditCommit: Task<Void, Never>?
@@ -581,10 +582,10 @@ final class EditorSession {
 
     /// Applies a change immediately and records one undo step once the control
     /// goes quiet (or `commitLiveEdit()` is called, e.g. when a drag ends).
-    func live(_ name: String, _ change: (inout DocumentState) -> Void) {
+    func live(_ name: String, movesPixels: Bool = false, _ change: (inout DocumentState) -> Void) {
         if liveEdit == nil || liveEdit?.name != name {
             commitLiveEdit()
-            liveEdit = (name, state)
+            liveEdit = (name, state, movesPixels)
         }
         change(&document.state)
         liveEditCommit?.cancel()
@@ -602,7 +603,7 @@ final class EditorSession {
         if liveHolds == 0 { liveLayerTarget = nil }
         guard let edit = liveEdit else { return }
         liveEdit = nil
-        document.commitInteractiveEdit(edit.name, undoManager: undoManager, before: edit.before)
+        document.commitInteractiveEdit(edit.name, undoManager: undoManager, before: edit.before, movesPixels: edit.movesPixels)
     }
 
     /// Discards an in-progress live edit (e.g. Cancel in a dialog).
@@ -684,6 +685,9 @@ final class EditorSession {
             return path.last! > 0 ? ok : no(String(localized: "The layer is already at the bottom."))
         case .ungroupLayers:
             return layer?.isGroup == true ? ok : no(String(localized: "Select a group to ungroup."))
+        case .toggleLockTransparency:
+            guard let layer else { return no(noLayer) }
+            return layer.isRaster ? ok : no(String(localized: "Lock Transparent Pixels works on pixel layers."))
         case .toggleClipping:
             guard let path else { return no(noLayer) }
             return layer?.isClipped == true || path.last! > 0 ? ok : no(String(localized: "The bottom layer has nothing below it to clip to."))
@@ -787,6 +791,7 @@ final class EditorSession {
         switch id {
         case .toggleGammaBlending: state.blendSpace == .gamma
         case .toggleClipping: activeLayer?.isClipped == true
+        case .toggleLockTransparency: activeLayer?.lockTransparency == true
         case .toggleRulers: state.aids.rulersVisible
         case .toggleGrid: state.aids.grid.isVisible
         case .toggleSnap: state.aids.snap
@@ -887,6 +892,9 @@ final class EditorSession {
             edit("Group Layer") { $0.groupActiveLayer(name: $0.nextLayerName(prefix: String(localized: "layer.name.group", defaultValue: "Group"))) }
         case .ungroupLayers:
             edit("Ungroup") { $0.ungroupActiveLayer() }
+        case .toggleLockTransparency:
+            let locked = activeLayer?.lockTransparency == true
+            editActive(locked ? "Unlock Transparent Pixels" : "Lock Transparent Pixels") { $0.lockTransparency = !locked }
         case .toggleClipping:
             let clipped = activeLayer?.isClipped == true
             editActive(clipped ? "Release Clipping Mask" : "Create Clipping Mask") { $0.isClipped = !clipped }
@@ -1192,7 +1200,7 @@ final class EditorSession {
             let renderer = try SmartObjectRenderer(context: metal)
             let flipped = try transformedLayer(layer, rot, limit: limit, keepText: true, scaleEffects: false, renderer: renderer, metal: metal)
             let id = layer.id
-            edit(horizontal ? "Flip Layer Horizontal" : "Flip Layer Vertical") { $0.updateLayer(id) { $0 = flipped } }
+            edit(horizontal ? "Flip Layer Horizontal" : "Flip Layer Vertical", movesPixels: true) { $0.updateLayer(id) { $0 = flipped } }
         } catch {
             report(error)
         }
@@ -1204,7 +1212,7 @@ final class EditorSession {
         guard let group, let metal else { return }
         do {
             let tiles = try DocumentCompositor.rasterize(group, bounds: state.bounds, blendSpace: state.blendSpace, context: metal)
-            edit(name) { apply(&$0, tiles) }
+            edit(name, movesPixels: true) { apply(&$0, tiles) }
         } catch {
             report(error)
         }
@@ -1343,7 +1351,7 @@ final class EditorSession {
         guard let id = state.activeLayerID, offset != .zero, let metal, let layer = state.layer(id: id) else { return }
         do {
             let moved = try TileOperations.translate(layer, by: offset, context: metal)
-            live("Nudge") { $0.updateLayer(id) { $0 = moved } }
+            live("Nudge", movesPixels: true) { $0.updateLayer(id) { $0 = moved } }
         } catch {
             report(error)
         }
@@ -1372,7 +1380,7 @@ final class EditorSession {
         guard offset != .zero, let metal, let layer = state.layer(id: id) else { return }
         do {
             let moved = try TileOperations.translate(layer, by: offset, context: metal)
-            edit(actionName) { $0.updateLayer(id) { $0 = moved } }
+            edit(actionName, movesPixels: true) { $0.updateLayer(id) { $0 = moved } }
         } catch {
             report(error)
         }

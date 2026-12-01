@@ -62,6 +62,8 @@ public struct LayerRecord: Codable, Sendable {
     public var text: TextLayer?
     /// See `Layer.formerText`.
     public var formerText: String?
+    /// See `Layer.lockTransparency`; absent (older files, or unlocked) means unlocked.
+    public var lockTransparency: Bool?
     /// A layer developed from a RAW file: its settings, name and the signature of the developed
     /// pixels. The file's bytes are in the package as `<id>.raw`.
     public struct RawRecord: Codable, Sendable {

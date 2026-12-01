@@ -125,7 +125,7 @@ Each opens a small dialog. Type a number of pixels and click **OK**.
 
 - **Feather…** asks for a **Feather radius**. The edge becomes a soft transition about that wide.
 - **Expand…** and **Contract…** ask how many pixels to move the edge by.
-- **Border…** asks for a **Width** and makes the selection a ring that wide, centred on its old edge, as Photoshop's Select › Modify › Border does. Fill it to draw a soft-edged frame, or use it to work on an outline only.
+- **Border…** asks for a **Width** and makes the selection a ring that wide, centered on its old edge, as Photoshop's Select › Modify › Border does. Fill it to draw a soft-edged frame, or use it to work on an outline only.
 
 ## The selection bar
 

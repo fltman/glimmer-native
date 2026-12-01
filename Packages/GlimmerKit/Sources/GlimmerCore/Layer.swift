@@ -141,6 +141,9 @@ public struct Layer: Identifiable, Sendable {
     /// A layer developed from a RAW file keeps the file and its settings (saved), so it can
     /// be developed again. Its content is the developed picture, as ordinary pixels.
     public var raw: RawSource?
+    /// Lock Transparent Pixels (Photoshop's): painting, fills, filters and AI edits change the colour of the pixels that
+    /// are there, never how opaque a pixel is; moving and transforming the layer still work. Saved.
+    public var lockTransparency = false
     /// Clips to the nearest non-clipped sibling below.
     public var isClipped: Bool
     public var effects: LayerEffects

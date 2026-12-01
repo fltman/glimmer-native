@@ -84,6 +84,7 @@ extension CommandID {
     public static let newGroup: CommandID = "layer.newGroup"
     public static let groupLayers: CommandID = "layer.group"
     public static let ungroupLayers: CommandID = "layer.ungroup"
+    public static let toggleLockTransparency: CommandID = "layer.lockTransparency"
     public static let toggleClipping: CommandID = "layer.clip"
     public static let addMaskRevealAll: CommandID = "layer.mask.revealAll"
     public static let addMaskHideAll: CommandID = "layer.mask.hideAll"
@@ -303,6 +304,8 @@ public struct CommandRegistry: Sendable {
                           shortcut: KeyShortcut("g"), keywords: ["folder"]),
         CommandDescriptor(.ungroupLayers, "Ungroup", category: .layer,
                           shortcut: KeyShortcut("g", [.command, .shift])),
+        CommandDescriptor(.toggleLockTransparency, "Lock Transparent Pixels", category: .layer,
+                          keywords: ["lock transparency", "preserve transparency", "paint inside", "lock alpha"]),
         CommandDescriptor(.toggleClipping, "Create/Release Clipping Mask", category: .layer,
                           shortcut: KeyShortcut("g", [.command, .option]), keywords: ["clip"]),
         CommandDescriptor(.addMaskRevealAll, "Add Layer Mask (Reveal All)", category: .layer, keywords: ["mask", "reveal selection"]),

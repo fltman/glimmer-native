@@ -393,12 +393,12 @@ extension EditorSession {
                 }
             }
             overrides = .none
-            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before)
+            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before, movesPixels: true)
             return
         }
         if t.originalVector != nil, let before = originalShapeState {
             originalShapeState = nil
-            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before)
+            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before, movesPixels: true)
             return
         }
         if t.isSmart {
@@ -412,9 +412,9 @@ extension EditorSession {
                 }
             }
             document.state = current
-            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before)
+            document.commitInteractiveEdit("Free Transform", undoManager: undoManager, before: before, movesPixels: true)
         } else if let grid = overrides.pixels[t.layerID] {
-            edit("Free Transform") { $0.updateLayer(t.layerID) { $0.tiles = grid } }
+            edit("Free Transform", movesPixels: true) { $0.updateLayer(t.layerID) { $0.tiles = grid } }
         }
         overrides = .none
     }
