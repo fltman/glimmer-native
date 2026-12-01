@@ -116,9 +116,11 @@ final class AIController {
 
     // MARK: Setup
 
-    var hasAPIKey: Bool { (try? Self.apiKey()) != nil }
+    /// Read through `KeyChanges`, so a view showing it is drawn again when a key is saved or removed in Settings.
+    var hasAPIKey: Bool { _ = KeyChanges.shared.generation; return (try? Self.apiKey()) != nil }
     /// Whether the picture service chosen in Settings has a key saved (OpenRouter unless another is chosen).
     static var hasImageKey: Bool {
+        _ = KeyChanges.shared.generation
         let p = imageProvider
         if p.slug == "openrouter" { return (try? apiKey()) != nil }
         return ((try? ProviderKeys.keychain.key(for: p.slug)) ?? nil) != nil
@@ -197,7 +199,7 @@ final class AIController {
     }
 
     /// Whether a text request can be made at all (a key where one is needed, and a model).
-    var hasTextModel: Bool { (try? textModel()) != nil }
+    var hasTextModel: Bool { _ = KeyChanges.shared.generation; return (try? textModel()) != nil }
 
     static let imageProviderKey = "ai.imageProvider"
     static func imageModelKey(_ slug: String) -> String { "ai.imageModel.\(slug)" }

@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// The one list of AI services Glimmer can use (the-apps/PROVIDERS.md). Key fields in
 /// Settings, model pickers, "key missing" messages, the agent API's key status and the table
@@ -264,7 +265,10 @@ public struct ProviderKeys: Sendable {
     /// 2026-11-28: the Release copies "didn't start their agent server").
     public static var keychainService: String { AppIdentity.ownBundleID }
 
-    public func store(for slug: String) -> any SecretStore { store(slug) }
+    /// The store for `slug`. Saving or removing a key through it counts in `KeyChanges`, so an open window that shows
+    /// whether a key is there reads it again at once (Flimmer's keyreload, 2026-12-01: a key added in Settings wasn't seen
+    /// by an open project until it was reopened).
+    public func store(for slug: String) -> any SecretStore { CountedSecretStore(inner: store(slug)) }
 
     /// The key for `slug`, or nil. OpenRouter's key is moved from its old item the first time.
     public func key(for slug: String) throws -> String? {
@@ -301,6 +305,32 @@ public struct ProviderKeys: Sendable {
         }
         return result
     }
+}
+
+/// How many times a key was saved or removed in this run. A view that shows whether a key is there reads
+/// `generation` first, so Observation draws it again when a key changes in Settings (another window).
+@MainActor @Observable
+public final class KeyChanges {
+    public static let shared = KeyChanges()
+    public private(set) var generation = 0
+    public init() {}
+    public func changed() { generation += 1 }
+
+    /// Counts a change from any thread; on the main thread at once.
+    nonisolated static func note() {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { shared.changed() }
+        } else {
+            DispatchQueue.main.async { shared.changed() }
+        }
+    }
+}
+
+struct CountedSecretStore: SecretStore {
+    let inner: any SecretStore
+    func read() throws -> String? { try inner.read() }
+    func write(_ value: String) throws { try inner.write(value); KeyChanges.note() }
+    func delete() throws { try inner.delete(); KeyChanges.note() }
 }
 
 // MARK: Models

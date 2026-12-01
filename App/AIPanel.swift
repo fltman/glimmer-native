@@ -216,7 +216,7 @@ private struct AssistantView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
             }
-            if ai.hasAPIKey {
+            if ai.hasTextModel {
                 HStack(spacing: 6) {
                     Button("Suggest Edits", systemImage: "wand.and.sparkles") { ai.suggestEdits() }
                         .disabled(ai.isSuggesting)

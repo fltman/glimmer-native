@@ -827,4 +827,20 @@ import Testing
         }
         #expect(unexplained.isEmpty, "Task.detached without imageWork and without a reason: \(unexplained)")
     }
+
+    /// A key saved or removed in Settings is seen at once by an open window and by its service's model list (Flimmer's
+    /// keyreload, 2026-12-01). The counting itself is tested in KeyChangesTests; this keeps the window's reads on it.
+    @Test func keyPresenceFollowsSettings() throws {
+        let root = SiteExportTests.repo
+        let ai = try String(contentsOf: root.appending(path: "App/AIController.swift"), encoding: .utf8)
+        for name in ["var hasAPIKey: Bool", "static var hasImageKey: Bool", "var hasTextModel: Bool"] {
+            let start = try #require(ai.range(of: name), "\(name) is in AIController")
+            let body = ai[start.lowerBound...].prefix(260)
+            #expect(body.contains("KeyChanges.shared.generation"), "\(name) is read through KeyChanges")
+        }
+        let settings = try String(contentsOf: root.appending(path: "App/SettingsView.swift"), encoding: .utf8)
+        let text = try #require(settings.range(of: "private struct ProviderTextSettings"))
+        let save = try #require(settings[text.lowerBound...].range(of: "private func save()"))
+        #expect(settings[save.lowerBound...].prefix(700).contains("await loadModels()"), "saving a text service's key reads its model list again")
+    }
 }

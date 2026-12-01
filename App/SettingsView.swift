@@ -714,9 +714,12 @@ private struct ProviderTextSettings: View {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             if trimmed.isEmpty { try store.delete() } else { try store.write(trimmed) }
+            let changed = trimmed != savedKey
             key = trimmed
             savedKey = trimmed
             keyError = nil
+            // The list is read again with the new key (or without it), so its models and prices follow at once, not after Refresh.
+            if changed { Task { await loadModels() } }
         } catch {
             keyError = PersonMessage.text(for: error)
         }
