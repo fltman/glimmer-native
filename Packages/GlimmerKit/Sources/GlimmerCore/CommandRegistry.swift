@@ -106,6 +106,7 @@ extension CommandID {
     public static let featherSelection: CommandID = "select.feather"
     public static let growSelection: CommandID = "select.grow"
     public static let shrinkSelection: CommandID = "select.shrink"
+    public static let borderSelection: CommandID = "select.border"
     public static let copy: CommandID = "edit.copy"
     public static let cut: CommandID = "edit.cut"
     /// The system's Edit › Paste, for context menus (the menu bar keeps the system's own item).
@@ -337,6 +338,7 @@ public struct CommandRegistry: Sendable {
         CommandDescriptor(.featherSelection, "Feather…", category: .select, keywords: ["soften", "blur selection"]),
         CommandDescriptor(.growSelection, "Expand…", category: .select, keywords: ["grow", "dilate"]),
         CommandDescriptor(.shrinkSelection, "Contract…", category: .select, keywords: ["shrink", "erode"]),
+        CommandDescriptor(.borderSelection, "Border…", category: .select, keywords: ["ring", "edge of selection", "frame selection", "outline"]),
         CommandDescriptor(.copy, "Copy", category: .edit, shortcut: KeyShortcut("c"), isSystemProvided: true),
         CommandDescriptor(.cut, "Cut", category: .edit, shortcut: KeyShortcut("x"), isSystemProvided: true),
         CommandDescriptor(.clearPixels, "Clear", category: .edit, keywords: ["delete pixels", "erase selection"],

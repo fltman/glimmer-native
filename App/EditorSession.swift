@@ -728,7 +728,7 @@ final class EditorSession {
             #endif
         case .reselect:
             return lastSelection != nil ? ok : no(String(localized: "Nothing has been deselected yet."))
-        case .deselect, .invertSelection, .aiRemoveObject, .featherSelection, .growSelection, .shrinkSelection, .healSelection:
+        case .deselect, .invertSelection, .aiRemoveObject, .featherSelection, .growSelection, .shrinkSelection, .borderSelection, .healSelection:
             return s.selection != nil ? ok : no(needsSelection)
         case .copy, .cut, .fillForeground, .fillBackground, .fillPattern, .layerViaCopy:
             // Without a selection, Copy and Cut take the whole layer.
@@ -937,7 +937,7 @@ final class EditorSession {
             edit("Select Inverse") { $0.selection = $0.selection?.inverted() }
         case .selectSubject:
             ai.selectSubject()
-        case .featherSelection, .growSelection, .shrinkSelection:
+        case .featherSelection, .growSelection, .shrinkSelection, .borderSelection:
             selectionDialog = id
         case .copy:
             copySelection(cut: false)

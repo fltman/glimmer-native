@@ -401,6 +401,18 @@ curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; OS=$(dpy "f'{d[\"w
 check "Duplicate Image opens “Original copy” with the same layers and no selection; the original keeps its own ($CODE; copy $CS; original $OS)" \
   '[[ $CODE == 200 && -n "$COPY" && "$COPY" != "$FLIP" && "$CS" == "320x200 2 False" && "$OS" == "320x200 2 True" ]]'
 
+# Select › Border… (border_selection): the selection becomes a ring `width` wide, centred on its edge; one undo step.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 400, "height": 300, "background": "white", "name": "Border"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{"name":"Ring"}},{"op":"select_rect","params":{"x":100,"y":100,"width":100,"height":80}}'
+flipreq '{"op":"border_selection","params":{"width":20}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; RB=$(sel)
+flipreq '{"op":"fill","params":{"color":"#ff0000"}}'
+fliplook; EDGE=$(redshare $OUT/flip.png 92 130 16 20); MID=$(redshare $OUT/flip.png 130 120 40 40)
+check "border_selection makes a 20 px ring about the edge ($RB; red on the edge $EDGE, in the middle $MID)" '[[ "$RB" == 90,90,120,100 && "$EDGE" == 1.0 && "$MID" == 0.0 ]]'
+flipreq '{"op":"border_selection","params":{"width":2000}}'
+check "a width past 1000 is refused before anything runs ($CODE $(reason))" '[[ $CODE == 422 && "$(reason)" == *out_of_range* ]]'
+
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

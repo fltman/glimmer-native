@@ -21,6 +21,7 @@ import Testing
         "select.feather": "feather_selection",
         "select.grow": "expand_selection",
         "select.shrink": "contract_selection",
+        "select.border": "border_selection",
         "edit.fillPattern": "fill_pattern",
         "edit.strokeSelection": "stroke_selection",
         "file.importReport": "GET /documents/{id} (importReport)",

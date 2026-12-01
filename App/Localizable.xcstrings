@@ -2744,6 +2744,39 @@
         }
       }
     },
+    "Border": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kant"
+          }
+        }
+      }
+    },
+    "Border…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kant…"
+          }
+        }
+      }
+    },
+    "Border Selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kant på markering"
+          }
+        }
+      }
+    },
     "Contrast": {
       "extractionState": "manual",
       "localizations": {

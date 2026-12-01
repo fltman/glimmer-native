@@ -349,6 +349,18 @@ extension EditorSession {
 
     func modifySelection(_ id: CommandID, radius: Double) {
         guard let metal, let selection = state.selection, radius > 0 else { return }
+        if id == .borderSelection {
+            // Select › Modify › Border… (Photoshop's): a ring `radius` wide, centred on the selection's edge.
+            do {
+                let outer = try SelectionOps.apply(.grow(radius / 2), to: selection, limit: state.bounds, context: metal)
+                let inner = try SelectionOps.apply(.shrink(radius / 2), to: selection, limit: state.bounds, context: metal)
+                let ring = outer.combined(with: inner, .subtract)
+                edit("Border Selection") { $0.selection = ring.bounds(in: $0.bounds) == nil ? nil : ring }
+            } catch {
+                report(error)
+            }
+            return
+        }
         let op: SelectionOps.Operation = switch id {
         case .featherSelection: .feather(radius)
         case .growSelection: .grow(radius)

@@ -702,6 +702,10 @@ extension AIController {
         case "invert_selection": s.perform(.invertSelection)
         case "expand_selection", "contract_selection":
             try performGrowSelection(step)
+        case "border_selection":
+            guard s.state.selection != nil else { throw StepError("There's no selection to change.", reason: "no_selection") }
+            guard let width = step.number("width"), (1...1000).contains(width) else { throw StepError("width must be 1…1000 pixels.", reason: "out_of_range") }
+            s.modifySelection(.borderSelection, radius: width)
         case "load_channel":
             try performLoadChannel(step)
         case "select_layer_pixels":

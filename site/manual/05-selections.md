@@ -102,6 +102,7 @@ The marquee tools, the lassos and the Magic Wand have a **Feather** slider (0 to
 | Feather… | | Softens the edge of the selection |
 | Expand… | | Grows the selection outward |
 | Contract… | | Shrinks the selection inward |
+| Border… | | Makes the selection a ring along its edge |
 | Select Layer Pixels | | Selects what is opaque in the active layer (also ⌘-click its thumbnail) |
 
 ### Subject, People and Sky
@@ -118,12 +119,13 @@ These commands look at the image as you see it, with all visible layers, and rep
 
 **Select › Select Layer Pixels** selects what is opaque in the active layer: a cut-out subject, a pasted object, a text or a shape, each by its own outline. Half-transparent pixels are half selected. As in Photoshop, you can also ⌘-click a layer's thumbnail in the Layers panel, which doesn't change the active layer; ⇧⌘-click adds that layer's pixels to the selection and ⌥⌘-click takes them away. Each is one undo step. An adjustment layer has no pixels of its own, so the command is dimmed for one. The row menu in the Layers panel has the command too.
 
-### Feather, Expand and Contract
+### Feather, Expand, Contract and Border
 
 Each opens a small dialog. Type a number of pixels and click **OK**.
 
 - **Feather…** asks for a **Feather radius**. The edge becomes a soft transition about that wide.
 - **Expand…** and **Contract…** ask how many pixels to move the edge by.
+- **Border…** asks for a **Width** and makes the selection a ring that wide, centred on its old edge, as Photoshop's Select › Modify › Border does. Fill it to draw a soft-edged frame, or use it to work on an outline only.
 
 ## The selection bar
 

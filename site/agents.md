@@ -511,6 +511,14 @@ Shrink the selection inward, like Select › Contract…. One undo step.
 |---|---|---|
 | `radius` | number | Required. Pixels, more than 0, at most 1000. |
 
+### `border_selection`
+
+Make the selection a ring along its edge, like Select › Border…: the ring is `width` pixels wide, centered on the edge. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `width` | number | Required. Pixels, 1…1000. |
+
 ### `load_channel`
 
 Select by a channel of the visible image, like Load as Selection in the Channels panel: brighter pixels are more selected (alpha: the opaque ones). Replaces the selection. One undo step.
@@ -832,6 +840,7 @@ Run an editor menu command.
 | `select.subject` | Subject |
 | `select.people` | People |
 | `select.sky` | Sky |
+| `select.border` | Border |
 | `layer.textToLayers` | Image Text to Layers |
 | `layer.viaCopy` | New Layer via Copy |
 | `select.layerPixels` | Select Layer Pixels |
