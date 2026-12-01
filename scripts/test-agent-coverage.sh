@@ -191,7 +191,7 @@ check "select_subject, then fill: the fill took the subject's selection, not the
 # answer is made while they run (on mug.jpg the steps ended inside the limit, runs 22:24 and 23:33, 2026-11-27).
 BIG=$(curl -s --max-time 60 $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 6000, "height": 4000, "background": "white", "name": "Limit"}' | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["document"]["id"])' 2>/dev/null)
 curl -s --max-time 10 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/step-limit" -d '{"seconds": 0.01}'
-BLUR='{"op":"apply_filter","params":{"type":"gaussian_blur","params":{"radius":250}}}'
+BLUR='{"op":"apply_filter","params":{"type":"gaussian_blur","params":{"radius":100}}}'   # the top of its range (5559ea7)
 CODE=$(curl -s --max-time 120 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents/$BIG/steps" -d "{\"steps\":[{\"op\":\"new_layer\",\"params\":{}},{\"op\":\"fill_pattern\",\"params\":{\"pattern\":\"noise\",\"scale\":8}},$BLUR,$BLUR,$BLUR,$BLUR]}")
 JOB=$(py 'd["job"]["id"]'); STATE=$(py 'd["job"]["status"]')
 # 202 with the job running, or 200 with the results when the steps ended before the answer was made (steps on the
@@ -201,6 +201,33 @@ check "past the limit: 202 with the job running, or the results in place, never 
 [[ $CODE == 202 ]] && for _ in {1..60}; do STATE=$(curl -s --max-time 10 $H "$B/jobs/$JOB" | python3 -I -c 'import sys,json;print(json.load(sys.stdin)["job"]["status"])' 2>/dev/null); [[ "$STATE" == running || "$STATE" == queued ]] || break; sleep 0.5; done
 [[ $CODE == 202 ]] && check "and the job ends done ($STATE)" '[[ "$STATE" == done ]]'
 curl -s --max-time 10 -o /dev/null $H -H 'Content-Type: application/json' -X POST "$B/debug/step-limit" -d '{"seconds": 50}'
+
+# A new adjustment layer takes the selection as its mask (NewAdjustmentMaskTests), and one undo takes back the layer
+# and its mask together. The agent's add_adjustment keeps the selection; the window's command drops it, as in Photoshop.
+# The selection goes in a request of its own: a request is one undo step.
+adjs() { dpy 'len([l for l in d["layers"] if l.get("kind")=="adjustment"])'; }
+masked() { dpy "[l['hasMask'] for l in d['layers'] if l['id']=='$1'][0]"; }   # the layer with that id
+selw() { dpy 'd.get("selectionBounds",{}).get("width","none")'; }
+steps '{"op":"deselect"},{"op":"select_rect","params":{"x":0,"y":0,"width":400,"height":100}}'
+doc; N0=$(adjs)
+steps '{"op":"add_adjustment","params":{"type":"exposure"}}'
+L=$(py 'd["results"][0].get("info",{}).get("layer","")'); INFO=$(py 'd["results"][0].get("info",{}).get("masked")')
+doc; N1=$(adjs); M=$(masked $L); SW=$(selw)
+check "add_adjustment with a selection: masked by it, and the selection kept ($N0→$N1 layers, hasMask $M, info $INFO, selection $SW)" \
+  '[[ $CODE == 200 ]] && (( N1 == N0 + 1 )) && [[ "$M" == True && "$INFO" == True && "$SW" == 400 ]]'
+curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
+doc; N2=$(adjs); SW=$(selw)
+check "one undo takes back the layer and its mask ($N2 layers, selection $SW)" '(( N2 == N0 )) && [[ "$SW" == 400 ]]'
+# run_command leaves the adjustment commands to add_adjustment: the menu's own path is run through the debug route.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/debug/perform" \
+  -d "{\"document\":\"$DOC\",\"command\":\"layer.adjustment.curves\"}")
+doc; N3=$(adjs); L=$(dpy 'd["activeLayer"]["id"]'); M=$(masked $L); SW=$(selw)
+check "the window's New Curves with a selection: masked by it, and the selection dropped ($N3 layers, hasMask $M, selection $SW)" \
+  '[[ $CODE == 200 ]] && (( N3 == N0 + 1 )) && [[ "$M" == True && "$SW" == none ]]'
+curl -s -o $OUT/r.json $H -X POST "$B/documents/$DOC/undo"
+doc; N4=$(adjs); SW=$(selw)
+check "one undo takes back the layer and its mask, and the selection is back ($N4 layers, selection $SW)" '(( N4 == N0 )) && [[ "$SW" == 400 ]]'
+steps '{"op":"deselect"}'
 
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'

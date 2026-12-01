@@ -339,6 +339,19 @@ enum AgentRouter {
                 throw APIError.unprocessable("unknown_fixture", "No fixture named “\(name)”.")
             }
             return .json(["fixture": name])
+        case ["api", "v1", "debug", "perform"]:
+            // A menu command run as its menu item runs it (debug builds only): {"document": id, "command": id}, outside
+            // any request's undo step, so a test sees the window's own path and its own undo step, also for the
+            // commands run_command leaves out (a new adjustment layer: scripts/test-agent-coverage.sh).
+            try only("POST")
+            let body = (try? JSONSerialization.jsonObject(with: r.body) as? [String: Any]) ?? [:]
+            guard let session = AgentRegistry.shared.session(body["document"] as? String ?? "") else {
+                throw APIError.unprocessable("unknown_document", "No document with that id.")
+            }
+            let id = CommandID(rawValue: body["command"] as? String ?? "")
+            guard session.canPerform(id) else { throw APIError.unprocessable("not_available", "“\(id.rawValue)” isn't available right now.") }
+            session.perform(id)
+            return .json(["performed": id.rawValue])
         #if GLIMMER_RAW
         case ["api", "v1", "debug", "raw"]:
             // A RAW file from the request's body opened as File › Open… would (debug builds only, for the
