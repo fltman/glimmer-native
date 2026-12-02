@@ -890,7 +890,9 @@ import Testing
         let lines = text.components(separatedBy: "\n")
         func indent(_ s: String) -> Int { s.prefix { $0 == " " }.count }
         var missing: [Int] = []
-        for (i, line) in lines.enumerated() where line.contains("TextField(") && line.contains("text:") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+        // SecureField( contains no "TextField(", so it is named; a TextField(value:format:) may give its value on this
+        // line or the next ones, so any TextField( counts.
+        for (i, line) in lines.enumerated() where (line.contains("TextField(") || line.contains("SecureField(")) && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
             let own = indent(line)
             var chain = [line]
             for next in lines[(i + 1)...] {
@@ -908,6 +910,10 @@ import Testing
         #expect(Self.unfollowedTextFields(without) == [2])
         let with = "            TextField(\"Name\", text: $name)\n                .textFieldStyle(.roundedBorder)\n                .followsAccessibilityValue($name)\n            Text(\"x\")"
         #expect(Self.unfollowedTextFields(with).isEmpty)
+        let secure = "            SecureField(\"Key\", text: $key)\n                .onSubmit(save)"
+        #expect(Self.unfollowedTextFields(secure) == [1], "a SecureField has the same fault")
+        let number = "            TextField(\"Radius\", value: $radius, format: .number)\n                .frame(width: 70)"
+        #expect(Self.unfollowedTextFields(number) == [1], "and a field bound to a number")
         // A follower further down, on another view, doesn't count for this one.
         let other = "            TextField(\"A\", text: $a)\n            TextField(\"B\", text: $b)\n                .followsAccessibilityValue($b)"
         #expect(Self.unfollowedTextFields(other) == [1])
@@ -917,9 +923,9 @@ import Testing
         var count = 0
         for (name, text) in try PaidQuestionTests.allSources() where name != "AXValueFollower.swift" {
             count += text.components(separatedBy: ".followsAccessibilityValue(").count - 1
-            #expect(Self.unfollowedTextFields(text).isEmpty, "\(name), lines \(Self.unfollowedTextFields(text)): a TextField bound to a string without .followsAccessibilityValue")
+            #expect(Self.unfollowedTextFields(text).isEmpty, "\(name), lines \(Self.unfollowedTextFields(text)): a TextField or SecureField without .followsAccessibilityValue")
         }
-        #expect(count >= 20, "the follower is on \(count) fields")
+        #expect(count >= 30, "the follower is on \(count) fields")
         let follower = try Self.source("AXValueFollower.swift")
         // Observed without asking for values (with .new a focused field's text recursed without end in Flimmer), the look
         // queued, nothing taken while the field is edited, and handed on the way typing does.

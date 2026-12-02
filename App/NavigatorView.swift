@@ -61,6 +61,9 @@ struct NavigatorView: View {
                 TextField("Angle", value: Binding(get: { (canvas.rotationDegrees * 10).rounded() / 10 },
                                                   set: { canvas.rotationDegrees = min(max($0, -360), 360) }),
                           format: .number.precision(.fractionLength(0...1)))
+                    .followsAccessibilityValue(Binding(get: { (canvas.rotationDegrees * 10).rounded() / 10 },
+                                                       set: { canvas.rotationDegrees = min(max($0, -360), 360) }),
+                                               format: .number.precision(.fractionLength(0...1)))
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 56)
                     .multilineTextAlignment(.trailing)

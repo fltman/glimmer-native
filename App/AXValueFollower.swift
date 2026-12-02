@@ -18,13 +18,23 @@ import SwiftUI
 // binding itself only if the delegate didn't take it. It looks on the next turn of the main queue after the cell's
 // string changes (an AX set) or the control's does, so a button pressed straight after already has the text.
 // `TextFieldFollow` decides, and never undoes a text the app put into the binding. Every TextField bound to a string has
-// it (ComfortRulesTests holds the app to it); SecureFields and fields bound to a number format are not covered.
+// it, and so does every SecureField (the key fields: the same fault, seen in Jämmer and Drömmer) and every TextField bound
+// to a number through a format (ComfortRulesTests holds the app to all three).
 
 extension View {
     /// The binding follows a text that an assistive app sets as the field's AXValue (see above). Put it on the
     /// `TextField` bound to `text`, in its own modifier chain.
     func followsAccessibilityValue(_ text: Binding<String>) -> some View {
         background(AXValueFollower(text: text))
+    }
+
+    /// The same for a `TextField(value:format:)`: the field's text is read and parsed with its own format. Its binding
+    /// takes a typed value only when editing ends, so an AX-set text is parsed and written here (the fallback in
+    /// `check()`); a text that doesn't parse leaves the value alone, as typing it and pressing Return would.
+    func followsAccessibilityValue<F: ParseableFormatStyle>(_ value: Binding<F.FormatInput>, format: F) -> some View
+    where F.FormatOutput == String {
+        followsAccessibilityValue(Binding(get: { format.format(value.wrappedValue) },
+                                          set: { if let parsed = try? format.parseStrategy.parse($0) { value.wrappedValue = parsed } }))
     }
 }
 

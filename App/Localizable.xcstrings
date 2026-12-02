@@ -584,6 +584,17 @@
         }
       }
     },
+    "Angle in degrees": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinkel i grader"
+          }
+        }
+      }
+    },
     "Checking the result…": {
       "extractionState": "manual",
       "localizations": {
@@ -778,6 +789,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lås genomskinliga pixlar gäller pixellager."
+          }
+        }
+      }
+    },
+    "Radius in pixels": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radie i pixlar"
           }
         }
       }

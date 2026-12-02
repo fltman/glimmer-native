@@ -328,6 +328,8 @@ struct SelectionModifySheet: View {
             HStack {
                 Text(command == .featherSelection ? "Feather radius" : command == .borderSelection ? "Width" : command == .smoothSelection ? "Sample radius" : "By")
                 TextField("Radius", value: $radius, format: .number)
+                    .followsAccessibilityValue($radius, format: .number)
+                    .accessibilityLabel("Radius in pixels")   // a placeholder alone is no name for VoiceOver
                     .frame(width: 70)
                     .textFieldStyle(.roundedBorder)
                 Text("pixels")
@@ -368,6 +370,8 @@ struct StrokeSheet: View {
             HStack {
                 Text("Width")
                 TextField("Width", value: $width, format: .number)
+                    .followsAccessibilityValue($width, format: .number)
+                    .accessibilityLabel("Width in pixels")   // a placeholder alone is no name for VoiceOver
                     .frame(width: 70)
                     .textFieldStyle(.roundedBorder)
                 Text("pixels")
@@ -410,6 +414,8 @@ struct RotateCanvasSheet: View {
             HStack {
                 Text("Angle")
                 TextField("Angle", value: $degrees, format: .number)
+                    .followsAccessibilityValue($degrees, format: .number)
+                    .accessibilityLabel("Angle in degrees")   // a placeholder alone is no name for VoiceOver
                     .frame(width: 70)
                     .textFieldStyle(.roundedBorder)
                 Text("degrees")
@@ -473,6 +479,7 @@ private struct TextOptions: View {
         .frame(width: 110)
         HStack(spacing: 3) {
             TextField("Size", value: Binding(get: { t.size }, set: { v in apply { $0.size = max(v, 1) } }), format: .number.precision(.fractionLength(0...1)))
+                .followsAccessibilityValue(Binding(get: { t.size }, set: { v in apply { $0.size = max(v, 1) } }), format: .number.precision(.fractionLength(0...1)))
                 .accessibilityLabel("Font size (points)")  // only a placeholder before (axaudit: WEAK)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 50)
@@ -603,6 +610,10 @@ struct FilterSheet: View {
                                     get: { settings.value(field.key) },
                                     set: { settings.values[field.key] = min(max($0, field.range.lowerBound), field.range.upperBound) }),
                                           format: .number.precision(.fractionLength(field.range.upperBound <= 5 ? 2 : 0)))
+                                    .followsAccessibilityValue(Binding(
+                                        get: { settings.value(field.key) },
+                                        set: { settings.values[field.key] = min(max($0, field.range.lowerBound), field.range.upperBound) }),
+                                        format: .number.precision(.fractionLength(field.range.upperBound <= 5 ? 2 : 0)))
                                     .labelsHidden()
                                     .monospacedDigit()
                                     .multilineTextAlignment(.trailing)

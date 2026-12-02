@@ -650,6 +650,7 @@ private struct ExpandView: View {
     private func side(_ label: String, _ value: Binding<Int>) -> some View {
         LabeledContent(LocalizedStringKey(label)) {
             TextField(label, value: value, format: .number.grouping(.never))
+                .followsAccessibilityValue(value, format: .number.grouping(.never))
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 64)
         }
