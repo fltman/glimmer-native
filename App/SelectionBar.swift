@@ -58,6 +58,7 @@ struct SelectionBar: View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles").foregroundStyle(.secondary)
             TextField("Describe what to add here…", text: Binding(get: { prompt }, set: { prompt = $0 }))
+                .followsAccessibilityValue(Binding(get: { prompt }, set: { prompt = $0 }))
                 .accessibilityLabel("Generative Fill prompt")
                 .textFieldStyle(.plain)
                 .focused($promptFocused)

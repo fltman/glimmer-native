@@ -880,4 +880,52 @@ import Testing
         #expect(document.contains("after.keepTransparencyLocks(from: before)\n            state = after"), "an interactive commit applies it too")
     }
 
+
+    // COMFORT 83: a text set through accessibility (Voice Control, dictation) reaches the binding, so every TextField bound to
+    // a string carries .followsAccessibilityValue in its own modifier chain (App/AXValueFollower.swift).
+
+    /// The string TextFields in `text` without the follower, by line number. A field's chain is its own line, the lines
+    /// indented deeper than it, and the lines at its indent that go on with a modifier.
+    static func unfollowedTextFields(_ text: String) -> [Int] {
+        let lines = text.components(separatedBy: "\n")
+        func indent(_ s: String) -> Int { s.prefix { $0 == " " }.count }
+        var missing: [Int] = []
+        for (i, line) in lines.enumerated() where line.contains("TextField(") && line.contains("text:") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+            let own = indent(line)
+            var chain = [line]
+            for next in lines[(i + 1)...] {
+                let trimmed = next.trimmingCharacters(in: .whitespaces)
+                if trimmed.isEmpty { continue }
+                if indent(next) > own || (indent(next) == own && trimmed.hasPrefix(".")) { chain.append(next) } else { break }
+            }
+            if !chain.contains(where: { $0.contains(".followsAccessibilityValue(") }) { missing.append(i + 1) }
+        }
+        return missing
+    }
+
+    @Test func theReaderFindsATextFieldWithoutTheFollower() {
+        let without = "        VStack {\n            TextField(\"Name\", text: $name)\n                .textFieldStyle(.roundedBorder)\n            Button(\"Save\") {}\n        }"
+        #expect(Self.unfollowedTextFields(without) == [2])
+        let with = "            TextField(\"Name\", text: $name)\n                .textFieldStyle(.roundedBorder)\n                .followsAccessibilityValue($name)\n            Text(\"x\")"
+        #expect(Self.unfollowedTextFields(with).isEmpty)
+        // A follower further down, on another view, doesn't count for this one.
+        let other = "            TextField(\"A\", text: $a)\n            TextField(\"B\", text: $b)\n                .followsAccessibilityValue($b)"
+        #expect(Self.unfollowedTextFields(other) == [1])
+    }
+
+    @Test func everyStringTextFieldFollowsATextSetThroughAccessibility() throws {
+        var count = 0
+        for (name, text) in try PaidQuestionTests.allSources() where name != "AXValueFollower.swift" {
+            count += text.components(separatedBy: ".followsAccessibilityValue(").count - 1
+            #expect(Self.unfollowedTextFields(text).isEmpty, "\(name), lines \(Self.unfollowedTextFields(text)): a TextField bound to a string without .followsAccessibilityValue")
+        }
+        #expect(count >= 20, "the follower is on \(count) fields")
+        let follower = try Self.source("AXValueFollower.swift")
+        // Observed without asking for values (with .new a focused field's text recursed without end in Flimmer), the look
+        // queued, nothing taken while the field is edited, and handed on the way typing does.
+        #expect(follower.contains("cell.observe(\\.stringValue, options: [])") && !follower.contains("options: [.new]"))
+        #expect(follower.contains("if field.currentEditor() != nil {"))
+        #expect(follower.contains("field.delegate?.controlTextDidChange?("))
+        #expect(follower.contains("DispatchQueue.main.async"))
+    }
 }

@@ -108,6 +108,7 @@ struct PathsPanel: View {
                 .foregroundStyle(.secondary)
             if renaming == path.id {
                 TextField("Name", text: $draft)
+                    .followsAccessibilityValue($draft)
                     .onSubmit {
                         session.renamePath(path.id, to: draft)
                         renaming = nil

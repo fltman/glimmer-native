@@ -369,6 +369,7 @@ private struct LayerRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 if isRenaming {
                     TextField("Name", text: $draftName)
+                        .followsAccessibilityValue($draftName)
                         .textFieldStyle(.roundedBorder)
                         .focused($nameFocused)
                         .onSubmit(finishRename)

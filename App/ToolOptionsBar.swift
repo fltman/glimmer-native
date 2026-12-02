@@ -682,6 +682,7 @@ private struct BrushPresetsMenu: View {
         .popover(isPresented: $isNaming, arrowEdge: .bottom) {
             HStack {
                 TextField("Brush name", text: $name)
+                    .followsAccessibilityValue($name)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 180)
                     .onSubmit(save)

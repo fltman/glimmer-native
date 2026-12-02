@@ -136,6 +136,7 @@ private struct AISettingsView: View {
 
             Section {
                 TextField("Endpoint", text: $endpoint, prompt: Text(verbatim: AIDefaults.defaultEndpoint))
+                    .followsAccessibilityValue($endpoint)
                 if !endpoint.isEmpty, AIDefaults.endpoint.absoluteString != endpoint.trimmingCharacters(in: .whitespaces) {
                     StatusLine(.warning, "Not a valid http(s) address; Glimmer uses OpenRouter.").font(.callout)
                 }
@@ -236,10 +237,12 @@ private struct AISettingsView: View {
 
             Section("Models") {
                 TextField("Image model", text: $imageModel)
+                    .followsAccessibilityValue($imageModel)
                 if let note = AIDefaults.retirement(of: imageModel) {
                     StatusLine(.warning, LocalizedStringKey(note)).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
                 TextField("Text model", text: $textModel)
+                    .followsAccessibilityValue($textModel)
                     .disabled(textProvider != "openrouter")
                     .help(textProvider == "openrouter" ? Text(verbatim: "") : Text("Used when the text service is OpenRouter"))
                 if textProvider == "openrouter", let note = AIDefaults.retirement(of: textModel) {
@@ -379,6 +382,7 @@ private struct ModelSettingsView: View {
             }
             Section {
                 TextField("Download from", text: $source, prompt: Text(verbatim: ModelStore.defaultSource))
+                    .followsAccessibilityValue($source)
             } footer: {
                 Text("Leave empty for Hugging Face. A mirror must serve the same paths (<repository>/resolve/<commit>/<file>). Every file is checked against the same checksums, wherever it comes from.")
                     .foregroundStyle(.secondary)
@@ -831,9 +835,11 @@ private struct ProviderImageSettings: View {
         .foregroundStyle(.secondary)
 
         TextField("Model", text: $model, prompt: Text("The model's id, as \(provider.name) writes it"))
+            .followsAccessibilityValue($model)
             .onChange(of: model) { _, id in UserDefaults.standard.set(id.trimmingCharacters(in: .whitespaces), forKey: AIController.imageModelKey(provider.slug)) }
         if provider.slug == "fal" {
             TextField("Model for editing", text: $editModel, prompt: Text("Leave empty for the model's id followed by /edit"))
+                .followsAccessibilityValue($editModel)
                 .onChange(of: editModel) { _, id in
                     let trimmed = id.trimmingCharacters(in: .whitespaces)
                     if trimmed.isEmpty { UserDefaults.standard.removeObject(forKey: AIController.imageEditModelKey(provider.slug)) }

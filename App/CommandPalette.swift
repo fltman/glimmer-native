@@ -246,6 +246,7 @@ struct CommandPalette: View {
             HStack(spacing: 10) {
                 Text("⌘K").font(.callout.monospaced()).foregroundStyle(Theme.muted)
                 TextField("Search commands, or ask for an edit…", text: $query)
+                    .followsAccessibilityValue($query)
                     // A name of its own: the placeholder goes as soon as something is typed (axaudit: WEAK, 2026-11-30).
                     .accessibilityLabel("Search commands, or ask for an edit")
                     .textFieldStyle(.plain)
@@ -393,6 +394,7 @@ struct Omnibar: View {
                 Image(systemName: "sparkles").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
                 TextField("Describe an edit, or type a command…", text: $query)
+                    .followsAccessibilityValue($query)
                     .textFieldStyle(.plain)
                     .font(.title3)
                     .focused($focused)

@@ -320,6 +320,7 @@ struct BatchSheet: View {
                         }
                     }
                     TextField("Name suffix", text: $suffix, prompt: Text("e.g. -edited"))
+                        .followsAccessibilityValue($suffix)
                 } header: {
                     Text("Output")
                 }

@@ -291,6 +291,7 @@ private struct AssistantView: View {
             }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("e.g. make the sky a warm sunset — or: add a red bird", text: Binding(get: { text }, set: { text = $0 }), axis: .vertical)
+                    .followsAccessibilityValue(Binding(get: { text }, set: { text = $0 }))
                     .lineLimit(2...5)
                     .textFieldStyle(.plain)
                     .padding(10)
@@ -485,6 +486,7 @@ private struct GenerateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("A lighthouse at dusk, film photo", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
+                    .followsAccessibilityValue(Binding(get: { prompt }, set: { prompt = $0 }))
                     .focused($fieldFocused)
                     // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
                     .onSubmit { if !prompt.trimmingCharacters(in: .whitespaces).isEmpty, AIController.unknownPriceAgreed { let (w, h) = dimensions; ai.generate(prompt: prompt, negative: negative, width: w, height: h) } }
@@ -494,6 +496,7 @@ private struct GenerateView: View {
                 .lineLimit(2...5)
                 .textFieldStyle(.roundedBorder)
             TextField("Avoid (optional)", text: Binding(get: { negative }, set: { negative = $0 }))
+                .followsAccessibilityValue(Binding(get: { negative }, set: { negative = $0 }))
                 .textFieldStyle(.roundedBorder)
             Picker("Size", selection: $size) {
                 Text("Document").tag("document")
@@ -535,6 +538,7 @@ private struct FillView: View {
             .pickerStyle(.segmented)
             if mode == .fill {
                 TextField("What should appear? (empty = blend in)", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
+                    .followsAccessibilityValue(Binding(get: { prompt }, set: { prompt = $0 }))
                     .focused($fieldFocused)
                     // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
                     .onSubmit { if hasSelection, AIController.unknownPriceAgreed { ai.fill(mode: mode, prompt: prompt, reference: mode == .fill ? reference : nil) } }
@@ -564,6 +568,7 @@ private struct FillView: View {
             }
             if mode == .remove {
                 TextField("Optional: what to remove, or what should be behind it", text: Binding(get: { prompt }, set: { prompt = $0 }), axis: .vertical)
+                    .followsAccessibilityValue(Binding(get: { prompt }, set: { prompt = $0 }))
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
             }
@@ -619,6 +624,7 @@ private struct ExpandView: View {
                 .pickerStyle(.segmented)
             }
             TextField("What's beyond the edges? (optional)", text: Binding(get: { prompt }, set: { prompt = $0 }))
+                    .followsAccessibilityValue(Binding(get: { prompt }, set: { prompt = $0 }))
                     .focused($fieldFocused)
                     // Return asks to run, as Send does in the Assistant (a paid job still asks first; COMFORT.md 63).
                     .onSubmit { if AIController.unknownPriceAgreed { ai.expand(margins: margins, prompt: prompt) } }
@@ -820,6 +826,7 @@ private struct RelightView: View {
             ParameterSlider(label: "Intensity", value: intensity * 100, range: 0...100, step: 1,
                             format: { "\(Int($0)) %" }, set: { intensity = $0 / 100 }, commit: {})
             TextField("Environment (optional), e.g. a neon-lit street", text: Binding(get: { environment }, set: { environment = $0 }))
+                .followsAccessibilityValue(Binding(get: { environment }, set: { environment = $0 }))
                 .textFieldStyle(.roundedBorder)
             UnknownPriceNote()
             JobButton(title: "Relight", ai: ai) { ai.relight(direction: direction, color: color, intensity: intensity, environment: environment) }

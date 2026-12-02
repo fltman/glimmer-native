@@ -13,12 +13,14 @@ struct NumberField: View {
     @State private var typed: String?
 
     var body: some View {
-        TextField(title, text: Binding(
+        let text = Binding(
             get: { typed ?? String(value) },
-            set: { text in
+            set: { (text: String) in
                 typed = text
                 if let v = Int(text.trimmingCharacters(in: .whitespaces)) { value = v }
-            }))
+            })
+        TextField(title, text: text)
+            .followsAccessibilityValue(text)
             .onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
                 let delta = (press.key == .upArrow ? 1 : -1) * (press.modifiers.contains(.shift) ? 10 * step : step)
                 value = min(max(value + delta, range.lowerBound), range.upperBound)
@@ -46,6 +48,7 @@ struct DecimalField: View {
 
     var body: some View {
         TextField(title, text: Binding(get: { typed ?? shown }, set: { typed = $0 }))
+            .followsAccessibilityValue(Binding(get: { typed ?? shown }, set: { typed = $0 }))
             .textFieldStyle(.roundedBorder)
             .labelsHidden()
             .focused($focused)

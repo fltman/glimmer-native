@@ -20,10 +20,14 @@ import Foundation
 //   axread <pid> --window-frame <x> <y> <width> <height> → moves and sizes that app's first window (AXPosition, AXSize, in
 //                                          points), and only that app's: a test places its own copy's window by its pid, never
 //                                          through System Events, which reaches every app (2026-11-26)
-let arguments = CommandLine.arguments
-guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus", "--sheet"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu", "--select"].contains(arguments[2]))
+// --set-value <role> <name> <text>: sets that element's AXValue, as Voice Control and dictation do (COMFORT 83: a SwiftUI
+// text field shows a text set so, and a test checks that its binding gets it too). The text is taken off so the rest
+// reads the arguments as for the other role-and-name options.
+let setText: String? = CommandLine.arguments.count == 6 && CommandLine.arguments[2] == "--set-value" ? CommandLine.arguments[5] : nil
+let arguments = setText == nil ? CommandLine.arguments : Array(CommandLine.arguments.prefix(5))
+guard arguments.count == 2 || (arguments.count == 3 && ["--titles", "--menus", "--sheet"].contains(arguments[2])) || (arguments.count == 5 && ["--press", "--frame", "--show", "--enabled", "--menu", "--select", "--set-value"].contains(arguments[2]))
         || (arguments.count == 7 && arguments[2] == "--window-frame" && arguments[3...].allSatisfy { Double($0) != nil }), let pid = pid_t(arguments[1]) else {
-    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name> | --select <role> <text> | --window-frame <x> <y> <width> <height> | --sheet]"); exit(2)
+    print("usage: axread <pid> [--press <role> <name> | --frame <role> <name> | --show <role> <text> | --enabled <role> <name> | --menu <role> <name> | --select <role> <text> | --set-value <role> <name> <text> | --window-frame <x> <y> <width> <height> | --sheet]"); exit(2)
 }
 func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
     var value: AnyObject?
@@ -187,6 +191,10 @@ if arguments.count == 5 {
                     print(result == .success ? "selected" : "could not select (\(result.rawValue))")
                 }
                 exit(result == .success ? 0 : 1)
+            }
+            if arguments[2] == "--set-value", let setText {
+                let result = AXUIElementSetAttributeValue(hit, kAXValueAttribute as CFString, setText as CFString)
+                print(result == .success ? "set" : "could not set (\(result.rawValue))"); exit(result == .success ? 0 : 1)
             }
             if arguments[2] == "--enabled" {
                 print((attribute(hit, kAXEnabledAttribute as String) as? Bool) == false ? "disabled" : "enabled"); exit(0)
