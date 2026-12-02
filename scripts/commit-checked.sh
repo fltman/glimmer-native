@@ -151,7 +151,9 @@ site() {
   for s in "$PWD/../the-apps/site" "$HOME/Projekt/the-apps/site"; do
     [[ -f "$s/build.mjs" ]] || continue
     tmp=$(mktemp -d -t glimmer-site) && [[ -d "$tmp" && "$tmp" == */glimmer-site.* ]] || { echo "no temporary folder for the site"; return 1; }
-    (cd "$s" && node build.mjs --strict --out "$tmp/site"); code=$?
+    # --self glimmer: Glimmer from this working tree, the other apps from their committed main, so another app's
+    # unfinished site edits can't stop this gate (the-apps 7abcd08, after Drömmer's missing picture, 2026-12-02).
+    (cd "$s" && node build.mjs --strict --self glimmer --out "$tmp/site"); code=$?
     rm -rf -- "$tmp"
     return $code
   done
