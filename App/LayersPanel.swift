@@ -336,7 +336,7 @@ private struct LayerRow: View {
 
             let isActive = session.state.activeLayerID == layer.id
             LayerIcon(layer: layer, thumbnail: session.thumbnails[layer.id])
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.accentColor, lineWidth: 2)
+                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.accent, lineWidth: 2)
                     .opacity(isActive && layer.mask != nil && !session.editingMask ? 1 : 0))
                 .onTapGesture {
                     // ⌘-click: the layer's pixels as the selection (⇧⌘ adds, ⌥⌘ subtracts), as in Photoshop.
@@ -352,7 +352,7 @@ private struct LayerRow: View {
             if let mask = layer.mask {
                 Thumbnail(image: session.maskThumbnails[layer.id], checker: false)
                     .opacity(mask.isEnabled ? 1 : 0.35)
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.accentColor, lineWidth: 2)
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.accent, lineWidth: 2)
                         .opacity(isActive && session.editingMask ? 1 : 0))
                     .onTapGesture {
                         session.setActiveLayer(layer.id)

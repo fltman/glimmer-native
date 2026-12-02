@@ -539,10 +539,10 @@ private struct ToolPalette: View {
                             .labelStyle(.iconOnly)
                             .font(.system(size: 14, weight: .medium))
                             .frame(width: 32, height: 30)
-                            .foregroundStyle(session.tool == tool ? Color.accentColor : .primary)
+                            .foregroundStyle(session.tool == tool ? Theme.accent : .primary)
                             .background {
                                 if session.tool == tool {
-                                    RoundedRectangle(cornerRadius: 7).fill(Color.accentColor.opacity(0.15))
+                                    RoundedRectangle(cornerRadius: 7).fill(Theme.accent.opacity(0.15))
                                 }
                             }
                             .contentShape(.rect)
@@ -853,7 +853,7 @@ private struct WindowImageDrop: ViewModifier {
             } isTargeted: { targeted = $0 }
             .overlay {
                 if targeted {
-                    RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: 3)
+                    RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.accent, lineWidth: 3)
                         .allowsHitTesting(false)
                 }
             }

@@ -170,6 +170,8 @@ run entitlements scripts/check-entitlements.sh
 run text-logic scripts/check-text-logic.py
 run fetching scripts/check-fetching.sh
 run status scripts/check-status.py
+# Glimmer is purple whatever the system accent; every window root through glimmerWindowRoot() (scripts/check-accent.py).
+run accent scripts/check-accent.py
 run manual scripts/check-manual.py
 if (( FULL || ${#T} )); then run tests tests; else echo "– tests: nothing in the package changed"; fi
 # The …AloneTests are in GlimmerRenderTests (HostileImageTests).

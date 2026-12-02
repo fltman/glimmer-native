@@ -71,7 +71,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
     /// The outline while an image is dragged over the canvas.
     private let dropTarget: CAShapeLayer = {
         let l = CAShapeLayer()
-        l.strokeColor = NSColor.controlAccentColor.cgColor
+        l.strokeColor = Theme.accentNS.cgColor
         l.fillColor = nil
         l.lineWidth = 3
         l.actions = ["path": NSNull()]
@@ -160,12 +160,12 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         brushRing.shadowRadius = 0.5
         brushRing.shadowOffset = .zero
         chromeLines.fillColor = nil
-        chromeLines.strokeColor = NSColor.controlAccentColor.cgColor
+        chromeLines.strokeColor = Theme.accentNS.cgColor
         chromeLines.lineWidth = 1
         chromeHandles.fillColor = NSColor.white.cgColor
-        chromeHandles.strokeColor = NSColor.controlAccentColor.cgColor
+        chromeHandles.strokeColor = Theme.accentNS.cgColor
         chromeHandles.lineWidth = 1
-        chromeHover.fillColor = NSColor.controlAccentColor.cgColor
+        chromeHover.fillColor = Theme.accentNS.cgColor
         chromeHover.strokeColor = NSColor.white.cgColor
         chromeHover.lineWidth = 1
         cropShade.fillColor = NSColor.black.withAlphaComponent(0.5).cgColor
@@ -177,7 +177,7 @@ final class CanvasNSView: NSView, NSUserInterfaceValidations {
         gridLayer.strokeColor = NSColor.gray.withAlphaComponent(0.45).cgColor
         gridLayer.lineWidth = 0.5
         pathsLayer.fillColor = nil
-        pathsLayer.strokeColor = NSColor.systemBlue.withAlphaComponent(0.45).cgColor
+        pathsLayer.strokeColor = Theme.accentNS.withAlphaComponent(0.45).cgColor
         pathsLayer.lineWidth = 1
         angleLabel.fontSize = 11
         angleLabel.alignmentMode = .center

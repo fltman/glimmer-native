@@ -23,7 +23,7 @@ struct PathsPanel: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(session.activePathID == vector.id ? Color.accentColor.opacity(0.15) : .clear)
+                    .background(session.activePathID == vector.id ? Theme.accent.opacity(0.15) : .clear)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

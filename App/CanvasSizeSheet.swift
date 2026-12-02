@@ -55,7 +55,7 @@ struct CanvasSizeSheet: View {
                                         anchorY = y
                                     } label: {
                                         RoundedRectangle(cornerRadius: 4)
-                                            .fill(on ? Color.accentColor : Color.secondary.opacity(0.25))
+                                            .fill(on ? Theme.accent : Color.secondary.opacity(0.25))
                                             .frame(width: 22, height: 22)
                                     }
                                     .buttonStyle(.plain)

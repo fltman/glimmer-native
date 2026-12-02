@@ -36,7 +36,7 @@ final class DocumentOpener {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "New Document"
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: NewDocumentView(dismiss: { [weak self] in
+        window.contentViewController = GlimmerWindow.controller(NewDocumentView(dismiss: { [weak self] in
             self?.newDocumentWindow?.close()
             self?.newDocumentWindow = nil
         }))
@@ -59,7 +59,7 @@ final class DocumentOpener {
         window.titlebarAppearsTransparent = true
         window.title = String(localized: "Welcome to Glimmer")
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: WelcomeView(dismiss: { [weak self] in
+        window.contentViewController = GlimmerWindow.controller(WelcomeView(dismiss: { [weak self] in
             UserDefaults.standard.set(true, forKey: WelcomeView.shownKey)
             self?.welcomeWindow?.close()
             self?.welcomeWindow = nil
@@ -77,7 +77,7 @@ final class DocumentOpener {
         window.title = String(localized: "Linked Files Waiting")
         window.isReleasedWhenClosed = false
         window.isRestorable = false
-        window.contentViewController = NSHostingController(rootView: LinkedWaitingView(close: { [weak self] in
+        window.contentViewController = GlimmerWindow.controller(LinkedWaitingView(close: { [weak self] in
             self?.waitingWindow?.close()
             self?.waitingWindow = nil
         }))
@@ -98,7 +98,7 @@ final class DocumentOpener {
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(red: 0.05, green: 0.04, blue: 0.08, alpha: 1)
         window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: AgentSplashView(dismiss: { [weak self] in
+        window.contentViewController = GlimmerWindow.controller(AgentSplashView(dismiss: { [weak self] in
             self?.agentWindow?.close()
             self?.agentWindow = nil
         }))
@@ -371,7 +371,7 @@ final class DocumentOpener {
         panel.title = String(localized: "Develop RAW")
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
-        panel.contentViewController = NSHostingController(rootView: RawProgressView(model: model))
+        panel.contentViewController = GlimmerWindow.controller(RawProgressView(model: model))
         panel.center()
         // Key, so Esc reaches its Stop.
         panel.makeKeyAndOrderFront(nil)

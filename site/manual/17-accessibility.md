@@ -50,7 +50,8 @@ Each sign means one thing in the whole app. The color sits on the sign; the text
 
 ## Contrast and text size
 
-- Text in the dark editing window meets the WCAG contrast level for normal text (at least 4.5 : 1). Buttons filled with Glimmer's indigo use a deeper shade so white text on them stays readable, and the outline of the assistant's text field stands out from the panel.
+- Text in the dark editing window meets the WCAG contrast level for normal text (at least 4.5 : 1). Glimmer's accent is the purple of its icon; buttons filled with it use a deeper shade so white text on them stays readable (5.2 : 1), and the outline of the assistant's text field stands out from the panel.
+- Glimmer stays purple whatever accent color you chose in System Settings › Appearance. Focus rings, the text caret, selected text and the selected tab in the Settings window keep your own color, as macOS intends, so you always see where the keyboard is.
 - The Welcome window, Settings and dialogs use the system's colors and follow Light or Dark mode.
 - The signs for errors, warnings, notices and done stand out from every surface they are shown on by at least 3 : 1, and by at least 4.5 : 1 in the editing window and on light surfaces.
 - Glimmer's text uses the system text styles, and buttons and chips grow with their text rather than cutting it off.

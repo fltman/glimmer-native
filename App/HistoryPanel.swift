@@ -48,7 +48,7 @@ struct HistoryPanel: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .listRowBackground(current ? Color.accentColor.opacity(0.2) : Color.clear)
+        .listRowBackground(current ? Theme.accent.opacity(0.2) : Color.clear)
         .id(index)
         .tag(index)
         .accessibilityAddTraits(current ? .isSelected : [])

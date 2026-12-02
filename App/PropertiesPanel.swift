@@ -432,7 +432,7 @@ struct CurvesEditor: View {
                     ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(tint))
                     if focused, i == selected {
                         // The keyboard's point gets a ring.
-                        ctx.stroke(Path(ellipseIn: CGRect(x: c.x - 8, y: c.y - 8, width: 16, height: 16)), with: .color(.accentColor), lineWidth: 2)
+                        ctx.stroke(Path(ellipseIn: CGRect(x: c.x - 8, y: c.y - 8, width: 16, height: 16)), with: .color(Theme.accent), lineWidth: 2)
                     }
                 }
                 ctx.stroke(Path(rect), with: .color(.secondary.opacity(0.5)), lineWidth: 1)

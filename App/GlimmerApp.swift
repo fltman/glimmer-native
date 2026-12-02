@@ -6,7 +6,7 @@ struct GlimmerApp: App {
 
     var body: some Scene {
         DocumentGroup { document in
-            DocumentView(document: document)
+            DocumentView(document: document).glimmerWindowRoot()
         } makeDocument: { _, _ in
             // Also called when a file is opened or a window restored; the reader then
             // replaces this state (and a queued state is handed on, see `queuedState`).
@@ -37,7 +37,7 @@ struct GlimmerApp: App {
         }
 
         Settings {
-            SettingsView()
+            SettingsView().glimmerWindowRoot()
         }
     }
 }

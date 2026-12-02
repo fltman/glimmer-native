@@ -587,7 +587,7 @@ private struct TabletSettingsView: View {
                             let p = CGPoint(x: x * size.width, y: size.height - TabletSettings.curve(x, exponent: exponent) * size.height)
                             if i == 0 { curve.move(to: p) } else { curve.addLine(to: p) }
                         }
-                        ctx.stroke(curve, with: .color(.accentColor), lineWidth: 2)
+                        ctx.stroke(curve, with: .color(Theme.accent), lineWidth: 2)
                     }
                     .frame(width: 120, height: 120)
                     .accessibilityLabel("Pressure curve")
