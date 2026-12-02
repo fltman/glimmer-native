@@ -1,6 +1,6 @@
 #!/bin/zsh
 # The pictures on glimmer.brattoo.com and in the manual, taken again from the app as it is (site/screens/*.webp,
-# 1600 wide): the guest copy, dark appearance, the AI-made example photos in site/source-images (no paid call, no key),
+# 1600 wide): the guest copy (always dark), the AI-made example photos in site/source-images (no paid call, no key),
 # Glimmer's own windows only. Input goes to the copy's own pid alone (scripts/gui-input.sh).
 #
 #   scripts/site-shots.sh              every picture below, under the GUI lock; exit 0 = all taken
@@ -12,7 +12,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
-  GLIMMER_TEST_LIMIT=900 GLIMMER_ARGS="-debugAppearance dark" exec scripts/test-app.sh "$0"
+  GLIMMER_TEST_LIMIT=900 exec scripts/test-app.sh "$0"   # always dark (the app sets it)
 fi
 B=http://127.0.0.1:$GLIMMER_PORT/api/v1; H=(-H 'X-Glimmer-Agent: 1')
 RAW=build/site-shots; mkdir -p $RAW

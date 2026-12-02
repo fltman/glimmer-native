@@ -6,16 +6,15 @@
 # don't count. Focus rings and text selection keep the system's colour (accessibility): the canvas has the keyboard
 # when each picture is taken, so none is drawn. The pictures go onto a contact sheet, build/accent-<look>-3/contact-sheet.png.
 #
-#   scripts/test-accent.sh                    light and dark in turn (GUI lock, offline copy, no key); exit 0 = held
-#   GLIMMER_LOOK=dark scripts/test-accent.sh  one appearance
+#   scripts/test-accent.sh                    (GUI lock, offline copy, no key); exit 0 = held. Glimmer is always dark.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${GLIMMER_PORT:-}" ]]; then
-  looks=(${=GLIMMER_LOOK:-light dark}); worst=0
+  looks=(${=GLIMMER_LOOK:-dark}); worst=0   # Glimmer is always dark (2026-12-02): one look
   COPY=$(scripts/offline-copy.sh | tail -1) || exit 1
   for look in $looks; do
     for accent in 3 1; do
-      args="-AppleAccentColor $accent"; [[ $look == dark ]] && args="$args -AppleInterfaceStyle Dark"
+      args="-AppleAccentColor $accent"
       GLIMMER_LOOK=$look GLIMMER_ACCENT=$accent GLIMMER_ARGS="$args" GLIMMER_TEST_LIMIT=240 GLIMMER_TEST_APP="$COPY" scripts/test-app.sh "$0"
       rc=$?; (( rc )) && { echo "the $look run with accent $accent didn't finish ($rc)"; exit $rc; }
     done

@@ -586,6 +586,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        GlimmerWindow.useDarkAppearance()   // before any window, so none is ever drawn light
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleOpenDocuments(_:withReplyEvent:)),
                                                      forEventClass: AEEventClass(kCoreEventClass), andEventID: AEEventID(kAEOpenDocuments))
         openLog.notice("will finish launching")
@@ -651,13 +652,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MemoryPressure.shared.start()
-        #if DEBUG
-        // `-debugAppearance dark` or `light` (debug builds only): the app's own windows in that appearance whatever the
-        // Mac is set to, so Settings and the sheets can be looked at in both without touching a system setting.
-        if let wanted = UserDefaults.standard.string(forKey: "debugAppearance") {
-            NSApp.appearance = NSAppearance(named: wanted == "dark" ? .darkAqua : .aqua)
-        }
-        #endif
         // A move of OpenRouter's key to its new keychain account that was interrupted is finished here.
         ProviderKeys.keychain.removeLeftoverOpenRouterItem()
         didFinishLaunching = true

@@ -9,7 +9,9 @@ Fails on:
     App/, but for the blue channel's own colour (the Channels panel and the Curves and Levels channel pickers);
   - an NSHostingController or NSHostingView made anywhere but GlimmerWindow.controller (App/Theme.swift);
   - a DocumentGroup or Settings scene whose root view doesn't end in .glimmerWindowRoot();
-  - an AccentColor asset that isn't #c45cff, or a project that doesn't name it as the global accent.
+  - an AccentColor asset that isn't #c45cff, or a project that doesn't name it as the global accent;
+  - anything that sets a light appearance, or an app that doesn't make itself dark before its first window (Glimmer is
+    always dark, Anders 2026-12-02; scripts/test-dark.sh checks it in the running copy).
 
     scripts/check-accent.py        exit 0 = holds
 """
@@ -33,6 +35,8 @@ for name in sorted(os.listdir(app)):
         stripped = re.sub(r"\b[a-z][A-Za-z0-9_]*\.blue\b", "", code)
         if SYSTEM.search(code) or BLUE.search(stripped):
             found.append(f"App/{name}:{n}: the system's colour where the app's belongs: {line.strip()[:110]}")
+        if re.search(r"NSAppearance\(named: \.(aqua|vibrantLight|accessibilityHighContrastAqua)\)|preferredColorScheme\(\.light\)|colorScheme, \.light", code):
+            found.append(f"App/{name}:{n}: a light appearance, where Glimmer is always dark: {line.strip()[:110]}")
         if re.search(r"\bNSHosting(Controller|View)\s*[(<]", code) and name != "Theme.swift":
             found.append(f"App/{name}:{n}: a window's SwiftUI content not made through GlimmerWindow.controller: {line.strip()[:110]}")
 
@@ -40,6 +44,15 @@ scenes = open(os.path.join(app, "GlimmerApp.swift"), encoding="utf8").read()
 for scene, view in [("DocumentGroup", "DocumentView(document: document)"), ("Settings", "SettingsView()")]:
     if f"{view}.glimmerWindowRoot()" not in scenes:
         found.append(f"App/GlimmerApp.swift: the {scene} scene's root ({view}) isn't .glimmerWindowRoot()")
+
+opener = open(os.path.join(app, "DocumentOpener.swift"), encoding="utf8").read()
+will = opener.find("func applicationWillFinishLaunching")
+if will < 0 or "GlimmerWindow.useDarkAppearance()" not in opener[will:will + 400]:
+    found.append("App/DocumentOpener.swift: applicationWillFinishLaunching doesn't make the app dark first (GlimmerWindow.useDarkAppearance())")
+if "NSApp.appearance = NSAppearance(named: .darkAqua)" not in open(os.path.join(app, "Theme.swift"), encoding="utf8").read():
+    found.append("App/Theme.swift: useDarkAppearance() doesn't set darkAqua")
+if ".preferredColorScheme(.dark)" not in open(os.path.join(app, "Theme.swift"), encoding="utf8").read():
+    found.append("App/Theme.swift: glimmerWindowRoot() doesn't ask SwiftUI for the dark scheme")
 
 asset = os.path.join(app, "Assets.xcassets", "AccentColor.colorset", "Contents.json")
 try:

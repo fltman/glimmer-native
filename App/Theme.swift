@@ -9,13 +9,10 @@ enum Theme {
     static let edge = Color(red: 0x2c / 255, green: 0x2e / 255, blue: 0x37 / 255)
     static let ink = Color(red: 0xe8 / 255, green: 0xe9 / 255, blue: 0xef / 255)
     static let muted = Color(red: 0x96 / 255, green: 0x9a / 255, blue: 0xa7 / 255)
-    /// The icon's purple, #c45cff (Anders, 2026-12-01): text, icons, borders and marks on dark surfaces (5.4 : 1 on
-    /// `panel`). In a light window (the system's Settings, sheets in light mode) it is the deeper `accentFill`, since
-    /// #c45cff gives only 3.1 : 1 on light grey.
+    /// The icon's purple, #c45cff (Anders, 2026-12-01): text, icons, borders and marks on the dark surfaces every window
+    /// has (5.4 : 1 on `panel`).
     static let accent = Color(nsColor: accentNS)
-    static let accentNS = NSColor(name: "GlimmerAccent") { appearance in
-        appearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua ? accentFillNS : NSColor(srgbRed: 0xc4 / 255, green: 0x5c / 255, blue: 1, alpha: 1)
-    }
+    static let accentNS = NSColor(srgbRed: 0xc4 / 255, green: 0x5c / 255, blue: 1, alpha: 1)
     /// The accent for filled surfaces with white text (prominent buttons, selected segments, your chat messages):
     /// #9b3fd6, 5.2 : 1 with white, where #c45cff gives only 3.3 : 1.
     static let accentFill = Color(nsColor: accentFillNS)
@@ -91,11 +88,17 @@ extension View {
 /// window is hosted another way and that no view picks the system's blue or accent colour.
 extension View {
     func glimmerWindowRoot() -> some View {
-        tint(Theme.accentFill)
+        tint(Theme.accentFill).preferredColorScheme(.dark)
     }
 }
 
 enum GlimmerWindow {
+    /// Glimmer is always dark (Anders, 2026-12-02, for all four apps): every window, sheet, alert, panel and the open
+    /// and save panels, whatever the Mac is set to. Set once, before the first window (AppDelegate).
+    @MainActor static func useDarkAppearance() {
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
     /// A hosting controller whose root is `glimmerWindowRoot()`: the only way an AppKit window gets SwiftUI content.
     @MainActor static func controller<V: View>(_ root: V) -> NSHostingController<some View> {
         NSHostingController(rootView: root.glimmerWindowRoot())

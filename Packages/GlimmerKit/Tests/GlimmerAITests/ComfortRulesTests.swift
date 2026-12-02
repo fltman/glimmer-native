@@ -510,7 +510,11 @@ import Testing
             #expect(!text[debugStart.upperBound..<at.lowerBound].contains("#endif"), "\(file)'s memory report is Debug-only")
         }
         let release = try String(contentsOf: SiteExportTests.repo.appending(path: "scripts/check-release-outside.sh"), encoding: .utf8)
-        #expect(release.contains("for route in fixture memory-pressure memory export-folder save-panel draw-times step-limit; do"), "the release check asks for the routes")
+        // Every debug route, in the release check's list (a route added later goes onto the end of it).
+        let routes = try #require(release.split(separator: "\n").first { $0.hasPrefix("for route in ") }, "the release check lists the routes")
+        for route in ["fixture", "memory-pressure", "memory", "export-folder", "save-panel", "draw-times", "step-limit", "perform", "clipboard", "appearance"] {
+            #expect(routes.split(whereSeparator: { $0 == " " || $0 == ";" }).contains(Substring(route)), "the release check asks for the debug route \(route)")
+        }
         let drawTimes = try Self.source("DrawTimes.swift")
         #expect(drawTimes.hasPrefix("#if DEBUG\n") && drawTimes.hasSuffix("#endif\n"), "the draw-times aid is compiled only into Debug builds")
         #expect(drawTimes.contains("private var ring = [Double](repeating: 0, count: kept)"), "a fixed ring: nothing allocated while drawing")

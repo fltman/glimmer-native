@@ -339,6 +339,15 @@ enum AgentRouter {
                 throw APIError.unprocessable("unknown_fixture", "No fixture named “\(name)”.")
             }
             return .json(["fixture": name])
+        case ["api", "v1", "debug", "appearance"]:
+            // Every window the app has on screen, and the appearance it is drawn in (debug builds only): Glimmer is always
+            // dark, and scripts/test-dark.sh checks that each one says darkAqua, also with the system forced light.
+            try only("GET")
+            let windows = NSApp.windows.filter(\.isVisible).map { w -> [String: Any] in
+                ["title": w.title, "kind": String(describing: type(of: w)), "appearance": w.effectiveAppearance.name.rawValue,
+                 "sheet": w.isSheet]
+            }
+            return .json(["app": NSApp.effectiveAppearance.name.rawValue, "windowsOnScreen": windows])
         case ["api", "v1", "debug", "clipboard"]:
             // Glimmer's own clipboard set to a box of colour, as Copy would leave it, without writing the person's pasteboard
             // (debug builds only): {"document", "width", "height", "color"}. For Paste Into's check in test-agent-coverage.sh.

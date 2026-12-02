@@ -37,7 +37,7 @@ for feature in ${(k)MARKERS}; do
 done
 # The debug builds' API routes (AgentServer.swift, #if DEBUG: fixtures, memory pressure, the step limit, the journal's
 # stop, and POST /api/v1/debug/perform, which runs a menu command for a test) are never in a release. Their own words:
-DEBUG_ONLY="memory-pressure|journal-stop|unknown_fixture|step-limit|performed|\"width\", \"height\", \"color\""
+DEBUG_ONLY="memory-pressure|journal-stop|unknown_fixture|step-limit|performed|\"width\", \"height\", \"color\"|windowsOnScreen"
 hits=$(echo "$ALL" | grep -aE "$DEBUG_ONLY" | sort -u | head -5)
 if [[ -n "$hits" ]]; then
   echo "✘ the debug API routes are in the binary:"; echo "$hits" | sed 's/^/    /'; found=1

@@ -4,12 +4,12 @@
 # Under the GUI lock nothing is compiled, because the build lock is never taken while the GUI lock is held: a stale
 # tool is an error there, and scripts/test-app.sh and test-linked-restart.sh run this before they take the GUI lock.
 #
-#   scripts/build-test-tools.sh [name…]     default: axread safekey window-shot handover
+#   scripts/build-test-tools.sh [name…]     default: axread safekey window-shot handover axcontrast
 #
 # Exit 0: all named tools are up to date. 1: one couldn't be built, or is stale under the GUI lock.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-(( $# > 0 )) || set -- axread safekey window-shot handover
+(( $# > 0 )) || set -- axread safekey window-shot handover axcontrast
 stale=()
 for n in "$@"; do
   [[ -f "scripts/$n.swift" ]] || { echo "No scripts/$n.swift"; exit 1; }
