@@ -10,7 +10,7 @@ It works on:
 
 - **Pixel layers.** The layer's pixels are resampled when you apply the transform.
 - **Text layers.** Scaling, rotating and skewing keep the text editable: the transform is stored with the text, and you can still change its words, font and color (the editor shows it turned like the text). Distort and perspective can't keep text editable, so when you apply one, Glimmer asks first, saying how many text layers would become pixels; **Cancel** keeps the box so you can change it. Undo brings the text back.
-  ![A rotated text layer being edited in place: the text cursor sits at the end of the tilted line](../screens/rotated-text.webp)
+  ![A rotated text layer over a mountain lake, still editable text, with the Type tool's options bar at the top](../screens/rotated-text.webp)
 - **Shape layers.** The vector shape is transformed, so edges stay sharp.
 - **Smart objects.** Only the placement changes. The original pixels are kept, so you can transform again later without losing quality.
 
@@ -59,7 +59,7 @@ Each transform is one step in the history. After you apply or cancel, Glimmer sw
 
 The Crop tool trims the canvas to a rectangle, and can straighten the image at the same time. Choose **Image › Crop**, or press C.
 
-![The Crop tool with a rotated crop box over a tilted landscape and the Straighten slider in the options bar](../screens/crop-straighten.webp)
+![The Crop tool's box and grid over a coastal photo, with the Straighten slider and Delete cropped pixels in the options bar](../screens/crop-straighten.webp)
 
 The crop box starts around the whole image. The area outside the box is darkened, and lines inside the box divide it in thirds. While you straighten, the grid gets finer to help you line things up.
 
@@ -126,7 +126,7 @@ If Glimmer can't find such an object, it tells you.
 
 Choose **Image › Image Size…** (⌥⌘I) to make the whole image larger or smaller. Type a new width or height in pixels, or click **25 %**, **50 %** or **200 %**, then click **Resize**.
 
-![The Image Size dialog with a new width and height over a photo of a bakery](../screens/image-size.webp)
+![The Image Size dialog over a photo of a bakery, with Keep proportions on and the 25 %, 50 % and 200 % buttons](../screens/image-size.webp)
 
 - With **Keep proportions** on, typing one side sets the other, so the image keeps its shape. Turn it off to set both sides yourself; the image is then stretched or squeezed.
 - Each side can be 1 to 30,000 pixels.
@@ -141,7 +141,7 @@ To change the size of one layer, use Free Transform. To change the canvas withou
 
 Choose **Image › Canvas Size…** (⌥⌘C) to give the image more room, or less, without scaling it. Use it to add a border, or to make space beside a photo for text.
 
-![The Canvas Size dialog with a wider canvas and the anchor in the center](../screens/canvas-size.webp)
+![The Canvas Size dialog over a photo of a bakery, with the anchor in the center](../screens/canvas-size.webp)
 
 1. Type the new width and height in pixels. Each side can be 1 to 30,000 pixels.
 2. Under **Anchor**, click where the image should stay. With the center square, new room is shared between both sides. With the top left square, all of it is added to the right and below.

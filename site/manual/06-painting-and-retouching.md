@@ -177,6 +177,8 @@ To get a fill you can change later, use a fill layer from **Layer › New Fill L
 
 **Edit › Stroke…** paints a line along the edge of the selection on the active pixel layer, as Photoshop's Stroke does. Set the **Width** (1 to 250 pixels) and the **Color** (the foreground color to begin with), and choose the **Position**: **Inside** the edge, across it (**Center**), or **Outside**. The selection stays, and the stroke is one undo step. To frame a whole photo, choose **Select › All** first and stroke **Inside**. For a line you can change later, use the **Stroke** layer style instead (see [Stroke](04-layers.md#stroke) under Layer styles).
 
+![The Stroke sheet over a photo of a mug: Width 4 pixels, the color well, and Position set to Center](../screens/stroke-sheet.webp)
+
 ## Gradient (G)
 
 Drag across the canvas to draw a gradient. The gradient does not change any pixels. It becomes a new Gradient fill layer above the active layer. If there is a selection, the new layer gets a mask in the shape of the selection.

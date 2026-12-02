@@ -52,7 +52,7 @@ A smart object keeps its source pixels untouched. Scaling, rotating and distorti
 
 Click **Layers** at the top right of the window, or press ⌥⌘L, to show or hide the side panel. The control at the top of the panel switches between **Layers**, **Paths**, **Channels** and **History**.
 
-![The Layers panel with a group, an adjustment layer, a masked pixel layer and its blend mode and opacity controls](../screens/layers-panel.webp)
+![The Layers panel with a text layer, a Vibrance adjustment layer, the Auto Enhance group and the photo, and the blend mode and opacity controls above them](../screens/layers-panel.webp)
 
 From top to bottom the Layers tab shows:
 
@@ -294,6 +294,8 @@ Other commands in the Layer menu:
 ## Lock Transparent Pixels
 
 **Layer › Lock Transparent Pixels**, or the lock button under the Layers list, locks the transparent pixels of the active pixel layer, as in Photoshop. While it is locked, painting, the eraser, fills, filters, Stroke, Heal and the AI edits change only the colour of the pixels that are there: what is transparent stays transparent, and a half-transparent pixel keeps its opacity. Recolour a cut-out, a text that has become pixels or a painted shape without a mask or a steady hand. Moving and transforming the layer still work. The row shows a lock while it is locked, and the lock is saved with the document. Choose the command again to unlock. It works on pixel layers; Photoshop's / key for it isn't Glimmer's, since / jumps to the search bar.
+
+![A bakery photo with a green layer over its sign: the layer's row in the Layers panel shows a lock, and the lock button under the list is on](../screens/lock-transparent.webp)
 
 ## Aligning a layer
 

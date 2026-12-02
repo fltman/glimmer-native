@@ -68,7 +68,7 @@ Click a color in the image to select the area around it that has a similar color
 
 Magic Select finds the object you click on and selects it with a detailed outline. It runs on your Mac. The first time you use it, Glimmer asks to download its model (about 80 MB), and downloads it when you click **Download**. You can manage the model in **Glimmer › Settings › Models**.
 
-![Magic Select with green points on a subject and a red point on the background, and the selection outline around the subject](../screens/magic-select.webp)
+![Magic Select chosen over a photo of a mug, with its hint bar at the top of the canvas](../screens/magic-select.webp)
 
 1. Click the object. A green point marks the spot, and the selection appears after a moment.
 2. If the selection includes too little, click the parts that are missing.

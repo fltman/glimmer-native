@@ -7,7 +7,7 @@
   "version": "0.4.0",
   "download": "https://glimmer.brattoo.com/releases/Glimmer-0.4.0.dmg",
   "source": "https://github.com/fltman/glimmer-native",
-  "video": "https://youtu.be/3ukiH7V5I4E",
+  "video": "https://youtu.be/wwLrS69rYD8",
   "requires": "macOS 27 or later, Apple silicon",
   "hero": "screens/hero.webp",
   "features": [
@@ -15,6 +15,11 @@
       "title": "Layers, the way you expect",
       "text": "Pixel, adjustment, fill, text and shape layers, groups, masks, clipping masks, smart objects, 24 blend modes (plus pass-through for groups) and layer styles, all non-destructive in 16-bit linear colour.",
       "screen": "screens/layers-panel.webp"
+    },
+    {
+      "title": "The moves Photoshop taught you",
+      "text": "⌘-click a layer to select its pixels, Lock Transparent Pixels, Paste Into, New Layer via Cut, Flip Layer, Align, Stroke…, Border… and Smooth…, Rotate by Angle and Trim, each one undo step and each one open to agents too.",
+      "screen": "screens/lock-transparent.webp"
     },
     {
       "title": "One-click fixes on your Mac",

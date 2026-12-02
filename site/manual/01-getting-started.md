@@ -57,7 +57,7 @@ When you open a photo, Glimmer creates a new, untitled document with the photo a
 
 ## The window
 
-![The Glimmer editing window with the tool palette on the left, the options bar at the top, the chrome bar buttons and layers panel on the right, and the omnibar at the bottom](../screens/main-window.webp)
+![The Glimmer editing window with the tool palette on the left, the chrome bar buttons and the Layers panel on the right, and the omnibar at the bottom](../screens/main-window.webp)
 
 The editing window is dark and uses the whole window for the canvas. The controls float on top of the image.
 
