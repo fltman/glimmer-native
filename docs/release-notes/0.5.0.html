@@ -6,6 +6,10 @@
 <ul>
 <li><b>A new adjustment layer takes the selection as its mask</b>, as in Photoshop: select the sky, choose Exposure, and only the sky changes. The selection is then dropped, in the same undo step. Without a selection the adjustment covers the whole image, as before.</li>
 <li><b>A new fill layer does the same:</b> select an area, choose Layer › New Fill Layer › Solid Color, and only that area is tinted. Gradient and Pattern work the same way.</li>
+<li><b>Select Sky and Magic Select follow the photo's edges.</b> Their edge used to run in steps beside tree tops and ridges, and an adjustment masked by it left light blocks of sky. Tree tops and snowy peaks now keep a clean edge.</li>
+</ul>
+<h2>The moves Photoshop taught you</h2>
+<ul>
 <li><b>Select › Smooth…</b> tidies a selection: notches, holes and specks narrower than the radius go, and corners round, as in Photoshop. Agents have <code>smooth_selection</code>.</li>
 <li><b>Layer › Align</b> lines the active layer up with the selection or the canvas: its left, right, top or bottom edge, or its middle either way, as in Photoshop. Agents have <code>align_layer</code>.</li>
 <li><b>Image › Rotate by Angle…</b> turns the whole image by any angle on a canvas grown to hold it, with transparent corners, or the background color for a photo, as Photoshop does. Agents have <code>rotate_canvas</code>.</li>
@@ -18,7 +22,6 @@
 <li><b>Edit › Stroke…</b> paints a line along the selection's edge, inside, across or outside it, in the width and color you choose, as in Photoshop. Agents have <code>stroke_selection</code>.</li>
 <li><b>Image › Trim Transparent Edges</b> cuts the canvas to what isn't transparent, as Photoshop's Trim does, in one undo step.</li>
 <li><b>New Layer via Cut</b> (⇧⌘J) moves the selected pixels onto a new layer and leaves a hole where they were, in one undo step. As in Photoshop, it needs a selection.</li>
-<li><b>Select Sky and Magic Select follow the photo's edges.</b> Their edge used to run in steps beside tree tops and ridges, and an adjustment masked by it left light blocks of sky. Tree tops and snowy peaks now keep a clean edge.</li>
 </ul>
 <h2>Glimmer's purple</h2>
 <ul>
@@ -32,11 +35,13 @@
 <h2>Large documents</h2>
 <ul>
 <li><b>Saving as a Photoshop file is about three times faster</b> for a large document: an 8K document with 14 layers took 14 seconds and now takes 4. The file is the same, byte for byte.</li>
+<li>A large document's export gives its memory back when it is done: an 8K document kept over a gigabyte after exporting to PNG, JPEG and Photoshop, and now keeps none.</li>
 </ul>
 <h2>The omnibar and ⌘K</h2>
 <ul>
 <li>"add layer mask" lists <b>Reveal All</b> first, as Photoshop's menu does, and <b>Reveal Selection</b> while there is a selection.</li>
 <li>Words typed as they stand in a command's name ("reveal all") find that command before "Ask the Assistant". Equally good matches keep the same order every time.</li>
+<li>With VoiceOver, the omnibar's field says what it is for ("Search commands, or ask for an edit"), and its row reads "Ask the Assistant".</li>
 </ul>
 <h2>The Assistant and agents</h2>
 <ul>
@@ -53,5 +58,6 @@
 <li>The settings inside a step's <code>params</code> are held to their ranges like the step's own values: 422 <code>out_of_range</code>, for example <code>add_adjustment: params.brightness must be -1…1; it was -30.</code></li>
 <li><code>run_command</code> with <code>image.straightenDocument</code> waits until the new document is open, and fails with reason <code>not_found</code> when there is nothing to straighten. It used to answer done at once.</li>
 <li>Undo and redo answer with the request's new name in English, such as <code>Add Adjustment · Agent</code>, instead of <code>Agent Edit</code>.</li>
+<li>New steps: <code>select_layer_pixels</code>, <code>lock_transparency</code>, <code>align_layer</code>, <code>stroke_selection</code>, <code>border_selection</code>, <code>smooth_selection</code> and <code>rotate_canvas</code>; <code>run_command</code> reaches New Layer via Cut, Flip Layer, Trim Transparent Edges and Duplicate Image. Paste Into reads the person's clipboard, so it is the window's alone.</li>
 </ul>
 </body></html>

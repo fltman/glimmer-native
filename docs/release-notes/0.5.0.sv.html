@@ -6,6 +6,10 @@
 <ul>
 <li><b>Ett nytt justeringslager får markeringen som mask</b>, som i Photoshop: markera himlen, välj Exponering, och bara himlen ändras. Markeringen tas sedan bort, i samma ångra-steg. Utan markering gäller justeringen hela bilden, som förut.</li>
 <li><b>Ett nytt fyllnadslager gör likadant:</b> markera ett område, välj Lager › Nytt fyllnadslager › Enfärgad, och bara området färgas. Övertoning och Mönster fungerar på samma sätt.</li>
+<li><b>Markera himmel och Magisk markering följer bildens kanter.</b> Kanten gick förut i trappsteg vid trädtoppar och åsar, och en justering med den som mask lämnade ljusa block av himmel kvar. Nu får trädtoppar och snöiga toppar en ren kant.</li>
+</ul>
+<h2>Grepp du känner igen från Photoshop</h2>
+<ul>
 <li><b>Markera › Jämna ut…</b> snyggar till en markering: hack, hål och prickar smalare än radien försvinner och hörnen rundas, som i Photoshop. Agenter har <code>smooth_selection</code>.</li>
 <li><b>Lager › Justering</b> riktar in det aktiva lagret mot markeringen eller arbetsytan: vänster-, höger-, över- eller nederkant, eller mitten åt något håll, som i Photoshop. Agenter har <code>align_layer</code>.</li>
 <li><b>Bild › Rotera med vinkel…</b> vrider hela bilden valfri vinkel på en arbetsyta som växer så att allt får plats, med genomskinliga hörn, eller bakgrundsfärgen för ett foto, som i Photoshop. Agenter har <code>rotate_canvas</code>.</li>
@@ -18,7 +22,6 @@
 <li><b>Redigera › Kontur…</b> målar en linje längs markeringens kant, innanför, mitt på eller utanför, i den bredd och färg du väljer, som i Photoshop. Agenter har <code>stroke_selection</code>.</li>
 <li><b>Bild › Trimma genomskinliga kanter</b> beskär arbetsytan till det som inte är genomskinligt, som Photoshops Trimma, i ett enda ångra-steg.</li>
 <li><b>Nytt lager via urklipp</b> (⇧⌘J) flyttar de markerade pixlarna till ett nytt lager och lämnar ett hål där de var, i ett enda ångra-steg. Som i Photoshop kräver det en markering.</li>
-<li><b>Markera himmel och Magisk markering följer bildens kanter.</b> Kanten gick förut i trappsteg vid trädtoppar och åsar, och en justering med den som mask lämnade ljusa block av himmel kvar. Nu får trädtoppar och snöiga toppar en ren kant.</li>
 </ul>
 <h2>Glimmers lila</h2>
 <ul>
@@ -32,11 +35,13 @@
 <h2>Stora dokument</h2>
 <ul>
 <li><b>Att spara som Photoshop-fil går ungefär tre gånger fortare</b> för ett stort dokument: ett 8K-dokument med 14 lager tog 14 sekunder och tar nu 4. Filen blir densamma, byte för byte.</li>
+<li>En export av ett stort dokument lämnar tillbaka sitt minne när den är klar: ett 8K-dokument behöll över en gigabyte efter export till PNG, JPEG och Photoshop, och behåller nu inget.</li>
 </ul>
 <h2>Kommandofältet och ⌘K</h2>
 <ul>
 <li>"lägg till lagermask" visar <b>Visa allt</b> först, som Photoshops meny gör, och <b>Visa markering</b> när det finns en markering.</li>
 <li>Ord som skrivs som de står i ett kommandos namn hittar det kommandot före "Fråga assistenten". Lika bra träffar kommer i samma ordning varje gång.</li>
+<li>Med VoiceOver säger kommandofältets textruta vad den är till för ("Sök kommandon eller be om en ändring"), och dess rad läses som "Fråga assistenten".</li>
 </ul>
 <h2>Assistenten och agenter</h2>
 <ul>
@@ -53,5 +58,6 @@
 <li>Inställningarna i ett stegs <code>params</code> hålls inom sina intervall precis som stegets egna värden: 422 <code>out_of_range</code>, till exempel <code>add_adjustment: params.brightness must be -1…1; it was -30.</code></li>
 <li><code>run_command</code> med <code>image.straightenDocument</code> väntar tills det nya dokumentet är öppet, och misslyckas med orsaken <code>not_found</code> när det inte finns något att räta upp. Förut svarade den klart med en gång.</li>
 <li>Ångra och gör om svarar med begärans nya namn på engelska, till exempel <code>Add Adjustment · Agent</code>, i stället för <code>Agent Edit</code>.</li>
+<li>Nya steg: <code>select_layer_pixels</code>, <code>lock_transparency</code>, <code>align_layer</code>, <code>stroke_selection</code>, <code>border_selection</code>, <code>smooth_selection</code> och <code>rotate_canvas</code>; <code>run_command</code> når Nytt lager via urklipp, Vänd lager, Trimma genomskinliga kanter och Duplicera bild. Klistra in i läser personens urklipp och finns därför bara i fönstret.</li>
 </ul>
 </body></html>
