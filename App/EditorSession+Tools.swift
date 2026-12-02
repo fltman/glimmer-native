@@ -61,10 +61,19 @@ extension EditorSession {
             let tiles = maskTarget ? (layer.mask?.tiles ?? TileGrid()) : layer.tiles
             let target: StrokeEngine.Target = maskTarget ? .mask(defaultValue: layer.mask?.defaultValue ?? 1) : .pixels
             let value = luminance(erase ? background : foreground)
-            let engine = try StrokeEngine(context: metal, tiles: tiles, target: target, erase: erase,
-                                          color: SIMD4(foreground.linear, 1),
+            // Lock Transparent Pixels, as the stroke is drawn and not only when it is committed: the brush paints only
+            // where the layer has pixels, and the eraser paints the background colour there, as in Photoshop (an eraser
+            // can't take pixels away from a locked layer; the commit keeps the alpha either way).
+            let locked = !maskTarget && layer.lockTransparency
+            var selection = state.selection
+            if locked {
+                let pixels = Selection.fromAlpha(layer.tiles)
+                selection = selection.map { $0.combined(with: pixels, .intersect) } ?? pixels
+            }
+            let engine = try StrokeEngine(context: metal, tiles: tiles, target: target, erase: erase && !locked,
+                                          color: SIMD4((erase && locked ? background : foreground).linear, 1),
                                           opacity: Float(brush.opacity * (erase || maskTarget ? 1 : foregroundOpacity)),
-                                          maskTarget: value, selection: state.selection)
+                                          maskTarget: value, selection: selection)
             var sampler = StrokeSampler(settings: brush)
             var dabs = sampler.begin(.init(point, pressure: pressure, tilt: tilt, rotation: rotation))
             if straightLine, let from = lastStrokePoint {

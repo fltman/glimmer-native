@@ -2,7 +2,8 @@
 # Glimmer is always dark (Anders, 2026-12-02, for all four apps): every window, sheet, alert and panel, whatever the Mac
 # is set to. The offline copy is started with the system's light appearance forced on it (-NSRequiresAquaSystemAppearance
 # YES, the argument domain; the Mac's own setting is never touched), and each window is opened in turn: the document,
-# a sheet, an alert, Settings, New, Welcome and Agent Access. Every window must say darkAqua (debug/appearance) and be
+# a sheet, an alert, the Heal question, the link bar (linked and broken), a plan's offer, Settings, New, Welcome and
+# Agent Access. Every window must say darkAqua (debug/appearance) and be
 # dark as drawn (its picture's mean brightness under a third). Every text in the front window (or its sheet) is then
 # measured as drawn (build/axcontrast, from Drömmer: WCAG 2.1, 4.5 : 1, or 3 : 1 for large text; disabled controls
 # exempt). The pictures go to build/dark/.
@@ -49,6 +50,12 @@ echo "▸ the system's light appearance forced on the copy (pid $GLIMMER_PID)"
 post debug/fixture '{"name":"panel:layers"}'; check document
 post debug/fixture '{"name":"imageSize"}'; check sheet; post debug/fixture '{"name":"clear"}'
 post debug/fixture '{"name":"firstUse"}'; check alert; post debug/fixture '{"name":"clear"}'
+# The states TESTING-NOTES named as never looked at as pictures (2026-11-16): the Heal question, the link bar's states
+# and the offer under a plan.
+post debug/fixture '{"name":"healWarning"}'; check heal-question; post debug/fixture '{"name":"clear"}'
+post debug/fixture '{"name":"linked"}'; check link-bar; post debug/fixture '{"name":"clear"}'
+post debug/fixture '{"name":"brokenLink"}'; check link-broken; post debug/fixture '{"name":"clear"}'
+post debug/fixture '{"name":"waiting"}'; check plan-offer; post debug/fixture '{"name":"clear"}'
 ~/Projekt/the-apps/tools/safemenu/safemenu --pid $GLIMMER_PID "Glimmer" "Settings…" >/dev/null 2>&1; check settings
 press 13 --cmd   # ⌘W closes Settings
 ~/Projekt/the-apps/tools/safemenu/safemenu --pid $GLIMMER_PID "File" "New…" >/dev/null 2>&1; check new-document; press 53

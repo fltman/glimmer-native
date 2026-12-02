@@ -121,21 +121,28 @@ public struct Selection: Sendable {
     /// A layer's pixels as a selection, as Photoshop's ⌘-click on a layer thumbnail makes it: each pixel is as
     /// selected as it is opaque. Tiles with nothing opaque in them are left out.
     public static func fromAlpha(_ pixels: TileGrid) -> Selection {
-        var grid = TileGrid()
-        for (coord, tile) in pixels.tiles {
-            let p = tile.pixels()
-            var out = [Float16](repeating: 0, count: p.count)
-            var any = false
-            for i in stride(from: 0, to: p.count, by: 4) {
-                let a = p[i + 3]
-                out[i] = a; out[i + 1] = a; out[i + 2] = a; out[i + 3] = a
-                if a > 0 { any = true }
-            }
-            guard any else { continue }
-            out.withUnsafeBytes {
-                grid[coord] = Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) ?? .solid(.zero)
+        // Each tile on its own core: a brush pressed on a locked 8K layer reads about a thousand of them first.
+        let work = Array(pixels.tiles)
+        let made = UnsafeMutableBufferPointer<Tile?>.allocate(capacity: work.count)
+        made.initialize(repeating: nil)
+        defer { made.deallocate() }
+        DispatchQueue.concurrentPerform(iterations: work.count) { k in
+            made[k] = autoreleasepool { () -> Tile? in
+                if case .solid(let c) = work[k].value { return c.w > 0 ? .solid(SIMD4(repeating: c.w)) : nil }
+                let p = work[k].value.pixels()
+                var out = [Float16](repeating: 0, count: p.count)
+                var any = false
+                for i in stride(from: 0, to: p.count, by: 4) {
+                    let a = p[i + 3]
+                    out[i] = a; out[i + 1] = a; out[i + 2] = a; out[i + 3] = a
+                    if a > 0 { any = true }
+                }
+                guard any else { return nil }
+                return out.withUnsafeBytes { Tile.make(pixels: $0.baseAddress!, bytesPerRow: TileGeometry.bytesPerRow) ?? .solid(.zero) }
             }
         }
+        var grid = TileGrid()
+        for (k, item) in work.enumerated() where made[k] != nil { grid[item.key] = made[k] }
         var result = Selection(tiles: grid)
         result.dropDefaultTiles()
         return result
