@@ -13,7 +13,9 @@ import Testing
         let s = TileGeometry.size
         var minX = Int.max, minY = Int.max, maxX = Int.min, maxY = Int.min
         for y in 0..<s {
-            for x in 0..<s where p[y * s * 4 + x * 4 + 3] > 0.002 {
+            // In Float, as the scan and the rest of Glimmer compare: in Float16, 0.002 rounds to a neighbour, and a pixel
+            // of exactly that value counted for one and not the other ("random 5" failed so, 2026-12-01).
+            for x in 0..<s where Float(p[y * s * 4 + x * 4 + 3]) > 0.002 {
                 minX = min(minX, x); maxX = max(maxX, x + 1); minY = min(minY, y); maxY = y + 1
             }
         }
@@ -38,11 +40,15 @@ import Testing
 
     @Test func theScanFindsWhatThePlainLoopFound() {
         let s = TileGeometry.size
-        var rng = SystemRandomNumberGenerator()
+        // Seeded and said in every message, so a failing random case can be run again exactly.
+        let seed = UInt64.random(in: 1...UInt64.max)
+        var rng = SplitMix64(seed: seed)
         var cases: [(String, [Float16])] = [
             ("empty", Self.tile { _, _ in 0 }),
             ("full", Self.tile { _, _ in 1 }),
             ("just under the threshold everywhere", Self.tile { _, _ in 0.0019 }),
+            // The Float16 values nearest 0.002, on either side: the case "random 5" happened on.
+            ("the threshold's Float16 neighbours", Self.tile { x, y in y == 9 ? (x == 4 ? Float16(0.002).nextDown : (x == 8 ? Float16(0.002) : (x == 12 ? Float16(0.002).nextUp : 0))) : 0 }),
             ("one pixel top left", Self.tile { x, y in x == 0 && y == 0 ? 1 : 0 }),
             ("one pixel bottom right", Self.tile { x, y in x == s - 1 && y == s - 1 ? 1 : 0 }),
             ("one pixel top right and one bottom left", Self.tile { x, y in (x == s - 1 && y == 0) || (x == 0 && y == s - 1) ? 0.5 : 0 }),
@@ -58,7 +64,7 @@ import Testing
             cases.append(("random \(n)", Self.tile { x, y in picks.contains(y * s + x) ? Float16(Float.random(in: 0...0.004, using: &rng)) : 0 }))
         }
         for (name, pixels) in cases {
-            #expect(Self.scanned(pixels) == Self.reference(pixels), "\(name)")
+            #expect(Self.scanned(pixels) == Self.reference(pixels), "\(name), seed \(seed)")
         }
     }
 
@@ -129,5 +135,18 @@ import Testing
         #expect(PixelRect(x: 900, y: 700, width: 101, height: 10).overflows(canvas), "one pixel past the right edge")
         #expect(!PixelRect(x: 900, y: 700, width: 100, height: 100).overflows(canvas), "up to the corner exactly")
         #expect(!PixelRect(x: -5, y: -5, width: 0, height: 0).overflows(canvas), "an empty rect never")
+    }
+}
+
+/// A small seeded generator, so a random case that fails can be replayed from its seed.
+struct SplitMix64: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 }
