@@ -142,6 +142,7 @@ extension CommandID {
     public static let flipHorizontal: CommandID = "image.flipHorizontal"
     public static let flipVertical: CommandID = "image.flipVertical"
     public static let rotateRight: CommandID = "image.rotateRight"
+    public static let rotateArbitrary: CommandID = "image.rotateArbitrary"
     public static let rotateLeft: CommandID = "image.rotateLeft"
     public static let rotate180: CommandID = "image.rotate180"
     public static let autoEnhance: CommandID = "image.autoEnhance"
@@ -427,6 +428,7 @@ public struct CommandRegistry: Sendable {
         CommandDescriptor(.flipVertical, "Flip Vertical", category: .image, keywords: ["mirror", "flip canvas", "upside down"]),
         CommandDescriptor(.rotateRight, "Rotate 90° Clockwise", category: .image, keywords: ["turn", "rotate image", "right"]),
         CommandDescriptor(.rotateLeft, "Rotate 90° Counterclockwise", category: .image, keywords: ["turn", "rotate image", "left"]),
+        CommandDescriptor(.rotateArbitrary, "Rotate by Angle…", category: .image, keywords: ["arbitrary", "rotate canvas", "turn image", "degrees", "tilt"]),
         CommandDescriptor(.rotate180, "Rotate 180°", category: .image, keywords: ["turn", "rotate image", "upside down"]),
         CommandDescriptor(.toggleGammaBlending, "Blend Colors in Gamma Space", category: .image,
                           keywords: ["photoshop", "linear", "color space"]),

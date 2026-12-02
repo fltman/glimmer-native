@@ -1564,6 +1564,61 @@
         }
       }
     },
+    "Rotate by Angle…": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotera med vinkel…"
+          }
+        }
+      }
+    },
+    "Rotate by Angle": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotera med vinkel"
+          }
+        }
+      }
+    },
+    "Rotate Canvas": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotera arbetsytan"
+          }
+        }
+      }
+    },
+    "degrees": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "grader"
+          }
+        }
+      }
+    },
+    "Positive turns clockwise, negative counterclockwise. The canvas grows to hold the whole image.": {
+      "extractionState": "manual",
+      "localizations": {
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Positiv vrider medurs, negativ moturs. Arbetsytan växer så att hela bilden får plats."
+          }
+        }
+      }
+    },
     "Apply": {
       "localizations": {
         "sv": {

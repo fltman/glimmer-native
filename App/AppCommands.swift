@@ -133,7 +133,7 @@ struct GlimmerCommands: Commands {
             items([.freeTransform, .applyTransform, .cancelTransform])
             items([.crop, .applyCrop, .cancelCrop, .suggestCrop, .trimTransparentEdges, .straightenDocument])
             Divider()
-            items([.rotateRight, .rotateLeft, .rotate180, .flipHorizontal, .flipVertical])
+            items([.rotateRight, .rotateLeft, .rotate180, .rotateArbitrary, .flipHorizontal, .flipVertical])
             Divider()
             toggle(.toggleGammaBlending)
         }

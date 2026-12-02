@@ -156,8 +156,11 @@ These commands in the **Image** menu turn or mirror the whole image, with every 
 - **Rotate 90° Clockwise**
 - **Rotate 90° Counterclockwise**
 - **Rotate 180°**
+- **Rotate by Angle…**
 - **Flip Horizontal**
 - **Flip Vertical**
+
+**Rotate by Angle…** asks for an angle in degrees, clockwise when positive and counterclockwise when negative, as Photoshop's Image Rotation › Arbitrary. The image turns about its center and the canvas grows just enough to hold all of it. The new corners are transparent, or filled with the background color when the image has no transparency at all (a photo, for example). It is one undo step.
 
 A quarter turn swaps the canvas width and height. Masks, shapes and paths turn with the image. Text layers become pixel layers. Smart objects and gradient fills keep their settings. Guides and the selection are removed. Afterwards the view fits the image to the window.
 

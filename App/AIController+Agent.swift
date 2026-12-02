@@ -759,6 +759,12 @@ extension AIController {
             try performSetLayer(step)
         case "lock_transparency":
             try performLockTransparency(step)
+        case "rotate_canvas":
+            guard let degrees = step.number("degrees"), (-359.99...359.99).contains(degrees) else {
+                throw StepError("degrees must be -359.99…359.99.", reason: "out_of_range")
+            }
+            try s.rotateCanvas(degrees: degrees)
+            stepInfo = ["width": s.state.width, "height": s.state.height]
         case "align_layer":
             try performAlignLayer(step)
         #if GLIMMER_RAW

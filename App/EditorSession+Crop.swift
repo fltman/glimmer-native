@@ -306,6 +306,42 @@ extension EditorSession {
 
     enum CanvasFlip { case horizontal, vertical, rotateRight, rotateLeft, rotate180 }
 
+    /// Image › Rotate › Arbitrary…: the whole image turned by `degrees` (clockwise when positive) about the canvas centre,
+    /// on a canvas grown to hold it; every layer, mask and path turns with it, text becomes pixels as in a quarter turn,
+    /// guides and the selection go. Where the canvas is new it is transparent, or the background colour when the image
+    /// has no transparency (Photoshop's way). One undo step.
+    func rotateCanvas(degrees: Double) throws {
+        guard let metal else { throw RenderError.noMetalDevice }
+        commitLiveEdit()
+        guard degrees.truncatingRemainder(dividingBy: 360) != 0 else { return }   // a whole turn changes nothing
+        let turn = CanvasRotation(width: state.width, height: state.height, degrees: degrees)
+        try transformCanvas(turn.transform, width: turn.width, height: turn.height, actionName: "Rotate Canvas", metal: metal,
+                            scaling: false, pad: hasNoTransparency ? background : nil)
+        canvas.perform(.fitToWindow)
+    }
+
+    /// The image has no transparency (a photo), as Rotate by Angle asks: its bottom layer is visible, at full opacity,
+    /// without a mask, and opaque pixels over the whole canvas. Read tile by tile, without flattening the image (an 8K
+    /// flatten takes over a gigabyte).
+    var hasNoTransparency: Bool {
+        guard let bottom = state.layers.first, bottom.isVisible, bottom.opacity >= 1, bottom.mask == nil, bottom.vectorMask == nil,
+              case .raster(let tiles) = bottom.content else { return false }
+        let canvas = state.bounds, n = TileGeometry.size
+        for coord in canvas.tileCoords {
+            guard let tile = tiles[coord] else { return false }
+            if case .solid(let c) = tile { if c.w < 0.998 { return false }; continue }
+            let opaque = autoreleasepool { () -> Bool in
+                let p = tile.pixels()
+                let x0 = coord.x * n, y0 = coord.y * n
+                let w = min(n, canvas.maxX - x0), h = min(n, canvas.maxY - y0)
+                for y in 0..<max(0, h) { for x in 0..<max(0, w) where p[(y * n + x) * 4 + 3] < 0.998 { return false } }
+                return true
+            }
+            if !opaque { return false }
+        }
+        return true
+    }
+
     /// Flips or rotates the whole image (all layers, masks, paths).
     func flipCanvas(_ kind: CanvasFlip) {
         guard let metal else { return }
@@ -347,15 +383,25 @@ extension EditorSession {
 
     /// `scaling`: `rot` only scales, so text keeps its letters (the transform is stored with
     /// it), guides move along and layer styles scale with the image.
+    /// `pad`: the colour the bottom pixel layer is filled with where the turned image leaves the new canvas empty
+    /// (Rotate › Arbitrary on an image without transparency, as Photoshop fills it with the background colour).
     private func transformCanvas(_ rot: GlimmerCore.AffineTransform, width w: Int, height h: Int, actionName: String,
-                                 metal: MetalContext, scaling: Bool) throws {
+                                 metal: MetalContext, scaling: Bool, pad: SRGBColor? = nil) throws {
         let limit = PixelRect(x: 0, y: 0, width: w, height: h)
         do {
             let renderer = try SmartObjectRenderer(context: metal)
             func rotateLayer(_ layer: Layer) throws -> Layer {
                 try transformedLayer(layer, rot, limit: limit, keepText: scaling, scaleEffects: scaling, renderer: renderer, metal: metal)
             }
-            let layers = try state.layers.map(rotateLayer)
+            var layers = try state.layers.map(rotateLayer)
+            if let pad, let bottom = layers.first, case .raster(let tiles) = bottom.content {
+                // Outside the turned old canvas: its four corners, through the same transform.
+                let corners = [SIMD2(0.0, 0.0), SIMD2(Double(state.width), 0), SIMD2(Double(state.width), Double(state.height)),
+                               SIMD2(0, Double(state.height))].map(rot.apply)
+                let empty = Selection.polygon(corners).inverted()
+                let filled = try PixelOps(context: metal).fill(tiles, color: pad.linear, selection: empty, canvas: limit)
+                layers[0].content = .raster(filled)
+            }
             edit(actionName, movesPixels: true) { state in
                 state.layers = layers
                 state.width = w

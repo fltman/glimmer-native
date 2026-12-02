@@ -498,6 +498,28 @@ flipreq '{"op":"new_layer","params":{"name":"A"}},{"op":"select_rect","params":{
 fliplook; RIGHTB=$(redshare $OUT/flip.png 382 12 16 16); STAYA=$(redshare $OUT/flip.png 12 12 16 16)
 check "Align Right Edges on a group goes by what shows in it: B (grouped) at the right edge, A where it was ($CODE; $RIGHTB, $STAYA)" '[[ $CODE == 200 && "$RIGHTB" == 1.0 && "$STAYA" == 1.0 ]]'
 
+# Image › Rotate by Angle… (rotate_canvas): a photo-like (opaque) 200 × 100 document turned 45° grows to 213 × 213 with
+# the background colour (white) in the new corners; a transparent one stays transparent there; one undo.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 200, "height": 100, "background": "white", "name": "Turn45"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"select_all"},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"}'
+flipreq '{"op":"rotate_canvas","params":{"degrees":45}}'
+TURNED=$(size); fliplook; CORNERW=$(redshare $OUT/flip.png 2 2 10 10 ffffff); CENTRE=$(redshare $OUT/flip.png 96 96 20 20)
+check "rotate_canvas 45°: 213x213, red in the middle, white (the background colour) in the corner ($CODE; $TURNED, red $CENTRE, white $CORNERW)" '[[ $CODE == 200 && "$TURNED" == 213x213 && "$CENTRE" == 1.0 && "$CORNERW" == 1.0 ]]'
+curl -s -o /dev/null $H -X POST "$B/documents/$FLIP/undo"
+BACK=$(size)
+check "one undo gives 200x100 back ($BACK)" '[[ "$BACK" == 200x100 ]]'
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 200, "height": 100, "background": "transparent", "name": "Turn30"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"new_layer","params":{}},{"op":"select_all"},{"op":"fill","params":{"color":"#ff0000"}},{"op":"deselect"},{"op":"rotate_canvas","params":{"degrees":-30}}'
+TURNED=$(size); fliplook; CORNERA=$(redshare $OUT/flip.png 1 1 8 8 ffffff); CORNERR=$(redshare $OUT/flip.png 1 1 8 8)
+check "rotate_canvas −30° on a transparent image: 224x187 and the corners stay empty ($CODE; $TURNED, red $CORNERR)" '[[ $CODE == 200 && "$TURNED" == 224x187 && "$CORNERR" == 0.0 ]]'
+# Paths turn with the image: a quarter turn by angle maps (10, 20) on 200 × 100 to (80, 10), as Rotate 90° Clockwise does.
+CODE=$(curl -s --max-time 30 -o $OUT/r.json -w '%{http_code}' $H -H 'Content-Type: application/json' -X POST "$B/documents" -d '{"width": 200, "height": 100, "background": "white", "name": "TurnPath"}')
+FLIP=$(py 'd["document"]["id"]')
+flipreq '{"op":"add_path","params":{"points":[[10,20],[60,20]],"closed":false,"name":"P"}},{"op":"rotate_canvas","params":{"degrees":90}}'
+curl -s --max-time 30 -o $OUT/d.json $H "$B/documents/$FLIP"; PT=$(dpy "','.join(str(round(v)) for v in d['paths'][0]['subpaths'][0]['points'][0])"); SZ=$(size)
+check "rotate_canvas 90°: the path turns with the image ($CODE; $SZ, first point $PT)" '[[ $CODE == 200 && "$SZ" == 100x200 && "$PT" == 80,10 ]]'
 # The import report is in GET document (nothing to report for a blank one).
 doc; check "a blank document has no importReport" '[[ "$(dpy "\"importReport\" in d")" == False ]]'
 

@@ -396,6 +396,42 @@ struct StrokeSheet: View {
     }
 }
 
+/// Image › Rotate by Angle…: the angle, clockwise when positive, as Photoshop's Image Rotation › Arbitrary.
+struct RotateCanvasSheet: View {
+    let session: EditorSession
+    @Environment(\.dismiss) private var dismiss
+    @State private var degrees = 0.0
+
+    private var isValid: Bool { (-359.99...359.99).contains(degrees) && degrees != 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Rotate by Angle").font(.headline)
+            HStack {
+                Text("Angle")
+                TextField("Angle", value: $degrees, format: .number)
+                    .frame(width: 70)
+                    .textFieldStyle(.roundedBorder)
+                Text("degrees")
+            }
+            Text("Positive turns clockwise, negative counterclockwise. The canvas grows to hold the whole image.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("OK") {
+                    do { try session.rotateCanvas(degrees: degrees) } catch { session.report(error) }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+            }
+        }
+        .padding(20)
+        .frame(width: 340)
+    }
+}
+
 /// Font, size, alignment and colour for the Type tool. Edits the active text
 /// layer when there is one, otherwise the defaults for new text.
 private struct TextOptions: View {

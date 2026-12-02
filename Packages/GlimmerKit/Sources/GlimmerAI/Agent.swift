@@ -333,6 +333,9 @@ public enum AgentPlanner {
             AgentParam("align", "string", "Which edge or middle.", options: LayerAlignment.allCases.map(\.rawValue)),
             AgentParam("target", "string", "Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id."),
         ]),
+        AgentOp("rotate_canvas", "Turn the whole image by an angle about its center, like Image › Rotate by Angle…: the canvas grows to hold it, every layer, mask and path turns, text becomes pixels; new canvas is transparent, or the background color when the image has no transparency. One undo step.", [
+            AgentParam("degrees", "number", "Clockwise when positive, -359.99…359.99.", range: -359.99...359.99),
+        ]),
         AgentOp("select_layer", "Make a layer the active one, so the following steps act on it. New layers become active by themselves.", [
             AgentParam("name", "string", "The layer's name (not case-sensitive; the topmost match wins) or its id."),
         ]),

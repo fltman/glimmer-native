@@ -553,6 +553,14 @@ Line a layer up with the selection, or the canvas when nothing is selected, like
 | `align` | string | Required. Which edge or middle. One of: `left`, `center`, `right`, `top`, `middle`, `bottom` |
 | `target` | string | Optional. The layer's id or name; default the active layer. A name two layers share is refused: use the id. |
 
+### `rotate_canvas`
+
+Turn the whole image by an angle about its center, like Image › Rotate by Angle…: the canvas grows to hold it, every layer, mask and path turns, text becomes pixels; new canvas is transparent, or the background color when the image has no transparency. One undo step.
+
+| Param | Type | Description |
+|---|---|---|
+| `degrees` | number | Required. Clockwise when positive, -359.99…359.99. |
+
 ### `select_layer`
 
 Make a layer the active one, so the following steps act on it. New layers become active by themselves.
@@ -890,6 +898,7 @@ Run an editor menu command.
 | `image.flipVertical` | Flip Vertical |
 | `image.rotateRight` | Rotate 90° Clockwise |
 | `image.rotateLeft` | Rotate 90° Counterclockwise |
+| `image.rotateArbitrary` | Rotate by Angle |
 | `image.rotate180` | Rotate 180° |
 | `image.gammaBlending` | Blend Colors in Gamma Space |
 | `layer.align.left` | Align Left Edges |

@@ -22,6 +22,7 @@ import Testing
         "select.grow": "expand_selection",
         "select.shrink": "contract_selection",
         "select.border": "border_selection",
+        "image.rotateArbitrary": "rotate_canvas",
         "select.smooth": "smooth_selection",
         "edit.fillPattern": "fill_pattern",
         "edit.strokeSelection": "stroke_selection",

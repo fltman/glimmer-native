@@ -100,6 +100,8 @@ final class EditorSession {
     var snapLines: [SnapLine] = []
     struct SnapLine: Equatable { let vertical: Bool; let position: Double }
     var selectionDialog: CommandID?
+    /// Image › Rotate by Angle…: its sheet is up.
+    var isRotateSheetPresented = false
     /// Edit › Stroke…: its sheet is up.
     var isStrokeSheetPresented = false
 
@@ -997,6 +999,7 @@ final class EditorSession {
         case .rotateRight: flipCanvas(.rotateRight)
         case .rotateLeft: flipCanvas(.rotateLeft)
         case .rotate180: flipCanvas(.rotate180)
+        case .rotateArbitrary: isRotateSheetPresented = true
         case .crop:
             tool = .crop
         case .imageSize:

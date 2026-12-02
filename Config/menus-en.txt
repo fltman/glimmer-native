@@ -113,6 +113,7 @@ Image › Straighten Document
 Image › Rotate 90° Clockwise	
 Image › Rotate 90° Counterclockwise	
 Image › Rotate 180°	
+Image › Rotate by Angle…	
 Image › Flip Horizontal	
 Image › Flip Vertical	
 Image › Blend Colors in Gamma Space	

@@ -164,6 +164,9 @@ struct DocumentView: View {
                                  set: { session.selectionDialog = $0?.id })) { item in
                 SelectionModifySheet(session: session, command: item.id)
             }
+            .sheet(isPresented: $session.isRotateSheetPresented) {
+                RotateCanvasSheet(session: session)
+            }
             .sheet(isPresented: $session.isStrokeSheetPresented) {
                 StrokeSheet(session: session)
             }
