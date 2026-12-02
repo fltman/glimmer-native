@@ -15,3 +15,4 @@ Collected here as things are merged; moved into `docs/release-notes/<version>.ht
 ## Since 0.5.0
 
 - **Glimmer is always dark**: Settings, the Welcome and New windows, sheets, alerts and the open and save panels now match the editing window, whether the Mac is set to Light or Dark (Anders, 2026-12-02, for all four apps). / **Glimmer är alltid mörk**: Inställningar, Välkommen- och Nytt-fönstren, ark, dialogrutor och panelerna för att öppna och spara ser nu ut som redigeringsfönstret, vare sig Macen är inställd på ljust eller mörkt.
+- With Lock Transparent Pixels on, the brush shows paint only where the layer has pixels while you draw, and the eraser paints the background color there, as in Photoshop. / Med Lås genomskinliga pixlar på visar penseln färg bara där lagret har pixlar medan du målar, och suddgummit målar med bakgrundsfärgen där, som i Photoshop.
