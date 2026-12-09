@@ -629,11 +629,19 @@ extension AIController {
             stepInfo = ["layer": layer.id.uuidString, "masked": masked]
         case "apply_filter":
             guard let kind = FilterKind(rawValue: step.string("type") ?? "") else { throw StepError("Unknown filter.") }
-            try ensurePixelLayer()
             var values: [String: Double] = [:]
             for (k, v) in step.object("params") { if let n = v.number { values[k] = n } }
-            // The step ends once the filter is in the document, so the next step sees it.
-            if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }
+            // On a smart object the filter becomes a smart filter, as from the Filter menu (issue #2: it went to the pixel
+            // layer underneath, often hidden by the smart object). Any other layer that isn't pixels falls back.
+            if case .smart = s.state.activeLayer?.content {
+                if let layer = s.state.activeLayer { stepInfo = ["layer": layer.id.uuidString, "name": layer.name, "smartFilter": true] }
+                if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }
+            } else {
+                try await onPixelLayer {
+                    // The step ends once the filter is in the document, so the next step sees it.
+                    if let error = await s.applyFilter(FilterSettings(kind, values))?.value { throw error }
+                }
+            }
         case "add_layer_effect":
             try addLayerEffect(step.string("type") ?? "", step.object("params"))
         case "apply_preset":
@@ -685,8 +693,7 @@ extension AIController {
             upscale(scale: scale, neural: max(s.state.width, s.state.height) * scale <= 16_384, enhance: false, creativity: 0)
         case "fill":
             guard let color = parseHexColor(step.string("color")) else { throw StepError("Invalid color.") }
-            try ensurePixelLayer()
-            try fillSelection(color)
+            try await onPixelLayer { try fillSelection(color) }
         case "set_foreground":
             guard let color = parseHexColor(step.string("color")) else { throw StepError("Invalid color.") }
             s.foreground = color
@@ -719,8 +726,7 @@ extension AIController {
         case "update_adjustment":
             try performUpdateAdjustment(step)
         case "fill_pattern":
-            try ensurePixelLayer()
-            try performFillPattern(step)
+            try await onPixelLayer { try performFillPattern(step) }
         case "set_text":
             try performSetText(step)
         case "feather_selection":
@@ -803,6 +809,21 @@ extension AIController {
             throw StepError("There's no pixel layer to work on.")
         }
         session.setActiveLayer(layer.id)
+    }
+
+    /// Runs `work` on the active pixel layer, or on the fallback (`ensurePixelLayer`). The step's info names the layer it
+    /// worked on, and after a fallback the layer that was active is active again, so an image added next still lands above
+    /// it (issue #2: it went under a smart object, out of sight).
+    private func onPixelLayer(_ work: () async throws -> Void) async throws {
+        let before = session.state.activeLayer?.id
+        try ensurePixelLayer()
+        guard let layer = session.state.activeLayer else { return }
+        let fellBack = layer.id != before
+        defer { if fellBack, let before, session.state.layer(id: before) != nil { session.setActiveLayer(before) } }
+        try await work()
+        var info: [String: Any] = ["layer": layer.id.uuidString, "name": layer.name]
+        if fellBack { info["fallback"] = true }
+        stepInfo = info
     }
 
     private func fillSelection(_ color: SRGBColor) throws {

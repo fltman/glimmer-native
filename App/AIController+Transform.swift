@@ -43,7 +43,12 @@ extension AIController {
             s.transformSession = t
             s.updateTransformPreview()
         } else {
-            s.setTransform(scaleXPercent: step.number("scaleX"), scaleYPercent: step.number("scaleY"), degrees: step.number("degrees"))
+            // From the layer as it is now (issue #1): a smart object's box starts at its placement (scale and rotation
+            // of its source), where the options bar shows percent of the source; the step's numbers are on top of that.
+            let box = t.box
+            s.setTransform(scaleXPercent: step.number("scaleX").map { $0 * box.scaleX },
+                           scaleYPercent: step.number("scaleY").map { $0 * box.scaleY },
+                           degrees: step.number("degrees").map { $0 + box.rotation * 180 / .pi })
             let move = SIMD2(step.number("moveX") ?? 0, step.number("moveY") ?? 0)
             if move != .zero, var t = s.transformSession {
                 t.box.x += move.x

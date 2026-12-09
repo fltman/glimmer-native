@@ -397,9 +397,9 @@ public enum AgentPlanner {
         AgentOp("new_layer", "Add an empty pixel layer.", [AgentParam("name", "string", "Optional layer name.")]),
         AgentOp("transform_layer", "Move, scale, rotate, skew or distort a layer or a group, like Free Transform. To only move a layer, give moveX and/or moveY. The step's info gives the layer's bounds afterwards. Text stays editable for scale, rotation and skew; corners (distort or perspective) would turn text into pixels and are refused unless allowRasterize is true. One undo step.", [
             AgentParam("target", "string", "Optional. The layer's or group's name or id; default the active layer."),
-            AgentParam("scaleX", "number", "Optional. Width in percent of the current size (default 100)."),
-            AgentParam("scaleY", "number", "Optional. Height in percent of the current size (default 100)."),
-            AgentParam("degrees", "number", "Optional. Rotation about the center, clockwise."),
+            AgentParam("scaleX", "number", "Optional. Width in percent of the current size (default 100); twice 50 makes it 25 %, a smart object too."),
+            AgentParam("scaleY", "number", "Optional. Height in percent of the current size (default 100); twice 50 makes it 25 %, a smart object too."),
+            AgentParam("degrees", "number", "Optional. Rotation about the center, clockwise, added to the rotation the layer has."),
             AgentParam("moveX", "number", "Optional. Move right by this many document pixels (negative: left)."),
             AgentParam("moveY", "number", "Optional. Move down by this many document pixels (negative: up)."),
             AgentParam("skewX", "number", "Optional. Horizontal skew in degrees."),

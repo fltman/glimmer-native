@@ -87,7 +87,9 @@ Which layer a step acts on:
 
 - Most operations act on the **active layer**, inside the **selection** when there is one. Make a selection with `select_subject`, `select_people`, `select_sky` or `select_all`, and clear it with `deselect`. A new adjustment or fill layer (`add_adjustment`, `add_fill_layer`) gets the selection as its mask, as in Photoshop, and the selection stays for the next steps: `select_sky` then `add_adjustment` changes only the sky.
 - New layers (adjustments, text, fills, `new_layer`) become the active layer.
-- Filters, `fill` and `remove_background` need a pixel layer. If the active layer isn't one, Glimmer uses the topmost visible pixel layer, so `add_adjustment` followed by `apply_filter` still filters the photo.
+- `apply_filter` on a smart object (an image added with `POST /api/v1/documents/{id}/layers`, by default) adds a smart filter to it, which stays editable in the Layers panel.
+- Otherwise filters, `fill`, `fill_pattern` and `remove_background` need a pixel layer. If the active layer isn't one, Glimmer uses the topmost visible pixel layer, so `add_adjustment` followed by `apply_filter` still filters the photo. The active layer stays as it was. The step's `info` names the layer it worked on (`{"layer": id, "name": …}`), with `"fallback": true` when that was not the active layer.
+- An image added with `POST /api/v1/documents/{id}/layers` goes directly above the active layer and becomes the active layer.
 - Use `select_layer` with a name or id from `GET /api/v1/documents/{id}` to pick a layer yourself.
 - A request with a paid step and no `allowPaid` is refused as a whole (402) before any step runs.
 - A request with a paid step whose price Glimmer doesn't know, and no `allowUnknownPrice`, is refused as a whole (422, `error.reason` `unknown_price`) before any step runs. Today that is every paid step.
@@ -696,9 +698,9 @@ Move, scale, rotate, skew or distort a layer or a group, like Free Transform. To
 | Param | Type | Description |
 |---|---|---|
 | `target` | string | Optional. The layer's or group's name or id; default the active layer. |
-| `scaleX` | number | Optional. Width in percent of the current size (default 100). |
-| `scaleY` | number | Optional. Height in percent of the current size (default 100). |
-| `degrees` | number | Optional. Rotation about the center, clockwise. |
+| `scaleX` | number | Optional. Width in percent of the current size (default 100); twice 50 makes it 25 %, a smart object too. |
+| `scaleY` | number | Optional. Height in percent of the current size (default 100); twice 50 makes it 25 %, a smart object too. |
+| `degrees` | number | Optional. Rotation about the center, clockwise, added to the rotation the layer has. |
 | `moveX` | number | Optional. Move right by this many document pixels (negative: left). |
 | `moveY` | number | Optional. Move down by this many document pixels (negative: up). |
 | `skewX` | number | Optional. Horizontal skew in degrees. |

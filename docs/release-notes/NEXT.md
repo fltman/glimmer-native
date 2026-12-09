@@ -15,3 +15,8 @@ Collected here as things are merged; moved into `docs/release-notes/<version>.ht
 (Everything collected up to 2026-12-02 for 0.5.1 is in `0.5.1.html` and `0.5.1.sv.html`.)
 
 (Everything collected up to 2026-12-03 for 0.5.2 is in `0.5.2.html` and `0.5.2.sv.html`.)
+
+## Since 0.5.2
+
+- For agents: `transform_layer` scales a smart object from its current size, as it does a pixel layer, so scaling by 50 twice gives 25 %; `degrees` adds to the layer's rotation. Before, a smart object's percent was of its original image. / För agenter: `transform_layer` skalar ett smart objekt från dess nuvarande storlek, som ett pixellager, så att skala med 50 två gånger ger 25 %; `degrees` läggs till lagrets vridning. Förut räknades ett smart objekts procent från originalbilden.
+- For agents: `apply_filter` on a smart object adds a smart filter to it, as the Filter menu does. Before, the filter went to the pixel layer underneath, often out of sight, and made that the active layer. When a filter or fill does fall back to another layer, the active layer stays as it was and the step names the layer it worked on. / För agenter: `apply_filter` på ett smart objekt lägger till ett smart filter på det, som Filter-menyn gör. Förut hamnade filtret på pixellagret under, ofta dolt, och det blev aktivt lager. När ett filter eller en fyllning går till ett annat lager förblir det aktiva lagret detsamma, och steget säger vilket lager det verkade på.
