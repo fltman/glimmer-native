@@ -198,6 +198,7 @@ public enum StepParameters {
         "export": ["preset", "format", "depth", "flatten", "quality", "maxSide", "maxBytes", "size"],
         "layers": ["fromDocument"],
         "undo": [],
+        "close": ["discard"],
         "settings.open": ["pane"],
     ]
 

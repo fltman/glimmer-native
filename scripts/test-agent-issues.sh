@@ -1,9 +1,10 @@
 #!/bin/zsh
-# The reports of 2026-12-08 on GitHub (fltman/glimmer-native #1, #2), each step as the report gives it, through
+# The three reports of 2026-12-08 on GitHub (fltman/glimmer-native #1–#3), each step as the report gives it, through
 # the API of the no-network copy (scripts/test-app.sh: GUI lock, no key, nothing paid).
 #   #1 transform_layer's scaleX/scaleY are percent of the current size on a smart object too (and degrees add up).
 #   #2 apply_filter on a smart object adds a smart filter; a fallback to another pixel layer leaves the active layer
 #      as it was and names the layer it worked on, so the image added next lands above the one the caller had.
+#   #3 DELETE /api/v1/documents/{id} closes a document the API opened; unsaved, only with {"discard": true}.
 #
 #   scripts/test-agent-issues.sh        (exit 0 = passed)
 set -uo pipefail
@@ -46,6 +47,14 @@ def width_after(answer):
 def active(doc):
     return call("GET", f"/documents/{doc}")[1]["document"]["activeLayer"]
 
+# A document the person has (the copy's start window, when there is one) is never closed through the API (#3).
+code, d = call("GET", "/documents")
+start = next((x for x in d.get("documents", []) if x.get("startDocument")), None)
+if start:
+    code, d = call("DELETE", f"/documents/{start['id']}", {"discard": True})
+    check(f"#3 the person's start document is not closed ({code} {d.get('error', {}).get('reason')})",
+          code == 409 and d.get("error", {}).get("reason") == "not_made_by_api", d)
+
 # 1: scale by 50 twice is 25 %, smart object or pixels; also after fit=contain.
 for smart in ("true", "false"):
     doc = blank(f"scale-{smart}")
@@ -85,6 +94,19 @@ code, d = call("POST", f"/documents/{doc}/layers?name=second&fit=none", png(100,
 order = [l["name"] for l in call("GET", f"/documents/{doc}")[1]["document"]["layers"]]
 check(f"#2 the next image lands on top (top first: {order})", order[0] == "second")
 
+# 3: close what the API opened.
+doc = blank("close")
+code, d = call("DELETE", f"/documents/{doc}")
+check(f"#3 unsaved, without discard: refused ({code} {d.get('error', {}).get('reason')})", code == 409 and d.get("error", {}).get("reason") == "unsaved_changes", d)
+code, d = call("DELETE", f"/documents/{doc}", {"discrad": True})
+check(f"#3 a misspelled body parameter is refused by name ({code})", code == 400 and "discrad" in d.get("error", {}).get("message", ""), d)
+code, d = call("DELETE", f"/documents/{doc}", {"discard": True})
+check(f"#3 with discard: closed ({code} {d})", code == 200 and d.get("closed") == doc)
+code, d = call("GET", f"/documents/{doc}")
+check(f"#3 and gone ({code})", code == 404)
+code, d = call("GET", "/documents")
+names = [x.get("name") for x in d.get("documents", [])]
+check(f"#3 the other documents are still open ({len(names)})", "filter" in names and "close" not in names, names)
 print(f"{fails} check(s) failed." if fails else "All checks passed.")
 sys.exit(1 if fails else 0)
 PY

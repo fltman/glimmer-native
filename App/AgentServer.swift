@@ -462,7 +462,8 @@ enum AgentRouter {
             }
             switch Array(p.dropFirst(4)) {
             case []:
-                try only("GET")
+                try only("GET", "DELETE")
+                if r.method == "DELETE" { return try closeDocument(session, r) }
                 return .json(["document": detail(session)])
             case ["image"]:
                 try only("GET")
@@ -500,6 +501,39 @@ enum AgentRouter {
     }
 
     // MARK: Documents
+
+    /// `DELETE /api/v1/documents/{id}` (issue #3): closes a window the API opened, so a batch doesn't leave one per picture.
+    /// Never the person's own documents, a linked one or one with a job running; changes not saved to a file go only with
+    /// `"discard": true`, and not at all once the document has a file of its own (then it is the person's to close).
+    private static func closeDocument(_ session: EditorSession, _ r: AgentAPI.Request) throws -> Response {
+        let discard = try json(r, "close")["discard"] as? Bool == true
+        guard session.madeByAPI else {
+            throw APIError(409, "cannot_close", "This document wasn't opened through the API; only the person closes it.", reason: "not_made_by_api")
+        }
+        guard session.linkedImage == nil, session.brokenLink == nil, session.journalID == nil else {
+            throw APIError(409, "cannot_close", "This document is linked to a file of another app; only the person closes it.", reason: "linked")
+        }
+        guard !AgentJobs.shared.all.contains(where: { $0.documentID == session.agentID && $0.finished == nil }) else {
+            throw APIError(409, "cannot_close", "A job is still running in this document. Wait for it, or cancel it with DELETE /api/v1/jobs/{id}, then close.", reason: "busy")
+        }
+        guard let window = session.canvasWindow, let document = NSDocumentController.shared.document(for: window) else {
+            throw APIError(409, "cannot_close", "This document's window isn't ready yet; try again in a moment.", reason: "no_window")
+        }
+        if document.fileURL == nil || document.isDocumentEdited {
+            guard document.fileURL == nil else {
+                throw APIError(409, "cannot_close", "This document has a file and changes not saved to it; only the person closes it.", reason: "unsaved_changes")
+            }
+            guard discard else {
+                throw APIError(409, "cannot_close", "This document isn't saved to a file. Export what you need, then close with {\"discard\": true}.", reason: "unsaved_changes")
+            }
+            // As Delete does when an untitled document is closed: no question, and no copy kept for the next start.
+            document.updateChangeCount(.changeCleared)
+            if let autosaved = document.autosavedContentsFileURL { try? FileManager.default.removeItem(at: autosaved) }
+        }
+        let id = session.agentID
+        document.close()
+        return .json(["closed": id])
+    }
 
     static func summary(_ session: EditorSession) -> [String: Any] {
         let st = session.state
